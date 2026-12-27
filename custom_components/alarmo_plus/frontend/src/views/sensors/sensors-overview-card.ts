@@ -98,7 +98,23 @@ export class SensorsOverviewCard extends SubscribeMixin(LitElement) {
     `;
   }
 
+  private duration(seconds: number): string {
+    const units: [number, string][] = [
+      [86400, 'd'],
+      [3600, 'h'],
+      [60, 'min'],
+    ];
+    for (const [size, label] of units) if (seconds >= size) return `${Math.round(seconds / size)} ${label}`;
+    return `${seconds} s`;
+  }
+
   private healthReason(item: SensorHealth): string {
+    if (item.reason == 'silent' && item.silent_for) {
+      const base = localize('panels.sensors.cards.sensors.health.reasons.silent', this.hass.language, '{time}', this.duration(item.silent_for));
+      return item.typical_gap
+        ? `${base} ${localize('panels.sensors.cards.sensors.health.usually', this.hass.language, '{time}', this.duration(item.typical_gap))}`
+        : base;
+    }
     const key = `panels.sensors.cards.sensors.health.reasons.${item.reason}`;
     try {
       const text = localize(key, this.hass.language);

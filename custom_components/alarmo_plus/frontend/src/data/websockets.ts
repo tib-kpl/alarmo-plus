@@ -133,6 +133,8 @@ export interface SensorHealth {
   reason: string;
   battery: number | null;
   source: string;
+  silent_for?: number;
+  typical_gap?: number | null;
 }
 
 export const fetchSensorHealth = (hass: HomeAssistant): Promise<Dictionary<SensorHealth>> =>

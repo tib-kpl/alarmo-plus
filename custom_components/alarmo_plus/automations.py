@@ -23,6 +23,7 @@ from homeassistant.components.binary_sensor.device_condition import (
 )
 
 from . import const
+from .health import describe
 from .helpers import (
     friendly_name_for_entity_id,
 )
@@ -36,6 +37,8 @@ from .alarm_control_panel import AlarmoBaseEntity
 _LOGGER = logging.getLogger(__name__)
 
 EVENT_ARM_FAILURE = "arm_failure"
+EVENT_SENSOR_PROBLEM = "sensor_problem"
+EVENT_SENSOR_OK = "sensor_ok"
 
 
 def validate_area(trigger, area_id, hass):
@@ -93,13 +96,21 @@ def validate_silent(trigger, silent):
 
 
 SENSOR_EVENTS = ("triggered", "pending", EVENT_ARM_FAILURE)
+PROBLEM_STATUSES = ("check", "failed")
+HEALTH_EVENTS = (EVENT_SENSOR_PROBLEM, EVENT_SENSOR_OK)
 SILENT_EVENTS = ("triggered", "pending")
+
+
+def validate_health_area(trigger, sensor_area):
+    """A health trigger without area (or for all areas) matches every sensor."""
+    area = trigger.get(const.ATTR_AREA)
+    return not area or str(area) == str(sensor_area)
 
 
 class AutomationHandler:
     """Handle automations."""
 
-    def __init__(self, hass: HomeAssistant):
+    def __init__(self, hass: HomeAssistant):  # noqa: PLR0915
         """Initialize automation handler."""
         self.hass = hass
         self._config = None
@@ -108,6 +119,7 @@ class AutomationHandler:
         self._alarmTranslationCache = {}
         self._sensorTranslationLang = None
         self._alarmTranslationLang = None
+        self._health_context = {}
 
         def async_update_config():
             """Automation config updated, reload the configuration."""
@@ -203,6 +215,40 @@ class AutomationHandler:
 
         self._subscriptions.append(
             async_dispatcher_connect(self.hass, "alarmo_plus_event", async_handle_event)
+        )
+
+        @callback
+        async def async_handle_health(entity_id: str, previous: str, result: dict):
+            was_problem = previous in PROBLEM_STATUSES
+            is_problem = result["status"] in PROBLEM_STATUSES
+            if was_problem == is_problem:
+                return
+            event = EVENT_SENSOR_PROBLEM if is_problem else EVENT_SENSOR_OK
+            sensor = self.hass.data[const.DOMAIN]["coordinator"].store.async_get_sensor(
+                entity_id
+            )
+            if not sensor:
+                return
+            area_id = sensor["area"]
+            alarm_entity = self.hass.data[const.DOMAIN]["areas"].get(area_id)
+            if alarm_entity is None:
+                return
+            self._health_context = {**result, "event": event}
+            for automation_id, config in self._config.items():
+                if not config[const.ATTR_ENABLED]:
+                    continue
+                for trigger in config[const.ATTR_TRIGGERS]:
+                    if (
+                        trigger.get(const.ATTR_EVENT) == event
+                        and validate_health_area(trigger, area_id)
+                        and validate_sensors(trigger, {entity_id: result["status"]})
+                    ):
+                        await self.async_execute_automation(automation_id, alarm_entity)
+
+        self._subscriptions.append(
+            async_dispatcher_connect(
+                self.hass, "alarmo_plus_sensor_health", async_handle_health
+            )
         )
 
     def __del__(self):
@@ -301,7 +347,7 @@ class AutomationHandler:
 
         return result
 
-    async def replace_wildcards_in_string(
+    async def replace_wildcards_in_string(  # noqa: PLR0912
         self, input: str, alarm_entity: AlarmoBaseEntity
     ):
         """Look for wildcards in string and replace them with content."""
@@ -344,6 +390,25 @@ class AutomationHandler:
             arm_mode = await self.async_get_arm_mode_string(alarm_entity.arm_mode, lang)
 
             input = input.replace(res.group(0), arm_mode)
+
+        # wildcards of the sensor health events
+        if "{{sensor_" in input or "{{problem_sensors}}" in input:
+            ctx = self._health_context or {}
+            language = self.hass.config.language
+            input = input.replace("{{sensor_name}}", str(ctx.get("name", "")))
+            input = input.replace("{{sensor_status}}", str(ctx.get("status", "")))
+            input = input.replace(
+                "{{sensor_reason}}", describe(ctx, language) if ctx else ""
+            )
+            health = self.hass.data[const.DOMAIN].get("health")
+            problems = (
+                ", ".join(
+                    f"{r['name']} ({describe(r, language)})" for r in health.problems
+                )
+                if health
+                else ""
+            )
+            input = input.replace("{{problem_sensors}}", problems)
 
         # process wildcard '{{changed_by}}'
         if "{{changed_by}}" in input:

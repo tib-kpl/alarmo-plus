@@ -99,6 +99,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry):
     hass.data[const.DOMAIN]["presence"] = presence
 
     health = SensorHealthMonitor(hass)
+    await health.async_load()
     hass.data[const.DOMAIN]["health"] = health
 
     await hass.config_entries.async_forward_entry_setups(

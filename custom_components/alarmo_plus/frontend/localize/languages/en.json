@@ -192,8 +192,10 @@
             "reasons": {
               "battery_low": "battery low",
               "unavailable": "unavailable",
-              "entity_missing": "entity not found"
-            }
+              "entity_missing": "entity not found",
+              "silent": "silent for {time}"
+            },
+            "usually": "(usually every {time})"
           }
         },
         "add_sensors": {
@@ -497,6 +499,14 @@
                 "pending": {
                   "name": "Entry delay started",
                   "description": "Entry delay started, the alarm will trigger soon."
+                },
+                "sensor_problem": {
+                  "name": "A sensor needs attention",
+                  "description": "A sensor used by Alarmo has a low battery or stopped communicating."
+                },
+                "sensor_ok": {
+                  "name": "A sensor is back in order",
+                  "description": "A sensor that needed attention reports normally again."
                 }
               }
             },
@@ -733,6 +743,52 @@
           }
         }
       }
+    },
+    "health": {
+      "title": "Health",
+      "description": "Battery and communication of the devices behind your Alarmo sensors. A sensor that needs attention is shown here, in the Sensors tab, in binary_sensor.alarmo_plus_sensor_problems and can start an action or notification (Actions tab, event \"A sensor needs attention\").",
+      "no_items": "No sensors are configured yet.",
+      "summary": {
+        "ok": "{number} in order",
+        "watch": "{number} to watch",
+        "problem": "{number} need attention"
+      },
+      "columns": {
+        "status": "Status",
+        "battery": "Battery",
+        "last_seen": "Last report"
+      },
+      "status": {
+        "ok": "In order",
+        "learning": "Learning",
+        "watch": "To watch",
+        "check": "Check it",
+        "failed": "Not responding"
+      },
+      "reasons": {
+        "battery_low": "battery low",
+        "unavailable": "not responding",
+        "entity_missing": "entity not found",
+        "silent": "silent for {time}"
+      },
+      "usually": "usually every {time}",
+      "settings": {
+        "title": "Settings",
+        "rhythm": {
+          "heading": "Learn the reporting rhythm",
+          "description": "Learns how often each device talks and flags a device that stays silent much longer than usual, like the Pulse integration. Devices that only report on events are flagged after 2 days (to watch) and 7 days (check it)."
+        }
+      },
+      "how": {
+        "title": "How it works",
+        "intro": "Alarmo only listens, it never asks a device anything (no battery or radio use). The status is the worst of:",
+        "battery": "Battery: 20 % or less = to watch, 10 % or less = check it (or the \"battery low\" flag of the device).",
+        "unavailable": "Communication: unavailable for 20 minutes = check it, for 2 hours = not responding.",
+        "rhythm": "Rhythm (when enabled): silent for 2.5 times the usual gap (at least 45 min) = to watch, 4 times (2 h) = check it, 8 times (6 h) = not responding. About 7 reports are needed to know the rhythm.",
+        "pulse": "If the Pulse integration is installed, its verdict for the device is used as well.",
+        "report": "To be notified, create an action or notification in the Actions tab with the event \"A sensor needs attention\". The placeholders {{sensor_name}}, {{sensor_reason}} and {{problem_sensors}} are available."
+      },
+      "heading": "Sensor health"
     }
   }
 }

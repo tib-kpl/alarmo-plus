@@ -162,6 +162,9 @@ export class NotificationEditorCard extends LitElement {
               `
         : ''}
 
+          ${AlarmoTriggerFilters.noModes(this.config.triggers[0].event)
+        ? ''
+        : html`
           <alarmo-settings-row .narrow=${this.narrow} .large=${true} ?last=${!AlarmoTriggerFilters.applies(this.config.triggers[0].event)}>
             <span slot="heading">
               ${localize('panels.actions.cards.new_notification.fields.mode.heading', this.hass.language)}
@@ -181,6 +184,7 @@ export class NotificationEditorCard extends LitElement {
               ?invalid=${this.errors.modes}
             ></alarmo-selector>
           </alarmo-settings-row>
+        `}
 
           <alarmo-trigger-filters
             .hass=${this.hass}

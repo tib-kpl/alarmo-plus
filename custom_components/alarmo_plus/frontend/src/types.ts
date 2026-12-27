@@ -97,6 +97,7 @@ export type AlarmoConfig = {
   mqtt: MqttConfig;
   master: MasterConfig;
   panel_users?: string[];
+  health_rhythm?: boolean;
 };
 
 export type AlarmoSensor = {
@@ -163,6 +164,8 @@ export enum EAlarmEvent {
   Triggered = 'triggered',
   Untriggered = 'untriggered',
   ArmFailure = 'arm_failure',
+  SensorProblem = 'sensor_problem',
+  SensorOk = 'sensor_ok',
   Arming = 'arming',
   Pending = 'pending',
 }

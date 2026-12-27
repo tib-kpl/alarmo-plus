@@ -25,6 +25,7 @@ DOMAIN = "alarmo_plus"
 MIN_CODE_LENGTH = 4
 ATTR_PANEL_USERS = "panel_users"
 ATTR_SILENT = "silent"
+ATTR_HEALTH_RHYTHM = "health_rhythm"
 ATTR_SENSORS = "sensors"
 
 CUSTOM_COMPONENTS = "custom_components"

@@ -88,6 +88,7 @@ class Config:
     master = attr.ib(type=MasterConfig, default=MasterConfig())
     mqtt = attr.ib(type=MqttConfig, default=MqttConfig())
     panel_users = attr.ib(type=list, default=[])
+    health_rhythm = attr.ib(type=bool, default=True)
 
 
 @attr.s(slots=True, frozen=True)
@@ -372,6 +373,7 @@ class AlarmoStorage:
                     "ignore_blocking_sensors_after_trigger", False
                 ),
                 panel_users=list(data["config"].get("panel_users", [])),
+                health_rhythm=data["config"].get("health_rhythm", True),
             )
 
             if "mqtt" in data["config"]:

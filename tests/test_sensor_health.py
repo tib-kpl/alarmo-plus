@@ -11,7 +11,9 @@ from custom_components.alarmo_plus.health import (
     STATUS_WATCH,
     STATUS_FAILED,
     SensorHealthMonitor,
+    describe,
 )
+from custom_components.alarmo_plus.automations import validate_health_area
 
 
 def _monitor(states: dict):
@@ -78,3 +80,21 @@ def test_available_and_missing_entities():
         _monitor({})._connectivity("binary_sensor.door", None)["status"]
         == STATUS_FAILED
     )
+
+
+def test_describe_reasons():
+    """Reasons are readable, with the battery level and in French when asked."""
+    assert describe({"reason": "battery_low", "battery": 8.0}) == "battery low (8%)"
+    assert (
+        describe({"reason": "unavailable", "battery": None}, "fr") == "ne répond plus"
+    )
+    silent = {"reason": "silent", "silent_for": 3 * 86400, "battery": None}
+    assert describe(silent) == "silent for 3 d"
+
+
+def test_health_trigger_area():
+    """A health trigger without area, or for the master, matches every sensor."""
+    assert validate_health_area({}, "area_1")
+    assert validate_health_area({"area": 0}, "area_1")
+    assert validate_health_area({"area": "area_1"}, "area_1")
+    assert not validate_health_area({"area": "area_2"}, "area_1")

@@ -12,7 +12,13 @@ import { sortAlphabetically } from '../helpers';
 import { AutomationTrigger, EAlarmEvent, HomeAssistant } from '../types';
 import { Option } from './alarmo-select';
 
-const SENSOR_EVENTS = [EAlarmEvent.Triggered, EAlarmEvent.Pending, EAlarmEvent.ArmFailure];
+const SENSOR_EVENTS = [
+  EAlarmEvent.Triggered,
+  EAlarmEvent.Pending,
+  EAlarmEvent.ArmFailure,
+  EAlarmEvent.SensorProblem,
+  EAlarmEvent.SensorOk,
+];
 const SILENT_EVENTS = [EAlarmEvent.Triggered, EAlarmEvent.Pending];
 
 /** Optional filters of a trigger: limit it to some sensors, and to (non-)silent alarms. */
@@ -35,6 +41,11 @@ export class AlarmoTriggerFilters extends LitElement {
         description: e.entity_id,
       }))
       .sort(sortAlphabetically);
+  }
+
+  /** Events without arm modes (the modes row is hidden for them). */
+  static noModes(event?: EAlarmEvent) {
+    return event == EAlarmEvent.SensorProblem || event == EAlarmEvent.SensorOk;
   }
 
   /** Whether the filters apply to the chosen event (used by the editors for styling). */

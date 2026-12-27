@@ -20,11 +20,13 @@ from homeassistant.helpers.dispatcher import (
 )
 
 from . import const
+from .rhythm import RhythmTracker
 
 _LOGGER = logging.getLogger(__name__)
 
 PULSE_DOMAIN = "pulse"
 SIGNAL_HEALTH_UPDATED = f"{const.DOMAIN}_health_updated"
+SIGNAL_HEALTH_CHANGED = f"{const.DOMAIN}_sensor_health"
 EVENT_HEALTH_CHANGED = f"{const.DOMAIN}_sensor_health_changed"
 CHECK_INTERVAL = timedelta(minutes=5)
 
@@ -65,6 +67,19 @@ class SensorHealthMonitor:
         self.results: dict[str, dict] = {}
         self._first_run = True
         self._unsubs: list = []
+        self.rhythm = RhythmTracker(hass)
+
+    async def async_load(self) -> None:
+        """Load the learned reporting rhythms."""
+        await self.rhythm.async_load()
+
+    @property
+    def rhythm_enabled(self) -> bool:
+        """Whether the learned reporting rhythm is used (setting)."""
+        coordinator = self.hass.data.get(const.DOMAIN, {}).get("coordinator")
+        if coordinator is None:
+            return False
+        return coordinator.store.async_get_config().get(const.ATTR_HEALTH_RHYTHM, True)
 
     @callback
     def async_start(self) -> None:
@@ -77,11 +92,13 @@ class SensorHealthMonitor:
                 self.hass, "alarmo_plus_sensors_updated", self._async_refresh
             )
         )
+        self.rhythm.async_start()
         self._async_refresh()
 
     @callback
     def async_stop(self) -> None:
         """Stop the evaluation."""
+        self.rhythm.async_stop()
         while self._unsubs:
             self._unsubs.pop()()
 
@@ -95,6 +112,7 @@ class SensorHealthMonitor:
         if coordinator is None:
             return
         sensors = coordinator.store.async_get_sensors()
+        self._update_tracked(sensors)
         results = {
             entity_id: self._evaluate(entity_id)
             for entity_id, config in sensors.items()
@@ -105,6 +123,9 @@ class SensorHealthMonitor:
         for entity_id, result in results.items():
             before = previous.get(entity_id, {}).get("status")
             if not self._first_run and before and before != result["status"]:
+                async_dispatcher_send(
+                    self.hass, SIGNAL_HEALTH_CHANGED, entity_id, before, result
+                )
                 self.hass.bus.async_fire(
                     EVENT_HEALTH_CHANGED,
                     {
@@ -130,6 +151,28 @@ class SensorHealthMonitor:
             key=lambda r: -STATUS_RANK[r["status"]],
         )
 
+    @callback
+    def _update_tracked(self, sensors: dict) -> None:
+        """Tell the rhythm tracker which entities are signs of life of which device."""
+        registry = er.async_get(self.hass)
+        keys: dict[str, str] = {}
+        for entity_id, config in sensors.items():
+            if not config["enabled"]:
+                continue
+            key = self._device_key(registry, entity_id)
+            keys[entity_id] = key
+            entry = registry.async_get(entity_id)
+            if entry and entry.device_id:
+                for other in er.async_entries_for_device(registry, entry.device_id):
+                    if not other.disabled_by and other.platform != PULSE_DOMAIN:
+                        keys[other.entity_id] = key
+        self.rhythm.async_set_tracked(keys)
+
+    @staticmethod
+    def _device_key(registry, entity_id: str) -> str:
+        entry = registry.async_get(entity_id)
+        return entry.device_id if entry and entry.device_id else entity_id
+
     # ------------------------------------------------------------ evaluation
 
     def _evaluate(self, entity_id: str) -> dict:
@@ -147,15 +190,32 @@ class SensorHealthMonitor:
         result = _worse(result, battery["result"] if battery else None)
         pulse = self._pulse(device_entities, device_id)
         result = _worse(result, pulse)
+        extra = {}
+        if self.rhythm_enabled:
+            rhythm = self.rhythm.evaluate(device_id or entity_id)
+            if rhythm and (
+                result is None
+                or STATUS_RANK[rhythm["status"]] > STATUS_RANK[result["status"]]
+            ):
+                result = rhythm
+            if rhythm and result is rhythm:
+                extra = {
+                    "silent_for": rhythm["silent_for"],
+                    "typical_gap": rhythm["typical_gap"],
+                }
 
         if result is None:
             result = {"status": STATUS_OK, "reason": "", "source": "alarmo"}
+        key = device_id or entity_id
         return {
             "entity_id": entity_id,
             "name": name,
             "device_id": device_id,
             "battery": battery["level"] if battery else None,
-            **result,
+            "last_seen": self.rhythm.last_seen(key),
+            "typical_gap": self.rhythm.typical_gap(key),
+            **{k: v for k, v in result.items() if k not in extra},
+            **extra,
         }
 
     def _connectivity(self, entity_id: str, state) -> dict | None:
@@ -238,3 +298,41 @@ class SensorHealthMonitor:
                     break
             return {"status": state.state, "reason": reason, "source": "pulse"}
         return None
+
+
+REASON_TEXTS = {
+    "en": {
+        "battery_low": "battery low",
+        "unavailable": "not responding",
+        "entity_missing": "entity not found",
+        "silent": "silent for {time}",
+    },
+    "fr": {
+        "battery_low": "batterie faible",
+        "unavailable": "ne répond plus",
+        "entity_missing": "entité introuvable",
+        "silent": "silencieux depuis {time}",
+    },
+}
+
+
+def format_duration(seconds: float) -> str:
+    """Short duration such as '3 d', '5 h' or '20 min'."""
+    for size, label in ((86400, "d"), (3600, "h"), (60, "min")):
+        if seconds >= size:
+            return f"{round(seconds / size)} {label}"
+    return f"{round(seconds)} s"
+
+
+def describe(result: dict, language: str = "en") -> str:
+    """Human readable reason of a health result (battery level included)."""
+    texts = REASON_TEXTS.get(language.split("-", maxsplit=1)[0], REASON_TEXTS["en"])
+    reason = result.get("reason") or ""
+    text = texts.get(reason, reason)
+    if reason == "silent":
+        text = text.format(time=format_duration(result.get("silent_for") or 0))
+    if result.get("battery") is not None:
+        text = (
+            f"{text} ({round(result['battery'])}%)" if text else f"{result['battery']}%"
+        )
+    return text

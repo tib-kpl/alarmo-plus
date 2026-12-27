@@ -7,6 +7,7 @@ import './views/sensors/view-sensors.ts';
 import './views/codes/view-codes.ts';
 import './views/actions/view-actions.ts';
 import './views/presence/view-presence.ts';
+import './views/health/view-health.ts';
 
 import { commonStyle } from './styles';
 import { VERSION } from './const';
@@ -21,6 +22,7 @@ enum EMenuItems {
   Sensors = 'sensors',
   Codes = 'codes',
   Actions = 'actions',
+  Health = 'health',
   Presence = 'presence'
 }
 
@@ -98,6 +100,10 @@ export class MyAlarmPanel extends LitElement {
       case 'actions':
         return html`
           <alarm-view-actions .hass=${this.hass} .narrow=${this.narrow} .path=${path}></alarm-view-actions>
+        `;
+      case 'health':
+        return html`
+          <alarm-view-health .hass=${this.hass} .narrow=${this.narrow} .path=${path}></alarm-view-health>
         `;
       case 'presence':
         return html`

@@ -91,6 +91,26 @@ export const computeEventDisplay = (event: EAlarmEvent, hass: HomeAssistant) => 
         ),
         icon: 'hass:alert-outline',
       };
+    case EAlarmEvent.SensorProblem:
+      return {
+        value: EAlarmEvent.SensorProblem,
+        name: localize('panels.actions.cards.new_notification.fields.event.choose.sensor_problem.name', hass.language),
+        description: localize(
+          'panels.actions.cards.new_notification.fields.event.choose.sensor_problem.description',
+          hass.language
+        ),
+        icon: 'hass:battery-alert-variant-outline',
+      };
+    case EAlarmEvent.SensorOk:
+      return {
+        value: EAlarmEvent.SensorOk,
+        name: localize('panels.actions.cards.new_notification.fields.event.choose.sensor_ok.name', hass.language),
+        description: localize(
+          'panels.actions.cards.new_notification.fields.event.choose.sensor_ok.description',
+          hass.language
+        ),
+        icon: 'hass:battery-check-outline',
+      };
     case EAlarmEvent.Arming:
       return {
         value: EAlarmEvent.Arming,
@@ -346,6 +366,15 @@ export const getWildcardOptions = (event?: EAlarmEvent, alarmoConfig?: AlarmoCon
         name: 'Open Sensors',
         value: '{{open_sensors}}',
       },
+    ];
+
+  if (!event || [EAlarmEvent.SensorProblem, EAlarmEvent.SensorOk].includes(event))
+    options = [
+      ...options,
+      { name: 'Sensor Name', value: '{{sensor_name}}' },
+      { name: 'Sensor Problem', value: '{{sensor_reason}}' },
+      { name: 'Sensor Status', value: '{{sensor_status}}' },
+      { name: 'Sensors Needing Attention', value: '{{problem_sensors}}' },
     ];
 
   if (!event || [EAlarmEvent.Armed].includes(event))

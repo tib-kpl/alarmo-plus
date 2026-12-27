@@ -8,6 +8,9 @@
     "recorder",
     "scene"
   ],
+  "categories": [
+    "security_safety"
+  ],
   "codeowners": [
     "@nielsfaber",
     "@tib-kpl"
@@ -21,8 +24,5 @@
   "iot_class": "local_push",
   "issue_tracker": "https://github.com/tib-kpl/alarmo-plus/issues",
   "requirements": [],
-  "version": "1.10.20",
-  "categories": [
-    "security_safety"
-  ]
+  "version": "1.10.20"
 }

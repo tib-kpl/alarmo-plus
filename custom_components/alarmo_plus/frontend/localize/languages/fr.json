@@ -909,8 +909,8 @@
         "description": "Active ou désactive toute la fonction."
       },
       "lights": {
-        "heading": "Lampes",
-        "description": "Les lampes qui montrent l'état. Plusieurs lampes prennent toutes la même couleur. Les lampes sans couleur s'allument simplement."
+        "heading": "Lampes et prises",
+        "description": "Les lampes ou prises qui montrent l'état. Vous pouvez en choisir plusieurs : les lampes couleur prennent la couleur, les lampes sans couleur et les prises clignotent. Ensuite chacune revient exactement à son état d'avant (allumée ou éteinte, luminosité et couleur)."
       },
       "duration": {
         "heading": "Durée (secondes)",

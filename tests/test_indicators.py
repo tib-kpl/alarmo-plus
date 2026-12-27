@@ -155,3 +155,20 @@ def test_coloured_lamps_are_told_apart():
     )
     assert manager._has_colour("light.a")
     assert not manager._has_colour("light.b")
+
+
+async def test_plug_flashes_and_goes_back_to_its_state():
+    """A smart plug (switch) is flashed and then put back as it was."""
+    states = {"switch.plug": SimpleNamespace(state="on", attributes={})}
+    manager, hass = _manager(states)
+    manager._saved = {"switch.plug": states["switch.plug"]}
+    await manager._async_blink("switch.plug", 2, 0.001, manager._generation)
+    services = [(c[0], c[1]) for c in hass.services.calls]
+    assert services[:4] == [
+        ("homeassistant", "turn_on"),
+        ("homeassistant", "turn_off"),
+        ("homeassistant", "turn_on"),
+        ("homeassistant", "turn_off"),
+    ]
+    assert services[-1] == ("homeassistant", "turn_on")  # it was on
+    assert manager._saved == {}

@@ -220,17 +220,10 @@ class IndicatorManager:
         """Flash a lamp without colour, then give it back."""
         brightness = {"brightness_pct": int(self.config["brightness"])}
         for _ in range(blinks):
-            for service, data in (("turn_on", brightness), ("turn_off", {})):
+            for on in (True, False):
                 if generation != self._generation:
                     return  # a newer indication took over
-                await self.hass.services.async_call(
-                    "light",
-                    service,
-                    data,
-                    blocking=False,
-                    target={"entity_id": entity_id},
-                    context=Context(),
-                )
+                await self._async_switch(entity_id, on, brightness)
                 await asyncio.sleep(interval)
         if generation != self._generation:
             return
@@ -238,7 +231,22 @@ class IndicatorManager:
         if saved is not None and saved.state in ("on", "off"):
             await self._controller.update_entity(entity_id, saved, False, 0)
 
+    async def _async_switch(self, entity_id: str, on: bool, data: dict | None = None):
+        """Switch a lamp or a plug on or off."""
+        domain = "light" if entity_id.startswith("light.") else "homeassistant"
+        await self.hass.services.async_call(
+            domain,
+            "turn_on" if on else "turn_off",
+            (data or {}) if domain == "light" else {},
+            blocking=False,
+            target={"entity_id": entity_id},
+            context=Context(),
+        )
+
     async def _async_colour(self, entity_id: str, rgb: list[int]) -> None:
+        if not entity_id.startswith("light."):
+            await self._async_switch(entity_id, True)  # a plug just switches on
+            return
         state = self.hass.states.get(entity_id)
         modes = state.attributes.get("supported_color_modes") or []
         data: dict[str, Any] = {"brightness_pct": int(self.config["brightness"])}

@@ -55,7 +55,7 @@ export class AlarmViewIndicators extends SubscribeMixin(LitElement) {
 
   private lightOptions(): Option[] {
     return Object.keys(this.hass!.states)
-      .filter(id => id.startsWith('light.'))
+      .filter(id => id.startsWith('light.') || id.startsWith('switch.'))
       .map(id => ({
         value: id,
         name: this.hass!.states[id].attributes.friendly_name || id,

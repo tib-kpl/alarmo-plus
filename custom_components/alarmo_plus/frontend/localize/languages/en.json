@@ -909,8 +909,8 @@
         "description": "Switch the whole feature on or off."
       },
       "lights": {
-        "heading": "Lamps",
-        "description": "The lamps that show the state. Several lamps all take the same colour. Lamps that cannot do colours just turn on."
+        "heading": "Lamps and plugs",
+        "description": "The lamps or plugs that show the state. Several can be chosen: coloured lamps take the colour, lamps without colour and plugs flash. Afterwards each goes back exactly to what it was (on or off, brightness and colour)."
       },
       "duration": {
         "heading": "Duration (seconds)",

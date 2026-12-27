@@ -105,6 +105,9 @@ def test_health_trigger_area():
 def test_unavailable_sensor_that_was_open_blocks_arming():
     """A sensor that went unavailable while open is not considered closed."""
     handler = SensorHandler.__new__(SensorHandler)
+    handler._state_listener = None
+    handler._group_state_listener = None
+    handler._subscriptions = []
     config = {
         "trigger_unavailable": False,
         "always_on": False,

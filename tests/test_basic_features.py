@@ -514,6 +514,8 @@ async def test_push_disarm_after_environmental_trigger(
         sensors=[sensor_config],
         entry_id="test_push_disarm_env_trigger",
     )
+    # the notification buttons cannot ask for a code: allow them explicitly
+    storage.config["push_actions_without_code"] = True
     with patch_alarmo_integration_dependencies(storage):
         await hass.config_entries.async_setup(entry.entry_id)
         await hass.async_block_till_done()

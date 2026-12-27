@@ -594,7 +594,8 @@
           },
           "actions": {
             "test": "Try it"
-          }
+          },
+          "test_prefix": "[TEST]"
         },
         "new_action": {
           "title": "Configure action",

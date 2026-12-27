@@ -1013,6 +1013,8 @@ export class NotificationEditorCard extends LitElement {
     message = message.replace('{{sensor_reason}}', sample.reason);
     message = message.replace('{{sensor_status}}', sample.status);
     message = message.replace('{{problem_sensors}}', sample.problemList);
+    // make it obvious that this is only a test, not a real alarm
+    message = `${localize('panels.actions.cards.new_notification.test_prefix', this.hass.language)} ${message}`;
 
     action = { ...action, data: { ...action.data, message: message } };
 

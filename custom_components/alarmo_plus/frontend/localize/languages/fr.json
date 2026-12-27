@@ -594,7 +594,8 @@
           },
           "actions": {
             "test": "Essai"
-          }
+          },
+          "test_prefix": "[TEST]"
         },
         "new_action": {
           "title": "Créer une action",

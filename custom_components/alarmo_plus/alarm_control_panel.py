@@ -1,5 +1,6 @@
 """Initialization of Alarmo alarm_control_panel platform."""
 
+import asyncio
 import logging
 import datetime
 import operator
@@ -534,7 +535,19 @@ class AlarmoBaseEntity(AlarmControlPanelEntity, RestoreEntity):
 
         await self.async_alarm_disarm(code=code, context_id=context_id)
 
+    @property
+    def _command_lock(self) -> asyncio.Lock:
+        """Lock serialising arm/disarm commands of this entity."""
+        if not hasattr(self, "_command_lock_obj"):
+            self._command_lock_obj = asyncio.Lock()
+        return self._command_lock_obj
+
     async def async_alarm_disarm(self, code, **kwargs):
+        """Send disarm command (one arm/disarm command at a time)."""
+        async with self._command_lock:
+            return await self._async_alarm_disarm(code, **kwargs)
+
+    async def _async_alarm_disarm(self, code, **kwargs):
         """Send disarm command."""
         _LOGGER.debug("alarm_disarm")
         skip_code = kwargs.get("skip_code", False)
@@ -631,6 +644,11 @@ class AlarmoBaseEntity(AlarmControlPanelEntity, RestoreEntity):
         )
 
     async def async_handle_arm_request(self, arm_mode, **kwargs):
+        """Check the arm conditions (one arm/disarm command at a time)."""
+        async with self._command_lock:
+            return await self._async_handle_arm_request(arm_mode, **kwargs)
+
+    async def _async_handle_arm_request(self, arm_mode, **kwargs):
         """Check if conditions are met for starting arm procedure."""
         code = kwargs.get(const.CONF_CODE, "")
         skip_code = kwargs.get("skip_code", False)

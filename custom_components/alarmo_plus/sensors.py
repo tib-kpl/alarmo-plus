@@ -145,6 +145,7 @@ class SensorHandler:
         self._group_events = {}
         self._startup_complete = False
         self._unavailable_state_mem = {}
+        self._temp_bypass = {}
 
         @callback
         def async_update_sensor_config():
@@ -180,6 +181,18 @@ class SensorHandler:
             )
             # Do the initial sensor setup now that HA is running
             self._async_update_sensor_config()
+
+            # A sensor that is already unavailable at startup has no remembered
+            # prior state: assume it was closed, so that coming back as closed is
+            # ignored instead of being handled as a change.
+            for entity_id, sensor in self._config.items():
+                state = self.hass.states.get(entity_id)
+                if (
+                    not sensor[ATTR_TRIGGER_UNAVAILABLE]
+                    and state is not None
+                    and state.state == "unavailable"
+                ):
+                    self._unavailable_state_mem.setdefault(entity_id, STATE_CLOSED)
 
             # Evaluate initial sensor states for all areas on startup
             for area_id in self.hass.data[const.DOMAIN]["areas"].keys():
@@ -534,6 +547,136 @@ class SensorHandler:
 
         # No trigger delay or timer failed to start - execute immediately
         self._execute_sensor_trigger(entity, new_state)
+
+    @callback
+    def async_temporary_bypass(
+        self,
+        entity_ids: list[str],
+        enable: bool = True,
+        timeout: int = 30,
+        until_closed: bool = True,
+    ) -> list[str]:
+        """Exclude door/window sensors of an armed area for a short while.
+
+        The exclusion ends on timeout, or - with `until_closed` - when the sensor
+        has been opened and closed again. It is also lost when the area is
+        disarmed. A sensor that is still open when its exclusion times out is
+        handled like a normal trigger. Returns the sensors that were changed.
+        """
+        changed = []
+        for entity in entity_ids:
+            if not enable:
+                if entity in self._temp_bypass:
+                    self._end_temporary_bypass(entity, "disabled")
+                    changed.append(entity)
+                continue
+
+            config = self._config.get(entity)
+            if not config or not config["enabled"]:
+                _LOGGER.warning("Cannot bypass %s: not an enabled sensor", entity)
+                continue
+            if config[ATTR_ALWAYS_ON] or config["type"] not in (
+                SENSOR_TYPE_DOOR,
+                SENSOR_TYPE_WINDOW,
+            ):
+                _LOGGER.warning(
+                    "Cannot bypass %s: only door/window sensors that are not "
+                    "always on can be bypassed",
+                    entity,
+                )
+                continue
+            alarm_entity = self.hass.data[const.DOMAIN]["areas"].get(config["area"])
+            if alarm_entity is None or alarm_entity.state not in const.ARM_MODES:
+                _LOGGER.warning("Cannot bypass %s: its area is not armed", entity)
+                continue
+
+            self._cancel_temporary_bypass(entity)
+            state = parse_sensor_state(self.hass.states.get(entity))
+            bypassed = list(alarm_entity.bypassed_sensors or [])
+            if entity not in bypassed:
+                bypassed.append(entity)
+            alarm_entity.bypassed_sensors = bypassed
+            alarm_entity.async_write_ha_state()
+
+            info = {"seen_open": state == STATE_OPEN}
+
+            @callback
+            def _timeout(_now, entity=entity):
+                self._end_temporary_bypass(entity, "timeout")
+
+            info["timer"] = async_track_point_in_time(
+                self.hass,
+                _timeout,
+                dt_util.utcnow() + datetime.timedelta(seconds=timeout),
+            )
+            if until_closed:
+
+                @callback
+                def _state_changed(event, entity=entity):
+                    new = parse_sensor_state(event.data["new_state"])
+                    if new == STATE_OPEN:
+                        self._temp_bypass[entity]["seen_open"] = True
+                    elif new == STATE_CLOSED and self._temp_bypass[entity]["seen_open"]:
+                        self._end_temporary_bypass(entity, "closed")
+
+                info["listener"] = async_track_state_change_event(
+                    self.hass, [entity], _state_changed
+                )
+            self._temp_bypass[entity] = info
+            self._fire_bypass_event(entity, config["area"], True, "requested")
+            changed.append(entity)
+
+        self.async_watch_sensor_states()
+        return changed
+
+    def _cancel_temporary_bypass(self, entity: str) -> None:
+        """Stop the timer/listener of a temporary bypass (not the bypass itself)."""
+        info = self._temp_bypass.pop(entity, None)
+        if info:
+            info["timer"]()
+            if "listener" in info:
+                info["listener"]()
+
+    @callback
+    def _end_temporary_bypass(self, entity: str, reason: str) -> None:
+        """End a temporary bypass and re-evaluate the sensor."""
+        if entity not in self._temp_bypass:
+            return
+        self._cancel_temporary_bypass(entity)
+        config = self._config.get(entity)
+        if not config:
+            return
+        alarm_entity = self.hass.data[const.DOMAIN]["areas"].get(config["area"])
+        if alarm_entity is not None:
+            bypassed = [e for e in (alarm_entity.bypassed_sensors or []) if e != entity]
+            alarm_entity.bypassed_sensors = bypassed or None
+            alarm_entity.async_write_ha_state()
+        self.async_watch_sensor_states()
+        self._fire_bypass_event(entity, config["area"], False, reason)
+        if (
+            reason == "timeout"
+            and alarm_entity is not None
+            and alarm_entity.state in const.ARM_MODES
+            and parse_sensor_state(self.hass.states.get(entity)) == STATE_OPEN
+        ):
+            # the door was left open: handle it like any other trigger
+            self._execute_sensor_trigger(entity, STATE_OPEN)
+
+    def _fire_bypass_event(
+        self, entity: str, area_id: str, bypassed: bool, reason: str
+    ) -> None:
+        alarm_entity = self.hass.data[const.DOMAIN]["areas"].get(area_id)
+        self.hass.bus.async_fire(
+            f"{const.DOMAIN}_bypass_changed",
+            {
+                "area_id": area_id,
+                "entity_id": alarm_entity.entity_id if alarm_entity else None,
+                "sensor": entity,
+                "bypassed": bypassed,
+                "reason": reason,
+                "mode": alarm_entity.arm_mode if alarm_entity else None,
+            },
+        )
 
     def _start_entity_timer(
         self,

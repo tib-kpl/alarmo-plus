@@ -385,7 +385,9 @@ export class PresenceEditorCard extends LitElement {
       showErrorDialog(ev, localize('panels.presence.cards.editor.errors.no_entities', this.hass.language));
       return;
     }
-    const { entity_id: _entity_id, ...payload } = this.data;
+    const { entity_id: _entity_id, preferred_entity_id: _preferred, ...payload } = this.data as AlarmoPresence & {
+      preferred_entity_id?: string;
+    };
     savePresence(this.hass, payload)
       .catch(e => handleError(e, ev))
       .then(() => this.cancelClick());

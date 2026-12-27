@@ -189,6 +189,28 @@
           "description": "End of the history window to replay."
         }
       }
+    },
+    "bypass": {
+      "name": "Bypass door temporarily",
+      "description": "Exclude door/window sensors of an armed area for a short while, e.g. to step outside without disarming.",
+      "fields": {
+        "entity_id": {
+          "name": "Sensors",
+          "description": "Door or window sensors to bypass."
+        },
+        "mode": {
+          "name": "Mode",
+          "description": "Enable or disable the bypass."
+        },
+        "timeout": {
+          "name": "Timeout",
+          "description": "Seconds after which the bypass ends (1-3600)."
+        },
+        "until_closed": {
+          "name": "Until closed",
+          "description": "End the bypass as soon as the sensor was opened and closed again."
+        }
+      }
     }
   },
   "selector": {

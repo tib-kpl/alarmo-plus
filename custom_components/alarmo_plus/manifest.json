@@ -2,6 +2,7 @@
   "domain": "alarmo_plus",
   "name": "Alarmo Plus",
   "after_dependencies": [
+    "logbook",
     "mqtt",
     "notify",
     "recorder",

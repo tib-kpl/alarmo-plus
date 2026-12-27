@@ -189,6 +189,28 @@
           "description": "Fin de la fenêtre d'historique à rejouer."
         }
       }
+    },
+    "bypass": {
+      "name": "Contourner une porte temporairement",
+      "description": "Exclut des capteurs de porte/fenêtre d'une zone armée pendant un court moment, par exemple pour sortir sans désarmer.",
+      "fields": {
+        "entity_id": {
+          "name": "Capteurs",
+          "description": "Capteurs de porte ou de fenêtre à contourner."
+        },
+        "mode": {
+          "name": "Mode",
+          "description": "Active ou désactive le contournement."
+        },
+        "timeout": {
+          "name": "Durée max.",
+          "description": "Secondes après lesquelles le contournement prend fin (1-3600)."
+        },
+        "until_closed": {
+          "name": "Jusqu'à la fermeture",
+          "description": "Termine le contournement dès que le capteur a été ouvert puis refermé."
+        }
+      }
     }
   },
   "selector": {

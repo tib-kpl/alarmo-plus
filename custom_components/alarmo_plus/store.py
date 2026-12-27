@@ -200,6 +200,12 @@ def parse_automation_entry(data: dict):
     return output
 
 
+def _known_fields(cls, data: dict) -> dict:
+    """Drop keys that `cls` does not know (e.g. written by a newer version)."""
+    names = {field.name for field in attr.fields(cls)}
+    return {key: value for key, value in data.items() if key in names}
+
+
 class MigratableStore(Store):
     """Storage class that can migrate data between versions."""
 
@@ -365,7 +371,9 @@ class AlarmoStorage:
                 config = attr.evolve(
                     config,
                     **{
-                        "mqtt": MqttConfig(**data["config"]["mqtt"]),
+                        "mqtt": MqttConfig(
+                            **_known_fields(MqttConfig, data["config"]["mqtt"])
+                        ),
                     },
                 )
 
@@ -373,7 +381,9 @@ class AlarmoStorage:
                 config = attr.evolve(
                     config,
                     **{
-                        "master": MasterConfig(**data["config"]["master"]),
+                        "master": MasterConfig(
+                            **_known_fields(MasterConfig, data["config"]["master"])
+                        ),
                     },
                 )
 
@@ -394,11 +404,15 @@ class AlarmoStorage:
 
             if "sensors" in data:
                 for sensor in data["sensors"]:
-                    sensors[sensor["entity_id"]] = SensorEntry(**sensor)
+                    sensors[sensor["entity_id"]] = SensorEntry(
+                        **_known_fields(SensorEntry, sensor)
+                    )
 
             if "users" in data:
                 for user in data["users"]:
-                    users[user["user_id"]] = UserEntry(**omit(user, ["is_admin"]))
+                    users[user["user_id"]] = UserEntry(
+                        **_known_fields(UserEntry, omit(user, ["is_admin"]))
+                    )
 
             if "automations" in data:
                 for automation in data["automations"]:
@@ -408,7 +422,9 @@ class AlarmoStorage:
 
             if "sensor_groups" in data:
                 for group in data["sensor_groups"]:
-                    sensor_groups[group["group_id"]] = SensorGroupEntry(**group)
+                    sensor_groups[group["group_id"]] = SensorGroupEntry(
+                        **_known_fields(SensorGroupEntry, group)
+                    )
 
         self.config = config
         self.areas = areas
@@ -724,4 +740,9 @@ async def async_get_registry(hass: HomeAssistant) -> AlarmoStorage:
 
         task = hass.data[DATA_REGISTRY] = hass.async_create_task(_load_reg())
 
-    return cast(AlarmoStorage, await task)
+    try:
+        return cast(AlarmoStorage, await task)
+    except Exception:
+        # do not keep a failed task: the next setup attempt must retry the load
+        hass.data.pop(DATA_REGISTRY, None)
+        raise

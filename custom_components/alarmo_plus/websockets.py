@@ -1,5 +1,7 @@
 """WebSocket handler and registration for Alarmo configuration management."""
 
+from http import HTTPStatus
+
 import voluptuous as vol
 import homeassistant.util.dt as dt_util
 from homeassistant.core import callback
@@ -38,6 +40,7 @@ from .mqtt import (
     CONF_EVENT_TOPIC,
 )
 from .legacy import async_import_alarmo, async_legacy_available
+from .helpers import omit
 from .sensors import (
     ATTR_GROUPS,
     ATTR_TIMEOUT,
@@ -69,6 +72,7 @@ from .presence import (
     ATTR_SIMULATION_ID,
     ATTR_ILLUMINANCE_ENTITY,
     ATTR_UNAVAILABLE_AS_OFF,
+    ATTR_PREFERRED_ENTITY_ID,
     ATTR_ILLUMINANCE_THRESHOLD,
 )
 from .presence import ATTR_ENTITIES as ATTR_PRESENCE_ENTITIES
@@ -169,6 +173,8 @@ class AlarmoConfigView(HomeAssistantView):
     )
     async def post(self, request, data):
         """Handle config update request."""
+        if not request["hass_user"].is_admin:
+            return self.json_message("Admin access required", HTTPStatus.UNAUTHORIZED)
         hass = request.app["hass"]
         coordinator = hass.data[const.DOMAIN]["coordinator"]
         await coordinator.async_update_config(data)
@@ -211,6 +217,8 @@ class AlarmoAreaView(HomeAssistantView):
     )
     async def post(self, request, data):
         """Handle config update request."""
+        if not request["hass_user"].is_admin:
+            return self.json_message("Admin access required", HTTPStatus.UNAUTHORIZED)
         hass = request.app["hass"]
         coordinator = hass.data[const.DOMAIN]["coordinator"]
         if "area_id" in data:
@@ -261,6 +269,8 @@ class AlarmoSensorView(HomeAssistantView):
     )
     async def post(self, request, data):
         """Handle config update request."""
+        if not request["hass_user"].is_admin:
+            return self.json_message("Admin access required", HTTPStatus.UNAUTHORIZED)
         hass = request.app["hass"]
         coordinator = hass.data[const.DOMAIN]["coordinator"]
         entity = data[ATTR_ENTITY_ID]
@@ -296,6 +306,8 @@ class AlarmoUserView(HomeAssistantView):
     )
     async def post(self, request, data):
         """Handle config update request."""
+        if not request["hass_user"].is_admin:
+            return self.json_message("Admin access required", HTTPStatus.UNAUTHORIZED)
         hass = request.app["hass"]
         coordinator = hass.data[const.DOMAIN]["coordinator"]
         user_id = None
@@ -363,6 +375,8 @@ class AlarmoAutomationView(HomeAssistantView):
     )
     async def post(self, request, data):
         """Handle config update request."""
+        if not request["hass_user"].is_admin:
+            return self.json_message("Admin access required", HTTPStatus.UNAUTHORIZED)
         hass = request.app["hass"]
         coordinator = hass.data[const.DOMAIN]["coordinator"]
         automation_id = None
@@ -396,6 +410,8 @@ class AlarmoSensorGroupView(HomeAssistantView):
     )
     async def post(self, request, data):
         """Handle config update request."""
+        if not request["hass_user"].is_admin:
+            return self.json_message("Admin access required", HTTPStatus.UNAUTHORIZED)
         hass = request.app["hass"]
         coordinator = hass.data[const.DOMAIN]["coordinator"]
         group_id = None
@@ -424,6 +440,7 @@ class AlarmoPresenceView(HomeAssistantView):
                 vol.Optional(ATTR_LABELS): vol.All(
                     cv.ensure_list, vol.Unique(), [cv.string]
                 ),
+                vol.Optional(ATTR_PREFERRED_ENTITY_ID): cv.string,
                 vol.Optional(ATTR_MODES): vol.All(
                     cv.ensure_list, vol.Unique(), [vol.In(const.ARM_MODES)]
                 ),
@@ -450,6 +467,8 @@ class AlarmoPresenceView(HomeAssistantView):
     )
     async def post(self, request, data):
         """Handle config update request."""
+        if not request["hass_user"].is_admin:
+            return self.json_message("Admin access required", HTTPStatus.UNAUTHORIZED)
         hass = request.app["hass"]
         simulation_id = data.pop(ATTR_SIMULATION_ID, None)
         hass.data[const.DOMAIN]["presence"].async_update_config(simulation_id, data)
@@ -464,6 +483,8 @@ class AlarmoPresenceImportView(HomeAssistantView):
 
     async def post(self, request):
         """Handle import request."""
+        if not request["hass_user"].is_admin:
+            return self.json_message("Admin access required", HTTPStatus.UNAUTHORIZED)
         hass = request.app["hass"]
         imported = await hass.data[const.DOMAIN]["presence"].async_import_legacy()
         async_dispatcher_send(hass, "alarmo_plus_update_frontend")
@@ -479,6 +500,8 @@ class AlarmoImportView(HomeAssistantView):
     @RequestDataValidator(vol.Schema({vol.Optional("remove_old"): cv.boolean}))
     async def post(self, request, data):
         """Handle import request."""
+        if not request["hass_user"].is_admin:
+            return self.json_message("Admin access required", HTTPStatus.UNAUTHORIZED)
         hass = request.app["hass"]
         result = await async_import_alarmo(hass, data.get("remove_old", True))
         return self.json(result)
@@ -524,11 +547,15 @@ def websocket_get_sensors(hass, connection, msg):
     connection.send_result(msg["id"], sensors)
 
 
+@decorators.require_admin
 @callback
 def websocket_get_users(hass, connection, msg):
     """Publish user data."""
     coordinator = hass.data[const.DOMAIN]["coordinator"]
-    users = coordinator.store.async_get_users()
+    users = {
+        user_id: omit(user, [ATTR_CODE])
+        for user_id, user in coordinator.store.async_get_users().items()
+    }
     connection.send_result(msg["id"], users)
 
 

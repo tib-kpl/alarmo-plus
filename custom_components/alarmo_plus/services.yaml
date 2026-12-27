@@ -226,3 +226,34 @@ presence_capture_snapshot:
       required: false
       selector:
         text:
+bypass:
+  fields:
+    entity_id:
+      example: "binary_sensor.front_door"
+      required: true
+      selector:
+        entity:
+          multiple: true
+          domain: binary_sensor
+    mode:
+      default: enable
+      required: false
+      selector:
+        select:
+          options:
+            - enable
+            - disable
+    timeout:
+      default: 30
+      required: false
+      selector:
+        number:
+          min: 1
+          max: 3600
+          unit_of_measurement: s
+          mode: box
+    until_closed:
+      default: true
+      required: false
+      selector:
+        boolean:

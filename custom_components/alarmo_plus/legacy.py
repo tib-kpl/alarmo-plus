@@ -56,9 +56,15 @@ async def _async_load_legacy_data(hass: HomeAssistant) -> dict | None:
 
 
 async def async_legacy_available(hass: HomeAssistant) -> bool:
-    """Whether there is an original Alarmo configuration to import."""
+    """Whether there is an original Alarmo configuration left to import.
+
+    Once an import was done (a backup exists) and the original entry is gone,
+    a leftover `alarmo.storage` file does not count anymore.
+    """
     if hass.config_entries.async_entries(LEGACY_DOMAIN):
         return True
+    if await Store(hass, 1, BACKUP_STORAGE_KEY).async_load() is not None:
+        return False
     return await _async_load_legacy_data(hass) is not None
 
 
@@ -83,6 +89,15 @@ async def async_import_alarmo(hass: HomeAssistant, remove_old: bool = True) -> d
         for entry in hass.config_entries.async_entries(LEGACY_DOMAIN):
             await hass.config_entries.async_remove(entry.entry_id)
             removed += 1
+
+    if remove_old:
+        # the data now lives in Alarmo Plus (and in the backup): drop the leftover
+        await MigratableStore(
+            hass,
+            STORAGE_VERSION_MAJOR,
+            LEGACY_STORAGE_KEY,
+            minor_version=STORAGE_VERSION_MINOR,
+        ).async_remove()
 
     # reload so that the entities are rebuilt from the imported areas
     hass.async_create_task(hass.config_entries.async_reload(coordinator.entry.entry_id))

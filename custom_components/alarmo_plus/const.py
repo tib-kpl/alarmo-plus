@@ -17,9 +17,12 @@ from homeassistant.components.alarm_control_panel import (
 
 VERSION = "1.10.20"
 NAME = "Alarmo Plus"
+DEVICE_NAME = "Alarmo"
 MANUFACTURER = "@nielsfaber"
 
 DOMAIN = "alarmo_plus"
+
+MIN_CODE_LENGTH = 4
 
 CUSTOM_COMPONENTS = "custom_components"
 INTEGRATION_FOLDER = DOMAIN
@@ -225,6 +228,7 @@ SERVICE_SKIP_DELAY_SCHEMA = cv.make_entity_service_schema(
     }
 )
 
+SERVICE_BYPASS = "bypass"
 SERVICE_PRESENCE_START = "presence_start"
 SERVICE_PRESENCE_STOP = "presence_stop"
 SERVICE_PRESENCE_TOGGLE = "presence_toggle"

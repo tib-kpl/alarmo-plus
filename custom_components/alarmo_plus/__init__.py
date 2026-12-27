@@ -76,7 +76,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry):
     device_registry.async_get_or_create(
         config_entry_id=entry.entry_id,
         identifiers={(const.DOMAIN, coordinator.id)},
-        name=const.NAME,
+        name=const.DEVICE_NAME,
         model=const.NAME,
         sw_version=const.VERSION,
         manufacturer=const.MANUFACTURER,
@@ -331,6 +331,10 @@ class AlarmoCoordinator(DataUpdateCoordinator):
             if err:
                 _LOGGER.error(err)
                 return err
+        if data.get(ATTR_CODE) and len(data[ATTR_CODE]) < const.MIN_CODE_LENGTH:
+            err = f"Code must be at least {const.MIN_CODE_LENGTH} characters long"
+            _LOGGER.error(err)
+            return err
         if ATTR_CODE in data:
             err = await self._validate_user_code(user_id, data)
             if err:
@@ -664,6 +668,34 @@ def register_presence_services(hass):
 
     def _overrides(call):
         return {key: call.data[key] for key in override_keys if key in call.data}
+
+    async def async_srv_bypass(call):
+        handler = hass.data[const.DOMAIN].get("sensor_handler")
+        if handler is None:
+            return
+        handler.async_temporary_bypass(
+            call.data["entity_id"],
+            enable=call.data["mode"] == "enable",
+            timeout=call.data["timeout"],
+            until_closed=call.data["until_closed"],
+        )
+
+    async_register_admin_service(
+        hass,
+        const.DOMAIN,
+        const.SERVICE_BYPASS,
+        async_srv_bypass,
+        schema=vol.Schema(
+            {
+                vol.Required("entity_id"): cv.entity_ids,
+                vol.Optional("mode", default="enable"): vol.In(["enable", "disable"]),
+                vol.Optional("timeout", default=30): vol.All(
+                    vol.Coerce(int), vol.Range(min=1, max=3600)
+                ),
+                vol.Optional("until_closed", default=True): cv.boolean,
+            }
+        ),
+    )
 
     async def async_srv_presence_start(call):
         if sim := _resolve(call):

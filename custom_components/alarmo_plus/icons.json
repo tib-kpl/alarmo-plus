@@ -7,6 +7,7 @@
     "presence_start": "mdi:play-circle",
     "presence_stop": "mdi:stop-circle",
     "presence_toggle": "mdi:toggle-switch",
-    "presence_capture_snapshot": "mdi:camera-burst"
+    "presence_capture_snapshot": "mdi:camera-burst",
+    "bypass": "mdi:door-open"
   }
 }

@@ -40,6 +40,8 @@ class EventHandler:
             )
             return
 
+        self._log_activity(event, alarm_entity, args)
+
         if event in [
             const.EVENT_FAILED_TO_ARM,
             const.EVENT_COMMAND_NOT_ALLOWED,
@@ -99,3 +101,36 @@ class EventHandler:
             }
 
             self.hass.bus.async_fire("alarmo_ready_to_arm_modes_updated", data)
+
+    @callback
+    def _log_activity(self, event: str, alarm_entity, args: dict) -> None:
+        """Fire a logbook entry describing what the alarm just did."""
+        by = f" by {alarm_entity.changed_by}" if alarm_entity.changed_by else ""
+        sensors = ", ".join((args.get("open_sensors") or {}).keys())
+        if event == const.EVENT_ARM:
+            mode = const.STATE_TO_ARM_MODE.get(args.get("arm_mode"), "")
+            message = f"armed {mode}{by}".replace("  ", " ")
+        elif event == const.EVENT_DISARM:
+            message = f"disarmed{by}"
+        elif event == const.EVENT_TRIGGER:
+            message = f"triggered by {sensors}" if sensors else "triggered"
+        elif event == const.EVENT_FAILED_TO_ARM:
+            message = (
+                f"failed to arm, open sensors: {sensors}"
+                if sensors
+                else ("failed to arm")
+            )
+        elif event == const.EVENT_COMMAND_NOT_ALLOWED:
+            message = "command not allowed in the current state"
+        elif event in (const.EVENT_INVALID_CODE_PROVIDED, const.EVENT_NO_CODE_PROVIDED):
+            message = "invalid or missing code"
+        else:
+            return
+        self.hass.bus.async_fire(
+            f"{const.DOMAIN}_activity",
+            {
+                "name": alarm_entity.name or const.NAME,
+                "entity_id": alarm_entity.entity_id,
+                "message": message,
+            },
+        )

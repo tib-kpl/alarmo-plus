@@ -172,3 +172,16 @@ async def test_plug_flashes_and_goes_back_to_its_state():
     ]
     assert services[-1] == ("homeassistant", "turn_on")  # it was on
     assert manager._saved == {}
+
+
+async def test_turning_off_sends_no_parameters():
+    """light.turn_off does not accept a brightness: the lamp must be turned off bare."""
+    states = {"light.a": _light("off", supported_color_modes=["brightness"])}
+    manager, hass = _manager(states)
+    manager._saved = {"light.a": states["light.a"]}
+    await manager._async_blink("light.a", 1, 0.001, manager._generation)
+    for _domain, service, data, _target in hass.services.calls:
+        if service == "turn_off":
+            assert data == {}
+        else:
+            assert set(data) <= {"brightness_pct", "brightness"}

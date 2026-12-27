@@ -237,7 +237,8 @@ class IndicatorManager:
         await self.hass.services.async_call(
             domain,
             "turn_on" if on else "turn_off",
-            (data or {}) if domain == "light" else {},
+            # only turning a light on accepts parameters (brightness, colour)
+            (data or {}) if domain == "light" and on else {},
             blocking=False,
             target={"entity_id": entity_id},
             context=Context(),

@@ -13,22 +13,24 @@
 > - An **Import** button that migrates your existing `presence_simulation` entries and keeps their switch entity ids, so your automations keep working.
 > - Small UI fixes: wider tab content, aligned mode headers on the General tab.
 >
-> **Releases**: every commit on `main` publishes a GitHub release (`vX.Y.Z-plus.N`) containing `alarmo.zip`, ready for HACS (add this repository as a custom repository).
+> **Releases**: every commit on `main` publishes a GitHub release (`vX.Y.Z-plus.N`) containing `alarmo.zip`, to install by hand (see the migration notes below).
 >
 >
 > **Migrating from the original Alarmo without losing your configuration**
 >
-> Alarmo Plus keeps the same domain (`alarmo`), so it reads the same storage (`.storage/alarmo.storage`: areas, sensors, codes, automations, MQTT...) and the same config entry. Presence simulations are kept in a separate file (`.storage/alarmo.presence`). Do the following **in this order**:
+> Alarmo Plus keeps the same domain (`alarmo`), so it reads the same storage (`.storage/alarmo.storage`: areas, sensors, codes, automations, MQTT...) and the same config entry. Presence simulations are kept in a separate file (`.storage/alarmo.presence`).
 >
-> 1. Make a full Home Assistant backup (Settings > System > Backups).
-> 2. In HACS, remove the original **Alarmo** repository. This only deletes the files of `custom_components/alarmo`.
-> 3. In HACS, add `https://github.com/tib-kpl/alarmo-plus` as a custom repository (type *Integration*), then install **Alarmo Plus**.
+> :warning: **Do not uninstall or delete Alarmo** (neither in HACS nor in Settings > Devices & services): Home Assistant then deletes the config entry and your Alarmo configuration with it. HACS also refuses to install this fork over the original ("The alarmo directory belongs to nielsfaber/alarmo"), so install it by hand:
+>
+> 1. Make a full Home Assistant backup, and copy `/config/.storage/alarmo.storage` somewhere safe.
+> 2. Download `alarmo.zip` from the [latest release](https://github.com/tib-kpl/alarmo-plus/releases/latest).
+> 3. In `/config/custom_components/alarmo/`, delete the old files and extract the zip there. Keep the `alarmo` folder itself.
 > 4. Restart Home Assistant. Alarmo comes back with your previous configuration and the new **Presence simulation** tab.
 > 5. In that tab, click **Import from presence_simulation** to migrate your existing simulations (their switch entity ids are kept, so your automations keep working).
 >
-> :warning: **Never delete the Alarmo integration from Settings > Devices & services** during the migration: that wipes the Alarmo configuration. Both versions use the same domain, so they cannot be installed side by side.
+> HACS keeps listing the original Alarmo as installed: do not update or re-download it, it would put the original files back. To update the fork, repeat steps 2 to 4.
 >
-> To go back to the original Alarmo, reinstall it the same way; your configuration stays readable (the simulations are simply ignored).
+> To go back to the original Alarmo, put its files back the same way; your configuration stays readable (the simulations are simply ignored).
 >
 > The rest of this README is the original Alarmo documentation.
 

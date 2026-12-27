@@ -12,9 +12,16 @@ from custom_components.alarmo_plus.shutters import (
 
 def _routine(config=None, states=None):
     routine = ShutterRoutine.__new__(ShutterRoutine)
+    states = states or {}
     routine.hass = SimpleNamespace(
-        states=SimpleNamespace(get=(states or {}).get),
+        states=SimpleNamespace(
+            get=states.get,
+            async_entity_ids=lambda domain: [
+                e for e in states if e.startswith(f"{domain}.")
+            ],
+        ),
     )
+    routine._sim = SimpleNamespace(attrs={})
     routine._cfg = shutter_config(config)
     routine._plan = {}
     routine._day = True
@@ -26,8 +33,8 @@ def _routine(config=None, states=None):
     return routine
 
 
-def _state(value):
-    return SimpleNamespace(state=str(value), attributes={})
+def _state(value, **attrs):
+    return SimpleNamespace(state=str(value), attributes=attrs)
 
 
 def test_defaults_are_filled_in():
@@ -143,3 +150,69 @@ def test_shutters_do_not_restore_by_default():
     """Restoring the lamps does not move the shutters back unless asked."""
     assert shutter_config({"enabled": True})["restore"] is False
     assert shutter_config({"restore": True})["restore"] is True
+
+
+def _weather(entity_id, condition, temperature, unit="°C"):
+    state = _state(condition, temperature=temperature, temperature_unit=unit)
+    state.entity_id = entity_id
+    return state
+
+
+SUN_HIGH = _state("above_horizon", elevation=55)
+
+
+def test_without_sensors_the_sun_and_the_weather_decide():
+    """Sunny, hot and the sun high enough: lower the shutters."""
+    states = {
+        "sun.sun": SUN_HIGH,
+        "weather.home": _weather("weather.home", "sunny", 30),
+    }
+    assert _routine({}, states).hot_and_bright() is True
+
+
+def test_clouds_a_low_sun_or_a_mild_day_do_not_lower_the_shutters():
+    """Any of cloudy, low sun or mild temperature keeps the shutters up."""
+    low = _state("above_horizon", elevation=10)
+    cases = [
+        {"sun.sun": SUN_HIGH, "weather.home": _weather("weather.home", "cloudy", 30)},
+        {"sun.sun": low, "weather.home": _weather("weather.home", "sunny", 30)},
+        {"sun.sun": SUN_HIGH, "weather.home": _weather("weather.home", "sunny", 18)},
+    ]
+    for states in cases:
+        assert _routine({}, states).hot_and_bright() is False
+
+
+def test_fahrenheit_is_converted():
+    """A weather entity in Fahrenheit is compared in degrees Celsius."""
+    states = {
+        "sun.sun": SUN_HIGH,
+        "weather.home": _weather("weather.home", "sunny", 86, "°F"),  # 30 °C
+    }
+    assert _routine({}, states).hot_and_bright() is True
+
+
+def test_a_sensor_takes_priority_over_the_weather():
+    """With a temperature sensor, the weather temperature is not used."""
+    states = {
+        "sun.sun": SUN_HIGH,
+        "weather.home": _weather("weather.home", "sunny", 35),
+        "sensor.temp": _state(15),
+    }
+    cfg = {"temp_entity": "sensor.temp", "temp_threshold": 26}
+    assert _routine(cfg, states).hot_and_bright() is False
+
+
+def test_nothing_to_measure_means_nothing_happens():
+    """No sensor, no weather entity, no sun: no decision."""
+    assert _routine({}, {}).hot_and_bright() is None
+
+
+def test_the_chosen_weather_entity_is_used():
+    """A weather entity chosen in the settings wins over the first one found."""
+    states = {
+        "sun.sun": SUN_HIGH,
+        "weather.a": _weather("weather.a", "sunny", 15),
+        "weather.b": _weather("weather.b", "sunny", 31),
+    }
+    assert _routine({"weather_entity": "weather.b"}, states).hot_and_bright() is True
+    assert _routine({}, states).hot_and_bright() is False  # weather.a comes first

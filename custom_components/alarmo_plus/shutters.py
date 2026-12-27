@@ -42,7 +42,13 @@ DEFAULT_SHUTTERS = {
     "lux_threshold": 30000,
     "temp_entity": "",
     "temp_threshold": 26,
+    # without sensors: the weather entity (empty = the first one found, usually
+    # the one of the home location) and the sun, whose position Home Assistant
+    # computes from the location of the home
+    "weather_entity": "",
+    "sun_elevation_min": 25,
 }
+SUNNY_CONDITIONS = ("sunny", "partlycloudy", "windy")
 
 HEAT_CHECK_SECONDS = 300
 HEAT_CONFIRMATIONS_ON = 2  # consecutive checks before lowering
@@ -195,17 +201,99 @@ class ShutterRoutine:
         except (AttributeError, TypeError, ValueError):
             return None
 
-    def hot_and_bright(self) -> bool | None:
-        """True when it is bright and hot; None when nothing can be measured."""
+    def _weather_state(self):
+        """The weather entity to use: the chosen one, else the first available."""
         cfg = self._cfg
-        checks = []
+        if cfg["weather_entity"]:
+            state = self.hass.states.get(cfg["weather_entity"])
+            return (
+                state
+                if state and state.state not in ("unavailable", "unknown")
+                else None
+            )
+        try:
+            candidates = sorted(self.hass.states.async_entity_ids("weather"))
+        except AttributeError:
+            return None
+        for entity_id in candidates:
+            state = self.hass.states.get(entity_id)
+            if state and state.state not in ("unavailable", "unknown"):
+                return state
+        return None
+
+    @staticmethod
+    def _weather_temperature(state) -> float | None:
+        try:
+            value = float(state.attributes.get("temperature"))
+        except (AttributeError, TypeError, ValueError):
+            return None
+        if state.attributes.get("temperature_unit") in ("°F", "F"):
+            value = (value - 32) * 5 / 9
+        return value
+
+    def heat_status(self) -> dict | None:
+        """What is measured: brightness and temperature, and where they come from.
+
+        Brightness comes from the light sensor, or else from the sun (above the
+        horizon enough, for the location of the home) and a sunny weather.
+        Temperature comes from the temperature sensor, or else from the weather.
+        Returns None when nothing at all can be measured.
+        """
+        cfg = self._cfg
+        weather = None
+        sources = []
+
         if cfg["lux_entity"]:
             value = self._number(cfg["lux_entity"])
-            checks.append(value is not None and value >= float(cfg["lux_threshold"]))
+            bright = value is not None and value >= float(cfg["lux_threshold"])
+            sources.append("lux_sensor")
+        else:
+            weather = self._weather_state()
+            sun = self.hass.states.get("sun.sun")
+            try:
+                elevation = float(sun.attributes.get("elevation"))
+            except (AttributeError, TypeError, ValueError):
+                elevation = None
+            sunny = weather is None or weather.state in SUNNY_CONDITIONS
+            bright = (
+                elevation is not None
+                and elevation >= float(cfg["sun_elevation_min"])
+                and sunny
+            )
+            if elevation is None and weather is None and not cfg["temp_entity"]:
+                return None
+            sources.append("sun" if weather is None else "sun_weather")
+
         if cfg["temp_entity"]:
             value = self._number(cfg["temp_entity"])
-            checks.append(value is not None and value >= float(cfg["temp_threshold"]))
-        return all(checks) if checks else None
+            sources.append("temp_sensor")
+        else:
+            weather = weather or self._weather_state()
+            value = self._weather_temperature(weather) if weather else None
+            if weather is None and not cfg["lux_entity"]:
+                return None
+            sources.append("weather")
+        hot = value is not None and value >= float(cfg["temp_threshold"])
+        return {
+            "bright": bright,
+            "hot": hot,
+            "temperature": value,
+            "sources": sources,
+            "weather": weather.entity_id if weather else None,
+        }
+
+    def hot_and_bright(self) -> bool | None:
+        """True when it is bright and hot; None when nothing can be measured."""
+        status = self.heat_status()
+        if status is None:
+            return None
+        self._sim.attrs["shutters_heat_check"] = {
+            "bright": status["bright"],
+            "hot": status["hot"],
+            "temperature": status["temperature"],
+            "weather": status["weather"],
+        }
+        return status["bright"] and status["hot"]
 
     async def _heat_check(self) -> None:
         if not self._cfg["heat_enabled"] or not self._day:

@@ -166,6 +166,13 @@ export class PresenceEditorCard extends LitElement {
       .sort(sortAlphabetically);
   }
 
+  private weatherOptions(): Option[] {
+    return Object.keys(this.hass.states)
+      .filter(id => id.startsWith('weather.'))
+      .map(id => ({ value: id, name: this.hass.states[id].attributes.friendly_name || id, description: id }))
+      .sort(sortAlphabetically);
+  }
+
   private shutterNumber(key: keyof Shutters, labelKey: string) {
     const t = (k: string) => localize(`panels.presence.cards.editor.shutters.${k}`, this.hass.language);
     return html`
@@ -286,6 +293,20 @@ export class PresenceEditorCard extends LitElement {
             ${cfg.heat_enabled
             ? html`
                   ${this.shutterNumber('heat_position', 'heat_position')}
+                  <ha-alert alert-type="info">${t('heat.source_info')}</ha-alert>
+                  <alarmo-settings-row .narrow=${this.narrow}>
+                    <span slot="heading">${t('weather_entity.heading')}</span>
+                    <span slot="description">${t('weather_entity.description')}</span>
+                    <alarmo-select
+                      .hass=${this.hass}
+                      .items=${this.weatherOptions()}
+                      .value=${cfg.weather_entity || ''}
+                      label=${t('weather_entity.heading')}
+                      clearable
+                      @value-changed=${(ev: Event) => this.setShutters({ weather_entity: (ev.target as HTMLInputElement).value || '' })}
+                    ></alarmo-select>
+                  </alarmo-settings-row>
+                  ${!cfg.lux_entity ? this.shutterNumber('sun_elevation_min', 'sun_elevation_min') : ''}
                   <alarmo-settings-row .narrow=${this.narrow}>
                     <span slot="heading">${t('lux_entity.heading')}</span>
                     <span slot="description">${t('lux_entity.description')}</span>

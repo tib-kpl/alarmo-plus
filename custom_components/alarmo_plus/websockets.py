@@ -538,6 +538,12 @@ class AlarmoPresenceView(HomeAssistantView):
                             cv.entity_id, vol.Equal("")
                         ),
                         vol.Optional("temp_threshold"): vol.Coerce(float),
+                        vol.Optional("weather_entity"): vol.Any(
+                            cv.entity_id, vol.Equal("")
+                        ),
+                        vol.Optional("sun_elevation_min"): vol.All(
+                            vol.Coerce(int), vol.Range(0, 80)
+                        ),
                     }
                 ),
                 vol.Optional(ATTR_MODES): vol.All(

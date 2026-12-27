@@ -843,7 +843,8 @@
             },
             "heat": {
               "heading": "Lower them when it is hot and bright",
-              "description": "During the day, lower the shutters to the given position when the light and temperature are high, and raise them again afterwards (needs shutters that report their position)."
+              "description": "During the day, lower the shutters to the given position when it is bright and hot, and raise them again afterwards (needs shutters that report their position). Without sensors it relies on the weather and on the sun.",
+              "source_info": "Without a light sensor, \"bright\" means the sun is high enough (its position is computed by Home Assistant from the location of your home, Settings > General > Map) and the weather is sunny or partly cloudy. Without a temperature sensor, the temperature of the weather entity is used. Sensors, when chosen, take priority."
             },
             "heat_position": {
               "heading": "Position when hot (%)",
@@ -868,6 +869,14 @@
             "restore": {
               "heading": "Restore the shutters when it stops",
               "description": "Put the shutters back where they were before the simulation started. Independent of \"Restore states\", which only concerns the lamps and other devices."
+            },
+            "weather_entity": {
+              "heading": "Weather",
+              "description": "Weather entity used when there is no sensor. Empty = the first available one, usually the one created for the location of your home."
+            },
+            "sun_elevation_min": {
+              "heading": "Minimum sun height (°)",
+              "description": "Without a light sensor, the sun must be at least this high above the horizon (about 25° in summer around midday)."
             }
           },
           "tabs": {

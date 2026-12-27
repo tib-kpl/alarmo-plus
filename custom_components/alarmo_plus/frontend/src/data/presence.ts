@@ -43,6 +43,8 @@ export interface Shutters {
   lux_threshold: number;
   temp_entity: string;
   temp_threshold: number;
+  weather_entity: string;
+  sun_elevation_min: number;
 }
 
 export const defaultShutters = (): Shutters => ({
@@ -65,6 +67,8 @@ export const defaultShutters = (): Shutters => ({
   lux_threshold: 30000,
   temp_entity: '',
   temp_threshold: 26,
+  weather_entity: '',
+  sun_elevation_min: 25,
 });
 
 export interface PresenceEvent {

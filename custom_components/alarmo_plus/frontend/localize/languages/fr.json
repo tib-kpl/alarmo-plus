@@ -843,7 +843,8 @@
             },
             "heat": {
               "heading": "Les baisser quand il fait chaud et clair",
-              "description": "En journée, baisse les volets à la position indiquée quand la luminosité et la température sont élevées, puis les remonte ensuite (nécessite des volets qui indiquent leur position)."
+              "description": "En journée, baisse les volets à la position indiquée quand il fait clair et chaud, puis les remonte ensuite (nécessite des volets qui indiquent leur position). Sans capteurs, il s'appuie sur la météo et sur le soleil.",
+              "source_info": "Sans capteur de luminosité, « clair » veut dire que le soleil est assez haut (sa position est calculée par Home Assistant à partir de l'emplacement de votre maison, Paramètres > Général > Carte) et que la météo est ensoleillée ou partiellement nuageuse. Sans capteur de température, on utilise la température de l'entité météo. Les capteurs, s'ils sont choisis, sont prioritaires."
             },
             "heat_position": {
               "heading": "Position par forte chaleur (%)",
@@ -868,6 +869,14 @@
             "restore": {
               "heading": "Restaurer les volets à l'arrêt",
               "description": "Remet les volets où ils étaient avant le démarrage de la simulation. Indépendant de « Restaurer les états », qui ne concerne que les lampes et les autres appareils."
+            },
+            "weather_entity": {
+              "heading": "Météo",
+              "description": "Entité météo utilisée quand il n'y a pas de capteur. Vide = la première disponible, en général celle créée pour l'emplacement de votre maison."
+            },
+            "sun_elevation_min": {
+              "heading": "Hauteur minimale du soleil (°)",
+              "description": "Sans capteur de luminosité, le soleil doit être au moins à cette hauteur au-dessus de l'horizon (environ 25° en été vers midi)."
             }
           },
           "tabs": {

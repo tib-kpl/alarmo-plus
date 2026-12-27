@@ -576,6 +576,10 @@
             "delete": {
               "heading": "Supprimer l'automatisme",
               "description": "Supprimer définitivement cet automatisme"
+            },
+            "extra_targets": {
+              "heading": "Cibles supplémentaires",
+              "description": "Facultatif. Ces cibles reçoivent la même notification, par exemple les téléphones des autres membres de la famille."
             }
           },
           "actions": {
@@ -725,7 +729,11 @@
             "snapshot_ready": "Historique sauvegardé : {number} évènements capturés le {date}.",
             "snapshot_missing": "Aucun historique sauvegardé : le recorder est utilisé.",
             "automatic": "Démarrée par le mode de l'alarme",
-            "next": "Prochains évènements"
+            "next": "Prochains évènements",
+            "shutters_next": "Prochain mouvement des volets",
+            "shutter_open": "ouverture",
+            "shutter_close": "fermeture",
+            "shutters_heat": "baissés à cause de la chaleur"
           },
           "actions": {
             "start": "Démarrer",
@@ -749,6 +757,81 @@
             "night": {
               "title": "Lampes allumées la nuit",
               "description": "Lampes qui restent allumées si elles le sont déjà quand il fait nuit."
+            },
+            "shutters": {
+              "title": "Volets roulants",
+              "description": "Ouvre les volets électriques le matin et les ferme le soir, comme quelqu'un qui habite là, et les baisse quand il fait chaud et très clair."
+            }
+          },
+          "shutters": {
+            "enabled": {
+              "heading": "Simuler les volets",
+              "description": "Les volets choisis suivent ce programme pendant la simulation, au lieu de rejouer leur historique."
+            },
+            "entities": {
+              "heading": "Volets",
+              "description": "Les entités cover à ouvrir et fermer."
+            },
+            "open": {
+              "heading": "Ouverture",
+              "description": "Quand les volets s'ouvrent le matin."
+            },
+            "close": {
+              "heading": "Fermeture",
+              "description": "Quand les volets se ferment le soir."
+            },
+            "modes": {
+              "sunrise": "Autour du lever du soleil",
+              "sunset": "Autour du coucher du soleil",
+              "time": "À heure fixe"
+            },
+            "offset": {
+              "heading": "Décalage (minutes)",
+              "description": "Minutes après le lever/coucher du soleil (négatif = avant)."
+            },
+            "time": {
+              "heading": "Heure",
+              "description": "Heure de la journée (HH:MM)."
+            },
+            "random": {
+              "heading": "Décalage aléatoire (minutes)",
+              "description": "L'ouverture et la fermeture sont décalées jusqu'à ce nombre de minutes, différemment chaque jour."
+            },
+            "stagger": {
+              "heading": "Délai entre les volets (secondes)",
+              "description": "Les volets bougent l'un après l'autre, à quelques secondes d'écart, dans ce délai."
+            },
+            "open_position": {
+              "heading": "Position ouverte (%)",
+              "description": "100 = entièrement ouvert."
+            },
+            "closed_position": {
+              "heading": "Position fermée (%)",
+              "description": "0 = entièrement fermé."
+            },
+            "heat": {
+              "heading": "Les baisser quand il fait chaud et clair",
+              "description": "En journée, baisse les volets à la position indiquée quand la luminosité et la température sont élevées, puis les remonte ensuite (nécessite des volets qui indiquent leur position)."
+            },
+            "heat_position": {
+              "heading": "Position par forte chaleur (%)",
+              "description": "Jusqu'où les volets sont baissés au soleil."
+            },
+            "lux_entity": {
+              "heading": "Capteur de luminosité",
+              "description": "Capteur de luminosité extérieure (facultatif)."
+            },
+            "lux_threshold": {
+              "heading": "Seuil de luminosité",
+              "description": "Baisse au-dessus de cette valeur (lux pour la plupart des capteurs, environ 30000 en plein soleil)."
+            },
+            "temp_entity": {
+              "heading": "Capteur de température",
+              "description": "Température extérieure ou de la pièce (facultatif). Si les deux capteurs sont choisis, les deux doivent dépasser leur seuil."
+            },
+            "temp_threshold": {
+              "heading": "Seuil de température",
+              "description": "Baisse au-dessus de cette température."
             }
           }
         }

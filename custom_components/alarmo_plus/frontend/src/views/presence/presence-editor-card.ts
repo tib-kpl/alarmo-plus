@@ -16,6 +16,8 @@ import {
   AlarmoPresence,
   closePresenceEditor,
   defaultPresence,
+  defaultShutters,
+  Shutters,
   deletePresence,
   fetchPresence,
   PRESENCE_DOMAINS,
@@ -123,6 +125,183 @@ export class PresenceEditorCard extends LitElement {
     })}
         </div>
       </alarmo-settings-row>
+    `;
+  }
+
+  private get shutters(): Shutters {
+    return { ...defaultShutters(), ...(this.data.shutters || {}) };
+  }
+
+  private setShutters(changes: Partial<Shutters>) {
+    this.data = { ...this.data, shutters: { ...this.shutters, ...changes } };
+  }
+
+  private coverOptions(): Option[] {
+    return Object.keys(this.hass.states)
+      .filter(id => id.startsWith('cover.'))
+      .map(id => ({
+        value: id,
+        name: this.hass.states[id].attributes.friendly_name || id,
+        description: id,
+        icon: this.hass.states[id].attributes.icon,
+      }))
+      .sort(sortAlphabetically);
+  }
+
+  private sensorOptions(kind: 'lux' | 'temp'): Option[] {
+    return Object.keys(this.hass.states)
+      .filter(id => id.startsWith('sensor.'))
+      .filter(id => {
+        const attrs = this.hass.states[id].attributes as Record<string, string | undefined>;
+        return kind == 'lux'
+          ? attrs.device_class == 'illuminance' || ['lx', 'lux'].includes(attrs.unit_of_measurement || '')
+          : attrs.device_class == 'temperature';
+      })
+      .map(id => ({ value: id, name: this.hass.states[id].attributes.friendly_name || id, description: id }))
+      .sort(sortAlphabetically);
+  }
+
+  private shutterNumber(key: keyof Shutters, labelKey: string) {
+    const t = (k: string) => localize(`panels.presence.cards.editor.shutters.${k}`, this.hass.language);
+    return html`
+      <alarmo-settings-row .narrow=${this.narrow}>
+        <span slot="heading">${t(`${labelKey}.heading`)}</span>
+        <span slot="description">${t(`${labelKey}.description`)}</span>
+        <ha-input
+          type="number"
+          label="${t(`${labelKey}.heading`)}"
+          value=${String(this.shutters[key])}
+          @input=${(ev: Event) => this.setShutters({ [key]: Number((ev.target as HTMLInputElement).value) || 0 })}
+        ></ha-input>
+      </alarmo-settings-row>
+    `;
+  }
+
+  private shutterWhen(kind: 'open' | 'close') {
+    const t = (k: string) => localize(`panels.presence.cards.editor.shutters.${k}`, this.hass.language);
+    const sun = kind == 'open' ? 'sunrise' : 'sunset';
+    const mode = this.shutters[`${kind}_mode` as 'open_mode'];
+    return html`
+      <alarmo-settings-row .narrow=${this.narrow}>
+        <span slot="heading">${t(`${kind}.heading`)}</span>
+        <span slot="description">${t(`${kind}.description`)}</span>
+        <alarmo-select
+          .hass=${this.hass}
+          .items=${[
+        { value: sun, name: t(`modes.${sun}`) },
+        { value: 'time', name: t('modes.time') },
+      ]}
+          label=${t(`${kind}.heading`)}
+          .value=${mode}
+          @value-changed=${(ev: Event) => this.setShutters({ [`${kind}_mode`]: (ev.target as HTMLInputElement).value })}
+        ></alarmo-select>
+      </alarmo-settings-row>
+      ${mode == 'time'
+        ? html`
+            <alarmo-settings-row .narrow=${this.narrow}>
+              <span slot="heading">${t('time.heading')}</span>
+              <span slot="description">${t('time.description')}</span>
+              <ha-input
+                type="time"
+                label="${t('time.heading')}"
+                value=${this.shutters[`${kind}_time` as 'open_time']}
+                @input=${(ev: Event) => this.setShutters({ [`${kind}_time`]: (ev.target as HTMLInputElement).value })}
+              ></ha-input>
+            </alarmo-settings-row>
+          `
+        : html`
+            <alarmo-settings-row .narrow=${this.narrow}>
+              <span slot="heading">${t('offset.heading')}</span>
+              <span slot="description">${t('offset.description')}</span>
+              <ha-input
+                type="number"
+                label="${t('offset.heading')}"
+                value=${String(this.shutters[`${kind}_offset` as 'open_offset'])}
+                @input=${(ev: Event) =>
+            this.setShutters({ [`${kind}_offset`]: Number((ev.target as HTMLInputElement).value) || 0 })}
+              ></ha-input>
+            </alarmo-settings-row>
+          `}
+    `;
+  }
+
+  private renderShutters() {
+    const t = (k: string) => localize(`panels.presence.cards.editor.shutters.${k}`, this.hass.language);
+    const cfg = this.shutters;
+    return html`
+      <alarmo-settings-row .narrow=${this.narrow}>
+        <span slot="heading">${t('enabled.heading')}</span>
+        <span slot="description">${t('enabled.description')}</span>
+        <ha-switch
+          ?checked=${cfg.enabled}
+          @change=${(ev: Event) => this.setShutters({ enabled: (ev.target as HTMLInputElement).checked })}
+        ></ha-switch>
+      </alarmo-settings-row>
+
+      ${cfg.enabled
+        ? html`
+            <alarmo-settings-row .narrow=${this.narrow}>
+              <span slot="heading">${t('entities.heading')}</span>
+              <span slot="description">${t('entities.description')}</span>
+              <alarmo-selector
+                .hass=${this.hass}
+                .items=${this.coverOptions()}
+                .value=${cfg.entities}
+                label=${t('entities.heading')}
+                showSearch
+                @value-changed=${(ev: CustomEvent) => {
+            ev.stopPropagation();
+            this.setShutters({ entities: ev.detail.value as string[] });
+          }}
+              ></alarmo-selector>
+            </alarmo-settings-row>
+
+            ${this.shutterWhen('open')} ${this.shutterWhen('close')}
+            ${this.shutterNumber('random_minutes', 'random')} ${this.shutterNumber('stagger_seconds', 'stagger')}
+            ${this.shutterNumber('open_position', 'open_position')} ${this.shutterNumber('closed_position', 'closed_position')}
+
+            <alarmo-settings-row .narrow=${this.narrow}>
+              <span slot="heading">${t('heat.heading')}</span>
+              <span slot="description">${t('heat.description')}</span>
+              <ha-switch
+                ?checked=${cfg.heat_enabled}
+                @change=${(ev: Event) => this.setShutters({ heat_enabled: (ev.target as HTMLInputElement).checked })}
+              ></ha-switch>
+            </alarmo-settings-row>
+
+            ${cfg.heat_enabled
+            ? html`
+                  ${this.shutterNumber('heat_position', 'heat_position')}
+                  <alarmo-settings-row .narrow=${this.narrow}>
+                    <span slot="heading">${t('lux_entity.heading')}</span>
+                    <span slot="description">${t('lux_entity.description')}</span>
+                    <alarmo-select
+                      .hass=${this.hass}
+                      .items=${this.sensorOptions('lux')}
+                      .value=${cfg.lux_entity || ''}
+                      label=${t('lux_entity.heading')}
+                      clearable
+                      @value-changed=${(ev: Event) => this.setShutters({ lux_entity: (ev.target as HTMLInputElement).value || '' })}
+                    ></alarmo-select>
+                  </alarmo-settings-row>
+                  ${cfg.lux_entity ? this.shutterNumber('lux_threshold', 'lux_threshold') : ''}
+                  <alarmo-settings-row .narrow=${this.narrow}>
+                    <span slot="heading">${t('temp_entity.heading')}</span>
+                    <span slot="description">${t('temp_entity.description')}</span>
+                    <alarmo-select
+                      .hass=${this.hass}
+                      .items=${this.sensorOptions('temp')}
+                      .value=${cfg.temp_entity || ''}
+                      label=${t('temp_entity.heading')}
+                      clearable
+                      @value-changed=${(ev: Event) => this.setShutters({ temp_entity: (ev.target as HTMLInputElement).value || '' })}
+                    ></alarmo-select>
+                  </alarmo-settings-row>
+                  ${cfg.temp_entity ? this.shutterNumber('temp_threshold', 'temp_threshold') : ''}
+                `
+            : ''}
+          `
+        : ''}
     `;
   }
 
@@ -236,6 +415,7 @@ export class PresenceEditorCard extends LitElement {
         `
     )}
       ${section('night', this.renderKeepOn())}
+      ${section('shutters', this.renderShutters())}
 
       <ha-card>
         <div class="card-actions">
@@ -327,7 +507,15 @@ export class PresenceEditorCard extends LitElement {
         ? localize('panels.presence.cards.editor.status.snapshot_ready', lang, '{date}', new Date(attrs.snapshot_captured_at).toLocaleString(), '{number}', attrs.snapshot_event_count)
         : t('status.snapshot_missing')}
           </div>
-          ${running
+          ${running && attrs.shutters_next
+        ? html`
+                <div class="muted">
+                  ${t('status.shutters_next')}: ${t(`status.shutter_${attrs.shutters_next.action}`)} –
+                  ${new Date(attrs.shutters_next.datetime).toLocaleString()}${attrs.shutters_heat_active ? ` (${t('status.shutters_heat')})` : ''}
+                </div>
+              `
+        : ''}
+        ${running
         ? html`
                 <div>${t('status.active')}: <b>${attrs.active_entity_count || 0}</b></div>
                 ${events.length
@@ -381,7 +569,8 @@ export class PresenceEditorCard extends LitElement {
       showErrorDialog(ev, localize('panels.presence.cards.editor.errors.no_name', this.hass.language));
       return;
     }
-    if (!this.data.entities.length && !this.data.labels.length) {
+    const shuttersOn = this.shutters.enabled && this.shutters.entities.length > 0;
+    if (!this.data.entities.length && !this.data.labels.length && !shuttersOn) {
       showErrorDialog(ev, localize('panels.presence.cards.editor.errors.no_entities', this.hass.language));
       return;
     }

@@ -18,7 +18,50 @@ export interface AlarmoPresence {
   keep_on_entities: string[];
   illuminance_entity: string;
   illuminance_threshold: number;
+  shutters?: Shutters;
 }
+
+export interface Shutters {
+  enabled: boolean;
+  entities: string[];
+  open_mode: 'sunrise' | 'time';
+  open_offset: number;
+  open_time: string;
+  close_mode: 'sunset' | 'time';
+  close_offset: number;
+  close_time: string;
+  random_minutes: number;
+  stagger_seconds: number;
+  open_position: number;
+  closed_position: number;
+  heat_enabled: boolean;
+  heat_position: number;
+  lux_entity: string;
+  lux_threshold: number;
+  temp_entity: string;
+  temp_threshold: number;
+}
+
+export const defaultShutters = (): Shutters => ({
+  enabled: false,
+  entities: [],
+  open_mode: 'sunrise',
+  open_offset: 15,
+  open_time: '08:00',
+  close_mode: 'sunset',
+  close_offset: 15,
+  close_time: '21:00',
+  random_minutes: 20,
+  stagger_seconds: 30,
+  open_position: 100,
+  closed_position: 0,
+  heat_enabled: false,
+  heat_position: 30,
+  lux_entity: '',
+  lux_threshold: 30000,
+  temp_entity: '',
+  temp_threshold: 26,
+});
 
 export interface PresenceEvent {
   datetime: string;

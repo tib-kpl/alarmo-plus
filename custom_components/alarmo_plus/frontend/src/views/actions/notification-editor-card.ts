@@ -74,6 +74,13 @@ export class NotificationEditorCard extends LitElement {
   @property()
   alarmoConfig?: AlarmoConfig;
 
+  // further notification targets that receive the same message as the first one
+  @property()
+  extraTargets: string[] = [];
+
+  // other actions of an existing automation, kept untouched
+  otherActions: AutomationAction[] = [];
+
   @property()
   viewMode = ViewMode.UI;
 
@@ -89,6 +96,18 @@ export class NotificationEditorCard extends LitElement {
     if (this.item) {
       let actions = [...this.item.actions];
       this.config = { ...this.item, actions: [actions[0], ...actions.slice(1)] };
+      const [primary, ...rest] = actions;
+      this.extraTargets = [];
+      this.otherActions = [];
+      rest.forEach(action => {
+        const target = getNotifyServices(this.hass).find(
+          e => e.service == action.service && (e.entity_id || null) == (action.entity_id || null)
+        );
+        if (target && JSON.stringify(action.data || {}) == JSON.stringify(primary.data || {}))
+          this.extraTargets.push(target.entity_id || target.service);
+        else this.otherActions.push(action);
+      });
+      this.config = { ...this.config, actions: [primary] as any };
       if (this.config.actions[0].entity_id === null) Object.assign(this.config.actions, { [0]: omit(this.config.actions[0], 'entity_id') });
       if (this.config.triggers.length > 1) this.config = { ...this.config, triggers: [this.config.triggers[0]] };
 
@@ -221,6 +240,28 @@ export class NotificationEditorCard extends LitElement {
                     showSearch
                   ></alarmo-select>
                 </alarmo-settings-row>
+
+                ${this._primaryTargetValue() && this._extraTargetOptions().length
+            ? html`
+                      <alarmo-settings-row .narrow=${this.narrow} .large=${true}>
+                        <span slot="heading">
+                          ${localize('panels.actions.cards.new_notification.fields.extra_targets.heading', this.hass.language)}
+                        </span>
+                        <span slot="description">
+                          ${localize('panels.actions.cards.new_notification.fields.extra_targets.description', this.hass.language)}
+                        </span>
+
+                        <alarmo-selector
+                          .hass=${this.hass}
+                          .items=${this._extraTargetOptions()}
+                          .value=${this.extraTargets}
+                          label=${localize('panels.actions.cards.new_notification.fields.extra_targets.heading', this.hass.language)}
+                          showSearch
+                          @value-changed=${this._setExtraTargets}
+                        ></alarmo-selector>
+                      </alarmo-settings-row>
+                    `
+            : ''}
 
                 ${!this.config.actions[0].service || computeDomain(this.config.actions[0].service) == 'notify'
             ? html`
@@ -531,6 +572,31 @@ export class NotificationEditorCard extends LitElement {
     if (Object.keys(this.errors).includes('modes')) this._validateConfig();
   }
 
+  private _primaryTargetValue(): string | undefined {
+    const action = this.config.actions[0];
+    const targets = getNotifyServices(this.hass);
+    return (
+      targets.find(e => e.entity_id && e.entity_id == action.entity_id && e.service == action.service)?.entity_id ||
+      targets.find(e => !e.entity_id && e.service == action.service)?.service
+    );
+  }
+
+  /** Targets that can receive the same message (not text-to-speech: it needs other data). */
+  private _extraTargetOptions() {
+    const primary = this._primaryTargetValue();
+    const domain = this.config.actions[0].service ? computeDomain(this.config.actions[0].service) : '';
+    if (domain != 'notify' && domain != 'telegram_bot') return [];
+    const targets = getNotifyServices(this.hass).filter(
+      e => ['notify', 'telegram_bot'].includes(computeDomain(e.service)) && (e.entity_id || e.service) != primary
+    );
+    return computeServiceDisplay(this.hass, ...targets);
+  }
+
+  private _setExtraTargets(ev: CustomEvent) {
+    ev.stopPropagation();
+    this.extraTargets = ev.detail.value as string[];
+  }
+
   private _setService(ev: CustomEvent) {
     ev.stopPropagation();
     const value = String(ev.detail.value);
@@ -807,6 +873,14 @@ export class NotificationEditorCard extends LitElement {
       Object.assign(data, { actions: Object.assign(data.actions, { [0]: action }) });
     }
 
+    //one action per notification target, all with the same content
+    const extras = this.extraTargets
+      .map(value => getNotifyServices(this.hass).find(e => e.entity_id == value || e.service == value))
+      .filter(isDefined)
+      .filter(target => (target.entity_id || target.service) != this._primaryTargetValue())
+      .map(target => ({ ...target, data: { ...(action.data || {}) } }));
+    Object.assign(data, { actions: [action, ...extras, ...this.otherActions] });
+
     //fill in name placeholder
     if (!isValidString(data.name) && this._namePlaceholder()) data = { ...data, name: this._namePlaceholder() };
 
@@ -942,7 +1016,11 @@ export class NotificationEditorCard extends LitElement {
 
     action = { ...action, data: { ...action.data, message: message } };
 
-    let sequence = { ...omit(action, 'service'), action: action.service };
+    // the test goes to every target, with the same content
+    const sequence = data.actions.map(item => ({
+      ...omit({ ...item, data: { ...item.data, message } }, 'service'),
+      action: item.service,
+    }));
 
     this.hass.callWS({
       type: "execute_script",

@@ -576,6 +576,10 @@
             "delete": {
               "heading": "Delete automation",
               "description": "Permanently remove this automation"
+            },
+            "extra_targets": {
+              "heading": "Additional targets",
+              "description": "Optional. These targets receive the same notification, for example the phones of the other family members."
             }
           },
           "actions": {
@@ -725,7 +729,11 @@
             "snapshot_ready": "Saved history: {number} events captured on {date}.",
             "snapshot_missing": "No saved history: the recorder is used.",
             "automatic": "Started by the alarm mode",
-            "next": "Next events"
+            "next": "Next events",
+            "shutters_next": "Next shutter move",
+            "shutter_open": "opening",
+            "shutter_close": "closing",
+            "shutters_heat": "lowered because of the heat"
           },
           "actions": {
             "start": "Start",
@@ -749,6 +757,81 @@
             "night": {
               "title": "Lamps kept on at night",
               "description": "Lamps that stay on when they are already on while it is dark."
+            },
+            "shutters": {
+              "title": "Shutters",
+              "description": "Open the electric shutters in the morning and close them in the evening, like someone living there, and lower them when it is hot and bright."
+            }
+          },
+          "shutters": {
+            "enabled": {
+              "heading": "Simulate the shutters",
+              "description": "The selected shutters follow this schedule while the simulation runs, instead of replaying their history."
+            },
+            "entities": {
+              "heading": "Shutters",
+              "description": "The cover entities to open and close."
+            },
+            "open": {
+              "heading": "Opening",
+              "description": "When the shutters open in the morning."
+            },
+            "close": {
+              "heading": "Closing",
+              "description": "When the shutters close in the evening."
+            },
+            "modes": {
+              "sunrise": "Around sunrise",
+              "sunset": "Around sunset",
+              "time": "At a fixed time"
+            },
+            "offset": {
+              "heading": "Offset (minutes)",
+              "description": "Minutes after sunrise/sunset (negative = before)."
+            },
+            "time": {
+              "heading": "Time",
+              "description": "Time of the day (HH:MM)."
+            },
+            "random": {
+              "heading": "Random shift (minutes)",
+              "description": "Opening and closing are shifted by up to this many minutes, differently every day."
+            },
+            "stagger": {
+              "heading": "Delay between shutters (seconds)",
+              "description": "The shutters move one after the other, a few seconds apart, within this delay."
+            },
+            "open_position": {
+              "heading": "Open position (%)",
+              "description": "100 = fully open."
+            },
+            "closed_position": {
+              "heading": "Closed position (%)",
+              "description": "0 = fully closed."
+            },
+            "heat": {
+              "heading": "Lower them when it is hot and bright",
+              "description": "During the day, lower the shutters to the given position when the light and temperature are high, and raise them again afterwards (needs shutters that report their position)."
+            },
+            "heat_position": {
+              "heading": "Position when hot (%)",
+              "description": "How far the shutters are lowered in the sun."
+            },
+            "lux_entity": {
+              "heading": "Light sensor",
+              "description": "Outdoor illuminance sensor (optional)."
+            },
+            "lux_threshold": {
+              "heading": "Brightness threshold",
+              "description": "Lowered above this value (lux for most sensors, about 30000 in direct sun)."
+            },
+            "temp_entity": {
+              "heading": "Temperature sensor",
+              "description": "Outdoor or room temperature sensor (optional). When both sensors are set, both must be above their threshold."
+            },
+            "temp_threshold": {
+              "heading": "Temperature threshold",
+              "description": "Lowered above this temperature."
             }
           }
         }

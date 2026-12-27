@@ -25,6 +25,7 @@ from homeassistant.helpers.storage import Store
 from homeassistant.helpers.dispatcher import async_dispatcher_send
 
 from . import const
+from .shutters import DEFAULT_SHUTTERS, ShutterRoutine, shutter_config
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -98,6 +99,7 @@ DEFAULT_CONFIG: dict[str, Any] = {
     ATTR_KEEP_ON: [],
     ATTR_ILLUMINANCE_ENTITY: "",
     ATTR_ILLUMINANCE_THRESHOLD: 50,
+    "shutters": DEFAULT_SHUTTERS,
 }
 # alarm states that tell whether the alarm is armed (or not); anything else
 # (arming, pending, triggered) is transient and does not change the simulation
@@ -533,6 +535,7 @@ class PresenceManager:
             result[sim_id] = {
                 **DEFAULT_CONFIG,
                 **sim.config,
+                "shutters": shutter_config(sim.config.get("shutters")),
                 ATTR_SIMULATION_ID: sim_id,
                 "entity_id": entity_id,
             }
@@ -770,7 +773,9 @@ class PresenceManager:
             replay_offset = timedelta(days=delta * (cycle + 1))
 
         entities = await self._expand_all(sim)
-        if not entities:
+        shutters = shutter_config(sim.config.get("shutters"))
+        shutters_on = bool(shutters["enabled"] and shutters["entities"])
+        if not entities and not shutters_on:
             _LOGGER.error(
                 "No valid entity found for presence simulation %s", sim.config["name"]
             )
@@ -787,7 +792,7 @@ class PresenceManager:
             if sim.get(ATTR_RESTORE) and not after_ha_restart:
                 scene_entities = [
                     e
-                    for e in entities
+                    for e in entities + (shutters["entities"] if shutters_on else [])
                     if sim.entity is None or e != sim.entity.entity_id
                 ]
                 if scene_entities:
@@ -809,13 +814,21 @@ class PresenceManager:
 
         if snapshot:
             history = Snapshot.deserialize(snapshot)
-        else:
+        elif entities:
             from homeassistant.components.recorder import get_instance
 
             history = await get_instance(self.hass).async_add_executor_job(
                 _fetch_history, self.hass, history_start, entities, history_end
             )
-        self._dispatch(sim, history, replay_offset, history_end, sim.new_run())
+        else:
+            history = {}
+        run_id = sim.new_run()
+        self._dispatch(sim, history, replay_offset, history_end, run_id)
+        if shutters_on:
+            self.hass.async_create_task(ShutterRoutine(self, sim, run_id).run())
+        else:
+            sim.attrs.pop("shutters_next", None)
+            sim.attrs.pop("shutters_heat_active", None)
 
     def _dispatch(self, sim, history, replay_offset, history_end, run_id) -> None:
         history = _filter_undefined(history, not sim.get(ATTR_UNAVAILABLE_AS_OFF))
@@ -1072,8 +1085,11 @@ class PresenceManager:
         )
         entities += self._expand_labels(list(sim.get(ATTR_LABELS) or []))
         own = sim.entity.entity_id if sim.entity else None
-        # never replay the simulation switch itself (would re-enter start)
-        return [e for e in dict.fromkeys(entities) if e != own]
+        shutters = shutter_config(sim.config.get("shutters"))
+        driven = set(shutters["entities"]) if shutters["enabled"] else set()
+        # never replay the simulation switch itself (would re-enter start), nor the
+        # shutters that follow their own schedule
+        return [e for e in dict.fromkeys(entities) if e != own and e not in driven]
 
 
 def slug_entity_id(name: str) -> str:

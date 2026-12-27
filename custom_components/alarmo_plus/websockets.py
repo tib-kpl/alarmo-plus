@@ -492,6 +492,48 @@ class AlarmoPresenceView(HomeAssistantView):
                     cv.ensure_list, vol.Unique(), [cv.string]
                 ),
                 vol.Optional(ATTR_PREFERRED_ENTITY_ID): cv.string,
+                vol.Optional("shutters"): vol.Schema(
+                    {
+                        vol.Optional("enabled"): cv.boolean,
+                        vol.Optional("entities"): vol.All(
+                            cv.ensure_list, vol.Unique(), [cv.entity_id]
+                        ),
+                        vol.Optional("open_mode"): vol.In(["sunrise", "time"]),
+                        vol.Optional("open_offset"): vol.All(
+                            vol.Coerce(int), vol.Range(-240, 240)
+                        ),
+                        vol.Optional("open_time"): cv.string,
+                        vol.Optional("close_mode"): vol.In(["sunset", "time"]),
+                        vol.Optional("close_offset"): vol.All(
+                            vol.Coerce(int), vol.Range(-240, 240)
+                        ),
+                        vol.Optional("close_time"): cv.string,
+                        vol.Optional("random_minutes"): vol.All(
+                            vol.Coerce(int), vol.Range(0, 120)
+                        ),
+                        vol.Optional("stagger_seconds"): vol.All(
+                            vol.Coerce(int), vol.Range(0, 600)
+                        ),
+                        vol.Optional("open_position"): vol.All(
+                            vol.Coerce(int), vol.Range(0, 100)
+                        ),
+                        vol.Optional("closed_position"): vol.All(
+                            vol.Coerce(int), vol.Range(0, 100)
+                        ),
+                        vol.Optional("heat_enabled"): cv.boolean,
+                        vol.Optional("heat_position"): vol.All(
+                            vol.Coerce(int), vol.Range(0, 100)
+                        ),
+                        vol.Optional("lux_entity"): vol.Any(
+                            cv.entity_id, vol.Equal("")
+                        ),
+                        vol.Optional("lux_threshold"): vol.Coerce(float),
+                        vol.Optional("temp_entity"): vol.Any(
+                            cv.entity_id, vol.Equal("")
+                        ),
+                        vol.Optional("temp_threshold"): vol.Coerce(float),
+                    }
+                ),
                 vol.Optional(ATTR_MODES): vol.All(
                     cv.ensure_list, vol.Unique(), [vol.In(const.ARM_MODES)]
                 ),

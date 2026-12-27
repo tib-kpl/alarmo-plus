@@ -13,10 +13,14 @@
 > - **Lampes qui restent allumées la nuit** : une lampe déjà allumée quand il fait nuit n'est pas éteinte par la simulation (capteur de luminosité + seuil, ou soleil sous l'horizon).
 > - Un `switch` par simulation, les services `alarmo_plus.presence_start / stop / toggle / capture_snapshot` et l'évènement `alarmo_plus_presence_change`.
 > - Un bouton **Importer depuis Alarmo** (onglet Généraux) et un bouton **Importer depuis presence_simulation** (onglet Simulation de présence).
+> - **Santé des capteurs** : les capteurs utilisés par Alarmo dont la batterie est faible ou qui ne répondent plus sont signalés (colonne « État » et bandeau dans l'onglet Capteurs, entité `binary_sensor.alarmo_plus_sensor_problems`, évènement `alarmo_plus_sensor_health_changed`). Les seuils reprennent ceux de [Pulse](https://github.com/SH1FT-W/pulse), dont l'avis est utilisé s'il est installé.
+> - **Alarme silencieuse** (option par capteur, service `alarmo_plus.trigger`) et **filtres sur les actions/notifications** : limiter une action à certains capteurs, aux alarmes normales ou aux alarmes silencieuses.
+> - **Contournement temporaire d'une porte** (`alarmo_plus.bypass`) sans désarmer, et **journal d'activité** dans l'historique de HA.
+> - **Accès au panneau pour des utilisateurs non administrateurs** choisis (onglet Généraux, désactivé par défaut).
 > - Une **release GitHub à chaque commit** sur `main`, installable avec HACS.
 >
 > **Fork of [Alarmo](https://github.com/nielsfaber/alarmo) with a built-in presence simulation.**
-> A **Presence simulation** tab replays the recorded history of your lights, covers, switches... days later, replacing the [presence_simulation](https://github.com/slashback100/presence_simulation) integration. It supports days of history, polling interval, restore states, random offset, "unavailable = off" and light brightness, can **start automatically depending on the alarm mode**, and can **keep chosen lamps on when it is dark** (illuminance sensor + threshold, or sun below the horizon). It creates one `switch` per simulation and the services `alarmo_plus.presence_start / stop / toggle / capture_snapshot`. **Import buttons** migrate your existing Alarmo and presence_simulation configurations. Every commit on `main` publishes a GitHub release that HACS can install.
+> A **Presence simulation** tab replays the recorded history of your lights, covers, switches... days later, replacing the [presence_simulation](https://github.com/slashback100/presence_simulation) integration. It supports days of history, polling interval, restore states, random offset, "unavailable = off" and light brightness, can **start automatically depending on the alarm mode**, and can **keep chosen lamps on when it is dark** (illuminance sensor + threshold, or sun below the horizon). It creates one `switch` per simulation and the services `alarmo_plus.presence_start / stop / toggle / capture_snapshot`. **Import buttons** migrate your existing Alarmo and presence_simulation configurations. It also reports Alarmo sensors with a low battery or that stopped communicating (thresholds from [Pulse](https://github.com/SH1FT-W/pulse), whose verdict is used when installed), adds silent alarms, per-sensor and silent/normal filters on actions, a temporary door bypass (`alarmo_plus.bypass`), a logbook of alarm activity, and optional panel access for chosen non-admin users. Every commit on `main` publishes a GitHub release that HACS can install.
 
 > [!IMPORTANT]
 > **Installation (HACS)** : HACS > menu ⋮ > *Dépôts personnalisés* / *Custom repositories* > `https://github.com/tib-kpl/alarmo-plus` (type **Intégration**) > télécharger **Alarmo Plus** > redémarrer Home Assistant > *Paramètres > Appareils et services > Ajouter une intégration > **Alarmo Plus***.
@@ -31,9 +35,9 @@
 > 3. Ouvrez le panneau **Alarmo Plus > Généraux** : une carte **Importer depuis Alarmo** apparaît. Cliquez sur le bouton et confirmez.
 > 4. L'import copie zones, capteurs, codes, automatisations et réglages (une copie est gardée dans `.storage/alarmo_plus.import_backup`), supprime l'entrée Alarmo d'origine pour que Alarmo Plus reprenne ses entités (`alarm_control_panel.alarmo`...), puis recharge l'intégration.
 > 5. **Redémarrez Home Assistant**, puis désinstallez l'Alarmo d'origine dans HACS.
-> 6. (Facultatif) Onglet **Simulation de présence > Importer depuis presence_simulation**.
+> 6. (Facultatif) Onglet **Simulation de présence > Importer depuis presence_simulation** : la simulation est reprise (son interrupteur garde le même identifiant d'entité) et l'entrée *Presence Simulation* est supprimée par l'import. Désinstallez ensuite le dépôt *Presence Simulation* dans HACS. Si une automatisation appelle directement les services `presence_simulation.*`, passez-la sur `alarmo_plus.presence_start / presence_stop / presence_toggle`.
 >
-> *English:* back up, install and add Alarmo Plus, open **Alarmo Plus > General** and use the **Import from Alarmo** card, restart Home Assistant, then uninstall the original Alarmo from HACS.
+> *English:* back up, install and add Alarmo Plus, open **Alarmo Plus > General** and use the **Import from Alarmo** card, restart Home Assistant, then uninstall the original Alarmo from HACS. To drop *Presence Simulation* too, use **Presence simulation > Import from presence_simulation** first (it removes the old entry and keeps the switch entity id), then uninstall it from HACS.
 
 > [!WARNING]
 > Ne supprimez pas l'Alarmo d'origine (dans *Appareils et services*) **avant** l'import : cela efface sa configuration. / Do not delete the original Alarmo integration **before** importing: it erases its configuration.
@@ -46,6 +50,7 @@
 > - Les évènements (`alarmo_failed_to_arm`, `alarmo_command_success`...), les sujets MQTT (`alarmo/state`...) et les identifiants d'entités sont inchangés.
 > - La carte Lovelace [alarmo-card](https://github.com/nielsfaber/alarmo-card) continue de fonctionner.
 > - Les URL du panneau changent : `/alarmo_plus/...`.
+> - Les nouvelles options (alarme silencieuse, filtres, accès non admin, santé des capteurs) sont **désactivées ou neutres par défaut** : sans réglage de votre part, rien ne change.
 
 ---
 

@@ -566,6 +566,13 @@ async def websocket_get_legacy_alarmo(hass, connection, msg):
 
 @require_panel_access
 @callback
+def websocket_get_sensor_health(hass, connection, msg):
+    """Publish the health (battery, communication) of the sensors."""
+    connection.send_result(msg["id"], hass.data[const.DOMAIN]["health"].results)
+
+
+@require_panel_access
+@callback
 def websocket_get_presence(hass, connection, msg):
     """Publish presence simulation data."""
     presence = hass.data[const.DOMAIN]["presence"]
@@ -820,3 +827,11 @@ async def async_register_websockets(hass):
                     }
                 ),
             )
+    async_register_command(
+        hass,
+        "alarmo_plus/sensor_health",
+        websocket_get_sensor_health,
+        websocket_api.BASE_COMMAND_MESSAGE_SCHEMA.extend(
+            {vol.Required("type"): "alarmo_plus/sensor_health"}
+        ),
+    )

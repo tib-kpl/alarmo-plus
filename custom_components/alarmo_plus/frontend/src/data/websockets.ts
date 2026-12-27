@@ -125,3 +125,15 @@ export interface ImportAlarmoResult {
 
 export const importAlarmo = (hass: HomeAssistant): Promise<ImportAlarmoResult> =>
   hass.callApi('POST', 'alarmo_plus/import_alarmo', { remove_old: true });
+
+export interface SensorHealth {
+  entity_id: string;
+  name: string;
+  status: 'ok' | 'learning' | 'watch' | 'check' | 'failed';
+  reason: string;
+  battery: number | null;
+  source: string;
+}
+
+export const fetchSensorHealth = (hass: HomeAssistant): Promise<Dictionary<SensorHealth>> =>
+  hass.callWS({ type: 'alarmo_plus/sensor_health' });

@@ -5,7 +5,7 @@ import { customElement, property } from 'lit/decorators.js';
 import { localize } from '../../../localize/localize';
 import { TableColumn, TableData, TableFilterConfig } from '../../components/alarmo-table';
 import { ESensorIcons, ESensorIconsActive, ESensorTypes } from '../../const';
-import { fetchAreas, fetchSensors, saveSensor } from '../../data/websockets';
+import { fetchAreas, fetchSensors, fetchSensorHealth, SensorHealth, saveSensor } from '../../data/websockets';
 import { computeName, handleError, navigate, sortAlphabetically } from '../../helpers';
 import { commonStyle } from '../../styles';
 import { SubscribeMixin } from '../../subscribe-mixin';
@@ -52,7 +52,15 @@ export class SensorsOverviewCard extends SubscribeMixin(LitElement) {
     }
     this.areas = await fetchAreas(this.hass);
     this.sensors = await fetchSensors(this.hass);
+    try {
+      this.health = await fetchSensorHealth(this.hass);
+    } catch (_e) {
+      this.health = {};
+    }
   }
+
+  @property()
+  health: Dictionary<SensorHealth> = {};
 
   async firstUpdated() {
     if (this.path && this.path.length == 2 && this.path[0] == 'filter') this.selectedArea = this.path[1];
@@ -74,6 +82,7 @@ export class SensorsOverviewCard extends SubscribeMixin(LitElement) {
         <div class="card-content">
           ${localize('panels.sensors.cards.sensors.description', this.hass.language)}
         </div>
+        ${this.renderHealthAlert()}
 
         <alarmo-table
           .hass=${this.hass}
@@ -86,6 +95,34 @@ export class SensorsOverviewCard extends SubscribeMixin(LitElement) {
           ${localize('panels.sensors.cards.sensors.table.no_items', this.hass.language)}
         </alarmo-table>
       </ha-card>
+    `;
+  }
+
+  private healthReason(item: SensorHealth): string {
+    const key = `panels.sensors.cards.sensors.health.reasons.${item.reason}`;
+    try {
+      const text = localize(key, this.hass.language);
+      return text && text !== key ? text : item.reason;
+    } catch (_e) {
+      return item.reason;
+    }
+  }
+
+  private renderHealthAlert() {
+    const problems = Object.values(this.health).filter(e => ['check', 'failed'].includes(e.status));
+    if (!problems.length) return nothing;
+    const t = (k: string) => localize(`panels.sensors.cards.sensors.health.${k}`, this.hass.language);
+    return html`
+      <ha-alert alert-type="warning" title="${t('alert_title')}">
+        ${problems.map(
+      e => html`
+            <div>
+              <b>${e.name}</b> – ${t(`status.${e.status}`)}${e.reason ? html`: ${this.healthReason(e)}` : nothing}
+              ${e.battery !== null ? html` (${e.battery}%)` : nothing}
+            </div>
+          `
+    )}
+      </ha-alert>
     `;
   }
 
@@ -153,6 +190,22 @@ export class SensorsOverviewCard extends SubscribeMixin(LitElement) {
             : nothing
           }
         `,
+      },
+      health: {
+        title: localize('panels.sensors.cards.sensors.health.title', this.hass.language),
+        width: '68px',
+        align: 'center',
+        hide: this.narrow,
+        renderer: (data: AlarmoSensor) => {
+          const item = this.health[data.entity_id];
+          if (!item) return html``;
+          const color = { ok: 'var(--success-color)', learning: 'var(--success-color)', watch: 'var(--warning-color)', check: 'var(--error-color)', failed: 'var(--error-color)' }[item.status];
+          const icon = item.battery !== null || item.reason.startsWith('battery') ? 'mdi:battery-alert' : 'mdi:heart-pulse';
+          const id = formatId(data.entity_id, 'health');
+          return item.status == 'ok' || item.status == 'learning'
+            ? html`<ha-icon icon="mdi:check-circle-outline" style="color: ${color}" id="${id}"></ha-icon><ha-tooltip for="${id}">${localize('panels.sensors.cards.sensors.health.status.ok', this.hass.language)}${item.battery !== null ? ` (${item.battery}%)` : ''}</ha-tooltip>`
+            : html`<ha-icon icon="${icon}" style="color: ${color}" id="${id}"></ha-icon><ha-tooltip for="${id}">${localize(`panels.sensors.cards.sensors.health.status.${item.status}`, this.hass.language)}: ${this.healthReason(item)}</ha-tooltip>`;
+        },
       },
       enabled: {
         title: localize('common.enabled', this.hass.language),

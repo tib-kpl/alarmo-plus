@@ -4,7 +4,6 @@ import logging
 from datetime import timedelta
 
 from homeassistant.core import callback
-from homeassistant.helpers.entity import DeviceInfo
 from homeassistant.components.switch import SwitchEntity
 from homeassistant.helpers.dispatcher import async_dispatcher_connect
 from homeassistant.helpers.restore_state import RestoreEntity
@@ -65,7 +64,6 @@ class PresenceSimulationSwitch(SwitchEntity, RestoreEntity):
         self.entity_id = sim.config.get(ATTR_PREFERRED_ENTITY_ID) or slug_entity_id(
             sim.config["name"]
         )
-        self._attr_device_info = DeviceInfo(identifiers={(const.DOMAIN, device_id)})
         sim.entity = self
 
     @callback

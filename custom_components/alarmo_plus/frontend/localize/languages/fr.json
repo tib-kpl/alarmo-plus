@@ -179,6 +179,21 @@
             "no_area_warning": "Le capteur n'est affecté à aucune zone.",
             "arm_modes": "Type d'activation",
             "always_on": "(Toujours)"
+          },
+          "health": {
+            "title": "État",
+            "alert_title": "Capteurs qui demandent votre attention",
+            "status": {
+              "ok": "OK",
+              "watch": "À surveiller",
+              "check": "À vérifier",
+              "failed": "Ne répond plus"
+            },
+            "reasons": {
+              "battery_low": "batterie faible",
+              "unavailable": "indisponible",
+              "entity_missing": "entité introuvable"
+            }
           }
         },
         "add_sensors": {

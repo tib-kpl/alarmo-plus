@@ -15,6 +15,7 @@ from homeassistant.core import (
 from homeassistant.const import (
     ATTR_CODE,
     ATTR_NAME,
+    EVENT_HOMEASSISTANT_STARTED,
 )
 from homeassistant.helpers import device_registry as dr
 from homeassistant.helpers import entity_registry as er
@@ -29,6 +30,7 @@ from homeassistant.helpers.dispatcher import (
     async_dispatcher_connect,
 )
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
+from homeassistant.components.binary_sensor import DOMAIN as BINARY_SENSOR_PLATFORM
 from homeassistant.helpers.update_coordinator import DataUpdateCoordinator
 from homeassistant.components.alarm_control_panel import DOMAIN as PLATFORM
 
@@ -41,6 +43,7 @@ from .panel import (
     async_unregister_panel,
 )
 from .store import async_get_registry
+from .health import SensorHealthMonitor
 from .legacy import async_register_legacy_services
 from .sensors import (
     ATTR_GROUPS,
@@ -73,7 +76,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry):
     coordinator = AlarmoCoordinator(hass, session, entry, store)
 
     device_registry = dr.async_get(hass)
-    device_registry.async_get_or_create(
+    device = device_registry.async_get_or_create(
         config_entry_id=entry.entry_id,
         identifiers={(const.DOMAIN, coordinator.id)},
         name=const.DEVICE_NAME,
@@ -81,6 +84,9 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry):
         sw_version=const.VERSION,
         manufacturer=const.MANUFACTURER,
     )
+    if not device.name_by_user and device.name != const.DEVICE_NAME:
+        # keep the entity friendly names as they were with the original Alarmo
+        device_registry.async_update_device(device.id, name=const.DEVICE_NAME)
 
     hass.data.setdefault(const.DOMAIN, {})
     hass.data[const.DOMAIN] = {"coordinator": coordinator, "areas": {}, "master": None}
@@ -92,9 +98,26 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry):
     await presence.async_load()
     hass.data[const.DOMAIN]["presence"] = presence
 
+    health = SensorHealthMonitor(hass)
+    hass.data[const.DOMAIN]["health"] = health
+
     await hass.config_entries.async_forward_entry_setups(
-        entry, [PLATFORM, SWITCH_PLATFORM]
+        entry, [PLATFORM, SWITCH_PLATFORM, BINARY_SENSOR_PLATFORM]
     )
+
+    # first evaluation once Home Assistant (and the sensors) are up
+    @callback
+    def _start_health_monitor(_event=None):
+        health.async_start()
+
+    if hass.is_running:
+        _start_health_monitor()
+    else:
+        entry.async_on_unload(
+            hass.bus.async_listen_once(
+                EVENT_HOMEASSISTANT_STARTED, _start_health_monitor
+            )
+        )
 
     # Register the panel (frontend)
     await async_register_panel(hass)
@@ -115,7 +138,7 @@ async def async_unload_entry(hass, entry):
         await asyncio.gather(
             *[
                 hass.config_entries.async_forward_entry_unload(entry, platform)
-                for platform in (PLATFORM, SWITCH_PLATFORM)
+                for platform in (PLATFORM, SWITCH_PLATFORM, BINARY_SENSOR_PLATFORM)
             ]
         )
     )
@@ -124,6 +147,7 @@ async def async_unload_entry(hass, entry):
 
     async_unregister_panel(hass)
     coordinator = hass.data[const.DOMAIN]["coordinator"]
+    hass.data[const.DOMAIN]["health"].async_stop()
     await hass.data[const.DOMAIN]["presence"].async_unload()
     await coordinator.async_unload()
     return True

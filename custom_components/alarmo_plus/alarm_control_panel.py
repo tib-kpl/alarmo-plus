@@ -300,7 +300,7 @@ class AlarmoBaseEntity(AlarmControlPanelEntity, RestoreEntity):
             "identifiers": {
                 (const.DOMAIN, self.hass.data[const.DOMAIN]["coordinator"].id)
             },
-            "name": const.NAME,
+            "name": const.DEVICE_NAME,
             "model": const.NAME,
             "sw_version": const.VERSION,
             "manufacturer": const.MANUFACTURER,

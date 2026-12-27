@@ -1,0 +1,80 @@
+"""Tests for the battery / communication health of the Alarmo sensors."""
+
+from types import SimpleNamespace
+from datetime import timedelta
+
+from homeassistant.util import dt as dt_util
+
+from custom_components.alarmo_plus.health import (
+    STATUS_OK,
+    STATUS_CHECK,
+    STATUS_WATCH,
+    STATUS_FAILED,
+    SensorHealthMonitor,
+)
+
+
+def _monitor(states: dict):
+    hass = SimpleNamespace(states=SimpleNamespace(get=states.get))
+    return SensorHealthMonitor(hass)
+
+
+def _state(value, device_class=None, changed_ago=None):
+    attrs = {"device_class": device_class} if device_class else {}
+    last_changed = dt_util.utcnow() - (changed_ago or timedelta(0))
+    return SimpleNamespace(state=value, attributes=attrs, last_changed=last_changed)
+
+
+def _entry(entity_id, domain="sensor", platform="zha"):
+    return SimpleNamespace(
+        entity_id=entity_id, domain=domain, platform=platform, disabled_by=None
+    )
+
+
+def test_battery_thresholds():
+    """20 % or less is watch, 10 % or less is check, above is fine."""
+    for level, expected in (
+        ("55", STATUS_OK),
+        ("18", STATUS_WATCH),
+        ("9", STATUS_CHECK),
+    ):
+        states = {"sensor.bat": _state(level, "battery")}
+        result = _monitor(states)._battery([_entry("sensor.bat")])
+        assert result["result"]["status"] == expected
+        assert result["level"] == float(level)
+
+
+def test_battery_low_flag():
+    """A binary battery sensor that is on means the battery is low."""
+    states = {"binary_sensor.bat": _state("on", "battery")}
+    result = _monitor(states)._battery([_entry("binary_sensor.bat", "binary_sensor")])
+    assert result["result"]["status"] == STATUS_CHECK
+    assert result["level"] is None
+
+
+def test_no_battery_sensor():
+    """Devices without battery sensor are not reported on."""
+    states = {"sensor.temp": _state("21", "temperature")}
+    assert _monitor(states)._battery([_entry("sensor.temp")]) is None
+
+
+def test_unavailable_duration():
+    """Unavailable for 20 min is check, for 2 h failed, shorter is ignored."""
+    cases = (
+        (timedelta(minutes=5), None),
+        (timedelta(minutes=30), STATUS_CHECK),
+        (timedelta(hours=3), STATUS_FAILED),
+    )
+    for age, expected in cases:
+        state = _state("unavailable", changed_ago=age)
+        result = _monitor({})._connectivity("binary_sensor.door", state)
+        assert (result or {}).get("status") == expected
+
+
+def test_available_and_missing_entities():
+    """Available sensors are fine, a missing entity has failed."""
+    assert _monitor({})._connectivity("binary_sensor.door", _state("off")) is None
+    assert (
+        _monitor({})._connectivity("binary_sensor.door", None)["status"]
+        == STATUS_FAILED
+    )

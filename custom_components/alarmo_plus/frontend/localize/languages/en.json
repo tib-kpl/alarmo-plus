@@ -179,6 +179,21 @@
             "no_area_warning": "Sensor is not assigned to any area.",
             "arm_modes": "Arm Modes",
             "always_on": "(Always)"
+          },
+          "health": {
+            "title": "Health",
+            "alert_title": "Sensors that need attention",
+            "status": {
+              "ok": "OK",
+              "watch": "To watch",
+              "check": "Check it",
+              "failed": "Not responding"
+            },
+            "reasons": {
+              "battery_low": "battery low",
+              "unavailable": "unavailable",
+              "entity_missing": "entity not found"
+            }
           }
         },
         "add_sensors": {

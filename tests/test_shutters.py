@@ -1,6 +1,5 @@
 """Tests for the shutter routine of the presence simulation."""
 
-import asyncio
 from types import SimpleNamespace
 from datetime import UTC, datetime, timedelta
 
@@ -58,7 +57,7 @@ def test_planned_time_is_randomised():
         assert abs((planned - base).total_seconds()) <= 20 * 60 + 150
 
 
-def test_shutters_do_not_move_at_the_same_time():
+async def test_shutters_do_not_move_at_the_same_time():
     """Every shutter gets its own delay, increasing within a run."""
     routine = _routine(
         {"entities": [f"cover.s{i}" for i in range(5)], "stagger_seconds": 30}
@@ -69,7 +68,7 @@ def test_shutters_do_not_move_at_the_same_time():
         delays.append(delay)
 
     routine._move_later = fake_move
-    asyncio.run(routine._move_all(0, "close"))
+    await routine._move_all(0, "close")
     assert len(delays) == 5
     assert delays == sorted(delays)
     assert len(set(delays)) == 5
@@ -91,7 +90,7 @@ def test_hot_and_bright_needs_all_configured_sensors():
     assert _routine({}, states).hot_and_bright() is None
 
 
-def test_heat_lowers_then_raises_with_hysteresis():
+async def test_heat_lowers_then_raises_with_hysteresis():
     """The shutters are lowered after two hot checks, raised after three cool ones."""
     states = {"sensor.lux": _state(60000)}
     routine = _routine(
@@ -110,22 +109,19 @@ def test_heat_lowers_then_raises_with_hysteresis():
 
     routine._move_all = fake_move_all
 
-    async def scenario():
-        await routine._heat_check()
-        assert moves == []  # one check is not enough
-        await routine._heat_check()
-        assert moves == [(30, "heat")]
-        states["sensor.lux"] = _state(1000)
-        await routine._heat_check()
-        await routine._heat_check()
-        assert len(moves) == 1
-        await routine._heat_check()
-        assert moves[-1] == (100, "heat_end")
-
-    asyncio.run(scenario())
+    await routine._heat_check()
+    assert moves == []  # one check is not enough
+    await routine._heat_check()
+    assert moves == [(30, "heat")]
+    states["sensor.lux"] = _state(1000)
+    await routine._heat_check()
+    await routine._heat_check()
+    assert len(moves) == 1
+    await routine._heat_check()
+    assert moves[-1] == (100, "heat_end")
 
 
-def test_no_heat_action_at_night():
+async def test_no_heat_action_at_night():
     """Nothing happens when the shutters are closed for the night."""
     routine = _routine(
         {"heat_enabled": True, "lux_entity": "sensor.lux"},
@@ -138,6 +134,6 @@ def test_no_heat_action_at_night():
         moves.append(position)
 
     routine._move_all = fake_move_all
-    asyncio.run(routine._heat_check())
-    asyncio.run(routine._heat_check())
+    await routine._heat_check()
+    await routine._heat_check()
     assert moves == []

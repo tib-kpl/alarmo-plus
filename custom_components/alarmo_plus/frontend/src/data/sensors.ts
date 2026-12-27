@@ -62,6 +62,7 @@ export const sensorClassToType = (stateObj: HassEntity): ESensorTypes | undefine
       return ESensorTypes.Motion;
     case 'sound':
     case 'vibration':
+    case 'glass_break':
     case 'tamper':
       return ESensorTypes.Tamper;
     default:

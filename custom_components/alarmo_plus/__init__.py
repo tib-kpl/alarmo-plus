@@ -45,6 +45,7 @@ from .panel import (
 from .store import async_get_registry
 from .health import SensorHealthMonitor
 from .legacy import async_register_legacy_services
+from .helpers import push_action_needs_code
 from .sensors import (
     ATTR_GROUPS,
     ATTR_ENTITIES,
@@ -489,6 +490,17 @@ class AlarmoCoordinator(DataUpdateCoordinator):
             else:
                 _LOGGER.info(
                     "Cannot process the push action, since there are multiple areas."
+                )
+                return
+
+            if push_action_needs_code(
+                self.store.async_get_config(), action, alarm_entity.state
+            ):
+                _LOGGER.warning(
+                    "Ignoring the push action %s: a code is required and "
+                    "notification buttons cannot ask for it (see Codes > "
+                    "'Allow notification buttons without code')",
+                    action,
                 )
                 return
 

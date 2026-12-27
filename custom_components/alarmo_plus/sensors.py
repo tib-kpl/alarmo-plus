@@ -397,6 +397,15 @@ class SensorHandler:
                 res = False
             else:
                 res = sensor_state_allowed(sensor_state, sensor_config, alarm_state)
+                if (
+                    res
+                    and sensor_state == STATE_UNAVAILABLE
+                    and target_state in const.ARM_MODES
+                    and not sensor_config[ATTR_ALLOW_OPEN]
+                    and self._unavailable_state_mem.get(entity) == STATE_OPEN
+                ):
+                    # it went unavailable while open: that is not "closed"
+                    res = False
 
             if not res and target_state in const.ARM_MODES:
                 # sensor is active while arming

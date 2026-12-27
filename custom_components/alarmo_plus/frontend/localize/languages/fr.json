@@ -382,6 +382,10 @@
               "description": "Définit le type d'entrée pour la carte d'alarme Lovelace.",
               "code_format_number": "Pincode",
               "code_format_text": "Password"
+            },
+            "push_actions_without_code": {
+              "heading": "Autoriser les boutons de notification sans code",
+              "description": "Les boutons d'une notification (désarmer, armer, forcer l'armement...) ne peuvent pas demander de code. Quand un code est exigé, ils sont ignorés sauf si vous activez ceci. Toute personne pouvant appuyer sur un tel bouton depuis un téléphone enregistré, ou déclencher l'évènement correspondant, peut alors armer ou désarmer sans le code."
             }
           }
         },

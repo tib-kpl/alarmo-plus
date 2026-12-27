@@ -13,6 +13,7 @@ from custom_components.alarmo_plus.health import (
     SensorHealthMonitor,
     describe,
 )
+from custom_components.alarmo_plus.sensors import SensorHandler
 from custom_components.alarmo_plus.automations import validate_health_area
 
 
@@ -99,3 +100,38 @@ def test_health_trigger_area():
     assert validate_health_area({"area": 0}, "area_1")
     assert validate_health_area({"area": "area_1"}, "area_1")
     assert not validate_health_area({"area": "area_2"}, "area_1")
+
+
+def test_unavailable_sensor_that_was_open_blocks_arming():
+    """A sensor that went unavailable while open is not considered closed."""
+    handler = SensorHandler.__new__(SensorHandler)
+    config = {
+        "trigger_unavailable": False,
+        "always_on": False,
+        "use_exit_delay": True,
+        "allow_open": False,
+        "auto_bypass": False,
+        "auto_bypass_modes": [],
+        "area": "a1",
+        "enabled": True,
+        "modes": ["armed_away"],
+        "type": "door",
+    }
+    handler._config = {"binary_sensor.door": config}
+    handler._unavailable_state_mem = {"binary_sensor.door": "open"}
+    handler.active_sensors_for_alarm_state = lambda *a, **k: ["binary_sensor.door"]
+    state = SimpleNamespace(state="unavailable", attributes={})
+    handler.hass = SimpleNamespace(states=SimpleNamespace(get=lambda e: state))
+
+    open_sensors, bypassed = handler.validate_arming_event("a1", "armed_away")
+    assert open_sensors == {"binary_sensor.door": "unavailable"}
+
+    # it was closed before: a dropout does not get in the way
+    handler._unavailable_state_mem = {"binary_sensor.door": "closed"}
+    assert handler.validate_arming_event("a1", "armed_away") == ({}, [])
+    # forced arming bypasses it
+    handler._unavailable_state_mem = {"binary_sensor.door": "open"}
+    _open, bypassed = handler.validate_arming_event(
+        "a1", "armed_away", bypass_open_sensors=True
+    )
+    assert bypassed == ["binary_sensor.door"]

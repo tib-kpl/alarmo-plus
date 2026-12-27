@@ -26,6 +26,7 @@ MIN_CODE_LENGTH = 4
 ATTR_PANEL_USERS = "panel_users"
 ATTR_SILENT = "silent"
 ATTR_HEALTH_RHYTHM = "health_rhythm"
+ATTR_PUSH_WITHOUT_CODE = "push_actions_without_code"
 ATTR_SENSORS = "sensors"
 
 CUSTOM_COMPONENTS = "custom_components"

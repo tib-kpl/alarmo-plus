@@ -382,6 +382,10 @@
               "description": "Sets the input type for Lovelace alarm card.",
               "code_format_number": "Pincode",
               "code_format_text": "Password"
+            },
+            "push_actions_without_code": {
+              "heading": "Allow notification buttons without code",
+              "description": "The buttons of a notification (disarm, arm, force arm...) cannot ask for a code. When a code is required, they are ignored unless you switch this on. Anyone who can press such a button on a registered phone, or fire the matching event, can then arm or disarm without the code."
             }
           }
         },

@@ -162,6 +162,7 @@ class AlarmoConfigView(HomeAssistantView):
                     [CodeFormat.NUMBER, CodeFormat.TEXT]
                 ),
                 vol.Optional(const.ATTR_HEALTH_RHYTHM): cv.boolean,
+                vol.Optional(const.ATTR_PUSH_WITHOUT_CODE): cv.boolean,
                 vol.Optional(const.ATTR_PANEL_USERS): vol.All(
                     cv.ensure_list, vol.Unique(), [cv.string]
                 ),

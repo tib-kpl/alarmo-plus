@@ -17,3 +17,23 @@ def friendly_name_for_entity_id(entity_id: str, hass: HomeAssistant):
 def omit(obj: dict, blacklisted_keys: list):
     """Helper to omit blacklisted keys from a dict."""
     return {key: val for key, val in obj.items() if key not in blacklisted_keys}
+
+
+def push_action_needs_code(config: dict, action: str, alarm_state: str | None) -> bool:
+    """Whether a notification button would skip a code that is required.
+
+    The buttons of a notification cannot ask for a code. When codes are required,
+    they may only be used when the user explicitly allowed it.
+    """
+    from . import const  # noqa: PLC0415
+
+    if config.get(const.ATTR_PUSH_WITHOUT_CODE):
+        return False
+    if action == const.EVENT_ACTION_DISARM:
+        return bool(config.get(const.ATTR_CODE_DISARM_REQUIRED))
+    if alarm_state in const.ARM_MODES:
+        return bool(
+            config.get(const.ATTR_CODE_MODE_CHANGE_REQUIRED)
+            or config.get("code_arm_required")
+        )
+    return bool(config.get("code_arm_required"))

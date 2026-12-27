@@ -89,6 +89,7 @@ class Config:
     mqtt = attr.ib(type=MqttConfig, default=MqttConfig())
     panel_users = attr.ib(type=list, default=[])
     health_rhythm = attr.ib(type=bool, default=True)
+    push_actions_without_code = attr.ib(type=bool, default=False)
 
 
 @attr.s(slots=True, frozen=True)
@@ -374,6 +375,9 @@ class AlarmoStorage:
                 ),
                 panel_users=list(data["config"].get("panel_users", [])),
                 health_rhythm=data["config"].get("health_rhythm", True),
+                push_actions_without_code=data["config"].get(
+                    "push_actions_without_code", False
+                ),
             )
 
             if "mqtt" in data["config"]:

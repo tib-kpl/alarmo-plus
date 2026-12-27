@@ -43,7 +43,13 @@ export class AlarmViewCodes extends SubscribeMixin(LitElement) {
       return;
     }
     const config = await fetchConfig(this.hass);
-    this.data = pick(config, ['code_arm_required', 'code_disarm_required', 'code_mode_change_required', 'code_format']);
+    this.data = pick(config, [
+      'code_arm_required',
+      'code_disarm_required',
+      'code_mode_change_required',
+      'code_format',
+      'push_actions_without_code',
+    ]);
 
     const users = await fetchUsers(this.hass);
     this.users = users;
@@ -146,6 +152,21 @@ export class AlarmViewCodes extends SubscribeMixin(LitElement) {
             >
               ${localize('panels.codes.cards.codes.fields.code_format.code_format_text', this.hass.language)}
             </ha-button>
+          </alarmo-settings-row>
+          <alarmo-settings-row .narrow=${this.narrow}>
+            <span slot="heading">
+              ${localize('panels.codes.cards.codes.fields.push_actions_without_code.heading', this.hass.language)}
+            </span>
+            <span slot="description">
+              ${localize('panels.codes.cards.codes.fields.push_actions_without_code.description', this.hass.language)}
+            </span>
+            <ha-switch
+              ?checked=${this.data.push_actions_without_code}
+              ?disabled=${!codesInUse}
+              @change=${(ev: Event) => {
+          this.saveData({ push_actions_without_code: (ev.target as HTMLInputElement).checked });
+        }}
+            ></ha-switch>
           </alarmo-settings-row>
         </ha-card>
 

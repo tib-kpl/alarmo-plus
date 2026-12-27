@@ -98,6 +98,7 @@ export type AlarmoConfig = {
   master: MasterConfig;
   panel_users?: string[];
   health_rhythm?: boolean;
+  push_actions_without_code?: boolean;
 };
 
 export type AlarmoSensor = {

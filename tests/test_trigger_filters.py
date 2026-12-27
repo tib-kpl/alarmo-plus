@@ -3,6 +3,7 @@
 from types import SimpleNamespace
 
 from custom_components.alarmo_plus import const
+from custom_components.alarmo_plus.helpers import push_action_needs_code
 from custom_components.alarmo_plus.websockets import has_panel_access
 from custom_components.alarmo_plus.automations import (
     validate_silent,
@@ -52,3 +53,18 @@ def test_panel_access_rules():
     assert has_panel_access(hass, allowed)
     assert not has_panel_access(hass, other)
     assert not has_panel_access(hass, None)
+
+
+def test_push_actions_respect_the_code_settings():
+    """Notification buttons cannot ask for a code, so they obey the settings."""
+    none = {}
+    disarm_code = {"code_disarm_required": True}
+    arm_code = {"code_arm_required": True}
+    allowed = {"code_disarm_required": True, "push_actions_without_code": True}
+
+    assert not push_action_needs_code(none, "ALARMO_DISARM", "armed_away")
+    assert push_action_needs_code(disarm_code, "ALARMO_DISARM", "armed_away")
+    assert not push_action_needs_code(disarm_code, "ALARMO_ARM_AWAY", "disarmed")
+    assert push_action_needs_code(arm_code, "ALARMO_ARM_AWAY", "disarmed")
+    assert push_action_needs_code(arm_code, "ALARMO_FORCE_ARM", "disarmed")
+    assert not push_action_needs_code(allowed, "ALARMO_DISARM", "armed_away")

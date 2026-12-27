@@ -709,7 +709,7 @@
             },
             "restore_states": {
               "heading": "Restaurer les états",
-              "description": "Remet les entités dans leur état précédent à l'arrêt de la simulation."
+              "description": "Remet les lampes et autres appareils dans leur état précédent à l'arrêt de la simulation (les volets ont leur propre réglage)."
             },
             "unavailable_as_off": {
               "heading": "Indisponible = éteint",
@@ -864,6 +864,10 @@
             "temp_threshold": {
               "heading": "Seuil de température",
               "description": "Baisse au-dessus de cette température."
+            },
+            "restore": {
+              "heading": "Restaurer les volets à l'arrêt",
+              "description": "Remet les volets où ils étaient avant le démarrage de la simulation. Indépendant de « Restaurer les états », qui ne concerne que les lampes et les autres appareils."
             }
           },
           "tabs": {

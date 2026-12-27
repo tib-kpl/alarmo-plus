@@ -513,6 +513,7 @@ class AlarmoPresenceView(HomeAssistantView):
                             vol.Coerce(int), vol.Range(-240, 240)
                         ),
                         vol.Optional("close_time"): cv.string,
+                        vol.Optional("restore"): cv.boolean,
                         vol.Optional("random_minutes"): vol.All(
                             vol.Coerce(int), vol.Range(0, 120)
                         ),

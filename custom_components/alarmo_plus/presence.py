@@ -803,10 +803,16 @@ class PresenceManager:
 
         if not restart:
             sim.attrs["simulation_start"] = sim.format_dt(dt_util.now())
-            if sim.get(ATTR_RESTORE) and not after_ha_restart:
+            # lamps and shutters have their own restore setting
+            to_restore = []
+            if sim.get(ATTR_RESTORE):
+                to_restore += entities
+            if shutters_on and shutters["restore"]:
+                to_restore += shutters["entities"]
+            if to_restore and not after_ha_restart:
                 scene_entities = [
                     e
-                    for e in entities + (shutters["entities"] if shutters_on else [])
+                    for e in dict.fromkeys(to_restore)
                     if sim.entity is None or e != sim.entity.entity_id
                 ]
                 if scene_entities:
@@ -1072,7 +1078,10 @@ class PresenceManager:
         sim.new_run()
         sim.next_events = []
         if not restart:
-            restore = sim.get(ATTR_RESTORE)
+            shutters = shutter_config(sim.config.get("shutters"))
+            restore = bool(sim.get(ATTR_RESTORE)) or bool(
+                shutters["enabled"] and shutters["restore"]
+            )
             sim.reset_runtime()
             scene = self.hass.states.get(f"scene.{sim.scene_id}")
             if was_running and scene is not None and restore:

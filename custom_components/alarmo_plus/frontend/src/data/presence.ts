@@ -32,6 +32,7 @@ export interface Shutters {
   close_mode: 'sunset' | 'time';
   close_offset: number;
   close_time: string;
+  restore: boolean;
   random_minutes: number;
   stagger_seconds: number;
   open_position: number;
@@ -53,6 +54,7 @@ export const defaultShutters = (): Shutters => ({
   close_mode: 'sunset',
   close_offset: 15,
   close_time: '21:00',
+  restore: false,
   random_minutes: 20,
   stagger_seconds: 30,
   open_position: 100,

@@ -266,6 +266,15 @@ export class PresenceEditorCard extends LitElement {
             ${this.shutterNumber('open_position', 'open_position')} ${this.shutterNumber('closed_position', 'closed_position')}
 
             <alarmo-settings-row .narrow=${this.narrow}>
+              <span slot="heading">${t('restore.heading')}</span>
+              <span slot="description">${t('restore.description')}</span>
+              <ha-switch
+                ?checked=${cfg.restore}
+                @change=${(ev: Event) => this.setShutters({ restore: (ev.target as HTMLInputElement).checked })}
+              ></ha-switch>
+            </alarmo-settings-row>
+
+            <alarmo-settings-row .narrow=${this.narrow}>
               <span slot="heading">${t('heat.heading')}</span>
               <span slot="description">${t('heat.description')}</span>
               <ha-switch

@@ -709,7 +709,7 @@
             },
             "restore_states": {
               "heading": "Restore states",
-              "description": "Put the entities back in their previous state when the simulation stops."
+              "description": "Put the lamps and other devices back in their previous state when the simulation stops (the shutters have their own setting)."
             },
             "unavailable_as_off": {
               "heading": "Unavailable means off",
@@ -864,6 +864,10 @@
             "temp_threshold": {
               "heading": "Temperature threshold",
               "description": "Lowered above this temperature."
+            },
+            "restore": {
+              "heading": "Restore the shutters when it stops",
+              "description": "Put the shutters back where they were before the simulation started. Independent of \"Restore states\", which only concerns the lamps and other devices."
             }
           },
           "tabs": {

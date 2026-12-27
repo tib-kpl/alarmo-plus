@@ -137,3 +137,9 @@ async def test_no_heat_action_at_night():
     await routine._heat_check()
     await routine._heat_check()
     assert moves == []
+
+
+def test_shutters_do_not_restore_by_default():
+    """Restoring the lamps does not move the shutters back unless asked."""
+    assert shutter_config({"enabled": True})["restore"] is False
+    assert shutter_config({"restore": True})["restore"] is True

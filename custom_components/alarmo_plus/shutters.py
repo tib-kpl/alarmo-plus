@@ -30,6 +30,8 @@ DEFAULT_SHUTTERS = {
     "close_mode": "sunset",  # or "time"
     "close_offset": 15,  # minutes after sunset
     "close_time": "21:00",
+    # put the shutters back where they were when the simulation stops
+    "restore": False,
     "random_minutes": 20,  # +/- on every open/close time
     "stagger_seconds": 30,  # shutters follow each other within this delay
     "open_position": 100,

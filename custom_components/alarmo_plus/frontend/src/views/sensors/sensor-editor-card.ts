@@ -111,7 +111,7 @@ export class SensorEditorCard extends SubscribeMixin(LitElement) {
           <div style="display: flex; flex-direction: row">
             <alarmo-select
               .hass=${this.hass}
-              style="flex: 1"
+              style="flex: 1; min-width: 0"
               .items=${sensorsList}
               .value=${this.data!.entity_id}
               label="${localize('panels.sensors.cards.editor.fields.entity.heading', this.hass.language)}"

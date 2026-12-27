@@ -102,6 +102,11 @@ export class AlarmoSettingsRow extends LitElement {
         max-width: var(--alarmo-row-control-max, none);
         min-width: 0;
       }
+      /* stacked rows (phones, large rows): the control uses the whole width */
+      :host([narrow]) ::slotted(:not([slot])),
+      :host([large]) ::slotted(:not([slot])) {
+        max-width: none;
+      }
     `;
   }
 }

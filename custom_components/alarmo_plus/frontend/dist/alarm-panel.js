@@ -729,6 +729,11 @@ var e=function(a,t){return e=Object.setPrototypeOf||{__proto__:[]}instanceof Arr
         max-width: var(--alarmo-row-control-max, none);
         min-width: 0;
       }
+      /* stacked rows (phones, large rows): the control uses the whole width */
+      :host([narrow]) ::slotted(:not([slot])),
+      :host([large]) ::slotted(:not([slot])) {
+        max-width: none;
+      }
     `;}};s([_e({type:Boolean,reflect:!0})],qn.prototype,"narrow",void 0),s([_e({type:Boolean,reflect:!0})],qn.prototype,"large",void 0),s([_e({type:Boolean,attribute:"three-line"})],qn.prototype,"threeLine",void 0),s([_e({type:Boolean})],qn.prototype,"nested",void 0),s([_e({type:Boolean})],qn.prototype,"dialog",void 0),qn=s([pe("alarmo-settings-row")],qn);let Pn=class extends me{constructor(){super(...arguments),this.header="",this.open=!1;}render(){return Z`
       ${this.open?Z`
             <div class="header open">
@@ -1968,7 +1973,7 @@ var e=function(a,t){return e=Object.setPrototypeOf||{__proto__:[]}instanceof Arr
           <div style="display: flex; flex-direction: row">
             <alarmo-select
               .hass=${this.hass}
-              style="flex: 1"
+              style="flex: 1; min-width: 0"
               .items=${e}
               .value=${this.data.entity_id}
               label="${Es("panels.sensors.cards.editor.fields.entity.heading",this.hass.language)}"

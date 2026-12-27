@@ -15,6 +15,21 @@
 >
 > **Releases**: every commit on `main` publishes a GitHub release (`vX.Y.Z-plus.N`) containing `alarmo.zip`, ready for HACS (add this repository as a custom repository).
 >
+>
+> **Migrating from the original Alarmo without losing your configuration**
+>
+> Alarmo Plus keeps the same domain (`alarmo`), so it reads the same storage (`.storage/alarmo.storage`: areas, sensors, codes, automations, MQTT...) and the same config entry. Presence simulations are kept in a separate file (`.storage/alarmo.presence`). Do the following **in this order**:
+>
+> 1. Make a full Home Assistant backup (Settings > System > Backups).
+> 2. In HACS, remove the original **Alarmo** repository. This only deletes the files of `custom_components/alarmo`.
+> 3. In HACS, add `https://github.com/tib-kpl/alarmo-plus` as a custom repository (type *Integration*), then install **Alarmo Plus**.
+> 4. Restart Home Assistant. Alarmo comes back with your previous configuration and the new **Presence simulation** tab.
+> 5. In that tab, click **Import from presence_simulation** to migrate your existing simulations (their switch entity ids are kept, so your automations keep working).
+>
+> :warning: **Never delete the Alarmo integration from Settings > Devices & services** during the migration: that wipes the Alarmo configuration. Both versions use the same domain, so they cannot be installed side by side.
+>
+> To go back to the original Alarmo, reinstall it the same way; your configuration stays readable (the simulations are simply ignored).
+>
 > The rest of this README is the original Alarmo documentation.
 
 [![hacs_badge](https://img.shields.io/badge/HACS-Default-orange.svg)](https://github.com/hacs/integration)

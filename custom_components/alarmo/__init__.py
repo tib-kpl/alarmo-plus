@@ -6,6 +6,7 @@ import logging
 import concurrent.futures
 
 import bcrypt
+import voluptuous as vol
 from homeassistant.core import (
     HomeAssistant,
     asyncio,
@@ -17,10 +18,12 @@ from homeassistant.const import (
 )
 from homeassistant.helpers import device_registry as dr
 from homeassistant.helpers import entity_registry as er
+from homeassistant.helpers import config_validation as cv
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.helpers.service import (
     async_register_admin_service,
 )
+from homeassistant.components.switch import DOMAIN as SWITCH_PLATFORM
 from homeassistant.helpers.dispatcher import (
     async_dispatcher_send,
     async_dispatcher_connect,
@@ -28,9 +31,6 @@ from homeassistant.helpers.dispatcher import (
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
 from homeassistant.helpers.update_coordinator import DataUpdateCoordinator
 from homeassistant.components.alarm_control_panel import DOMAIN as PLATFORM
-from homeassistant.components.switch import DOMAIN as SWITCH_PLATFORM
-from homeassistant.helpers import config_validation as cv
-import voluptuous as vol
 
 from . import const
 from .card import async_register_card
@@ -47,9 +47,9 @@ from .sensors import (
     ATTR_NEW_ENTITY_ID,
     SensorHandler,
 )
+from .presence import PresenceManager
 from .websockets import async_register_websockets
 from .automations import AutomationHandler
-from .presence import PresenceManager
 
 _LOGGER = logging.getLogger(__name__)
 

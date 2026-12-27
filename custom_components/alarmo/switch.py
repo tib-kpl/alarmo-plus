@@ -11,12 +11,12 @@ from homeassistant.helpers.restore_state import RestoreEntity
 
 from . import const
 from .presence import (
-    ACTIVE_STATES,
     OVERRIDABLE,
-    ATTR_PREFERRED_ENTITY_ID,
+    ACTIVE_STATES,
     SIGNAL_REMOVE,
     SIGNAL_REGISTER,
     MAX_VISIBLE_NEXT_EVENTS,
+    ATTR_PREFERRED_ENTITY_ID,
     slug_entity_id,
 )
 

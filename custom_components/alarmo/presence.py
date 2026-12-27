@@ -12,15 +12,15 @@ import random
 import asyncio
 import logging
 from typing import Any
-from datetime import datetime, timezone, timedelta
+from datetime import UTC, datetime, timedelta
 from dataclasses import dataclass
 
 from homeassistant.core import Context, CoreState, HomeAssistant, callback
-from homeassistant.const import EVENT_HOMEASSISTANT_STARTED, EVENT_STATE_CHANGED
 from homeassistant.util import dt as dt_util
 from homeassistant.util import slugify
-from homeassistant.helpers import entity_registry as er
+from homeassistant.const import EVENT_STATE_CHANGED, EVENT_HOMEASSISTANT_STARTED
 from homeassistant.helpers import label_registry as lr
+from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers.storage import Store
 from homeassistant.helpers.dispatcher import async_dispatcher_send
 
@@ -127,7 +127,7 @@ def _parse_history_end(value: Any) -> datetime | None:
     )
     if end.tzinfo is None:
         end = end.replace(tzinfo=dt_util.get_default_time_zone())
-    return end.astimezone(timezone.utc)
+    return end.astimezone(UTC)
 
 
 @dataclass(slots=True)
@@ -235,7 +235,7 @@ class Snapshot:
                 events[entity_id] = rows
         data = {
             "version": SNAPSHOT_VERSION,
-            "captured_at": datetime.now(timezone.utc).isoformat(),
+            "captured_at": datetime.now(UTC).isoformat(),
             "history_start": start.isoformat(),
             "history_end": end.isoformat(),
             "entities": entities,
@@ -275,7 +275,9 @@ class EntityController:
     def __init__(self, hass: HomeAssistant) -> None:
         self._hass = hass
 
-    async def _call(self, domain, service, data, entity_id, blocking=False, target=True):
+    async def _call(
+        self, domain, service, data, entity_id, blocking=False, target=True
+    ):
         kwargs = {"target": {"entity_id": entity_id}} if target else {}
         await self._hass.services.async_call(
             domain, service, data, blocking=blocking, context=Context(), **kwargs
@@ -320,7 +322,11 @@ class EntityController:
             return None
         service = "turn_on" if state.state == "on" else "turn_off"
         await self._call("light", service, data, entity_id)
-        return {"entity_id": entity_id, "service": f"light.{service}", "service_data": data}
+        return {
+            "entity_id": entity_id,
+            "service": f"light.{service}",
+            "service_data": data,
+        }
 
     async def _wait_for_cover_stop(self, entity_id):
         """Tilting while a cover travels stops it on many integrations."""
@@ -340,12 +346,18 @@ class EntityController:
             state.state == "unavailable" and unavailable_as_off
         ):
             await self._call("cover", "close_cover", {}, entity_id, blocking)
-            return {"entity_id": entity_id, "service": "cover.close_cover", "service_data": {}}
+            return {
+                "entity_id": entity_id,
+                "service": "cover.close_cover",
+                "service_data": {},
+            }
 
         if state.state == "open":
             if "current_position" in attrs:
                 data = {"position": attrs["current_position"]}
-                await self._call("cover", "set_cover_position", data, entity_id, blocking)
+                await self._call(
+                    "cover", "set_cover_position", data, entity_id, blocking
+                )
                 event = {
                     "entity_id": entity_id,
                     "service": "cover.set_cover_position",
@@ -356,7 +368,11 @@ class EntityController:
                 )
             else:
                 await self._call("cover", "open_cover", {}, entity_id, blocking)
-                event = {"entity_id": entity_id, "service": "cover.open_cover", "service_data": {}}
+                event = {
+                    "entity_id": entity_id,
+                    "service": "cover.open_cover",
+                    "service_data": {},
+                }
                 needs_tilt = "current_tilt_position" in attrs
             if needs_tilt:
                 await self._wait_for_cover_stop(entity_id)
@@ -371,16 +387,28 @@ class EntityController:
         if state.state in ("closed", "open") and "current_tilt_position" in attrs:
             data = {"tilt_position": attrs["current_tilt_position"]}
             await self._call("cover", "set_cover_tilt_position", data, entity_id)
-            return {"entity_id": entity_id, "service": "cover.set_cover_tilt_position", "service_data": data}
+            return {
+                "entity_id": entity_id,
+                "service": "cover.set_cover_tilt_position",
+                "service_data": data,
+            }
         return None
 
     async def _media_player(self, entity_id, state, unavailable_as_off):
         if state.state == "playing":
             await self._call("media_player", "media_play", {}, entity_id)
-            return {"entity_id": entity_id, "service": "media_player.media_play", "service_data": {}}
+            return {
+                "entity_id": entity_id,
+                "service": "media_player.media_play",
+                "service_data": {},
+            }
         if state.state != "unavailable" or unavailable_as_off:
             await self._call("media_player", "media_stop", {}, entity_id)
-            return {"entity_id": entity_id, "service": "media_player.media_stop", "service_data": {}}
+            return {
+                "entity_id": entity_id,
+                "service": "media_player.media_stop",
+                "service_data": {},
+            }
         return None
 
     async def _select(self, entity_id, state, domain):
@@ -388,14 +416,22 @@ class EntityController:
             return None
         data = {"entity_id": entity_id, "option": state.state}
         await self._call(domain, "select_option", data, entity_id, target=False)
-        return {"entity_id": entity_id, "service": f"{domain}.select_option", "service_data": data}
+        return {
+            "entity_id": entity_id,
+            "service": f"{domain}.select_option",
+            "service_data": data,
+        }
 
     async def _generic(self, entity_id, state, unavailable_as_off):
         if not self._is_switchable(state, unavailable_as_off):
             return None
         service = "turn_on" if state.state == "on" else "turn_off"
         await self._call("homeassistant", service, {}, entity_id)
-        return {"entity_id": entity_id, "service": f"homeassistant.{service}", "service_data": {}}
+        return {
+            "entity_id": entity_id,
+            "service": f"homeassistant.{service}",
+            "service_data": {},
+        }
 
 
 class PresenceSimulation:
@@ -455,7 +491,12 @@ class PresenceSimulation:
     def reset_runtime(self) -> None:
         self.next_events = []
         self.overrides = {}
-        for key in ("simulation_start", "last_event", "history_start", "source_history_end"):
+        for key in (
+            "simulation_start",
+            "last_event",
+            "history_start",
+            "source_history_end",
+        ):
             self.attrs.pop(key, None)
 
 
@@ -537,7 +578,9 @@ class PresenceManager:
             legacy_entity_id = next(
                 (
                     e.entity_id
-                    for e in er.async_entries_for_config_entry(entity_reg, entry.entry_id)
+                    for e in er.async_entries_for_config_entry(
+                        entity_reg, entry.entry_id
+                    )
                     if e.domain == "switch"
                 ),
                 None,
@@ -674,7 +717,9 @@ class PresenceManager:
         if overrides and not restart and not sim.running:
             sim.overrides = {k: v for k, v in overrides.items() if k in OVERRIDABLE}
         if sim.starting:
-            _LOGGER.warning("Presence simulation %s is already starting", sim.config["name"])
+            _LOGGER.warning(
+                "Presence simulation %s is already starting", sim.config["name"]
+            )
             return
         sim.starting = True
         try:
@@ -687,7 +732,7 @@ class PresenceManager:
             _LOGGER.warning("Presence simulation already running. Doing nothing")
             return
 
-        now = datetime.now(timezone.utc)
+        now = datetime.now(UTC)
         try:
             history_end = _parse_history_end(sim.get(ATTR_HISTORY_END))
         except (TypeError, ValueError) as err:
@@ -726,7 +771,9 @@ class PresenceManager:
 
         entities = await self._expand_all(sim)
         if not entities:
-            _LOGGER.error("No valid entity found for presence simulation %s", sim.config["name"])
+            _LOGGER.error(
+                "No valid entity found for presence simulation %s", sim.config["name"]
+            )
             return
 
         sim.simulated_entities = entities
@@ -739,19 +786,25 @@ class PresenceManager:
             sim.attrs["simulation_start"] = sim.format_dt(dt_util.now())
             if sim.get(ATTR_RESTORE) and not after_ha_restart:
                 scene_entities = [
-                    e for e in entities if sim.entity is None or e != sim.entity.entity_id
+                    e
+                    for e in entities
+                    if sim.entity is None or e != sim.entity.entity_id
                 ]
                 if scene_entities:
                     try:
                         await self.hass.services.async_call(
                             "scene",
                             "create",
-                            {"scene_id": sim.scene_id, "snapshot_entities": scene_entities},
+                            {
+                                "scene_id": sim.scene_id,
+                                "snapshot_entities": scene_entities,
+                            },
                             blocking=True,
                         )
-                    except Exception as err:  # noqa: BLE001
+                    except Exception as err:
                         _LOGGER.error(
-                            "Scene could not be created, continuing without restore: %s", err
+                            "Scene could not be created, continuing: %s",
+                            err,
                         )
 
         if snapshot:
@@ -773,7 +826,9 @@ class PresenceManager:
             )
         self.hass.async_create_task(self._schedule_restart(sim, history_end, run_id))
 
-    async def _simulate_entity(self, sim, entity_id, hist, replay_offset, run_id) -> None:
+    async def _simulate_entity(
+        self, sim, entity_id, hist, replay_offset, run_id
+    ) -> None:
         """Replay the history of one entity."""
         random_val = int(sim.get(ATTR_RANDOM) or 0)
         interval = int(sim.config.get(ATTR_INTERVAL, 30))
@@ -799,14 +854,15 @@ class PresenceManager:
             )
             if data:
                 sim.attrs["last_event"] = {
-                    "datetime": sim.format_dt(datetime.now(timezone.utc)),
+                    "datetime": sim.format_dt(datetime.now(UTC)),
                     "entity_id": data["entity_id"],
                     "service": data["service"],
                 }
                 sim.notify()
                 if send_event:
                     self.hass.bus.async_fire(
-                        EVENT_PRESENCE_CHANGE, {**data, "simulation": sim.config["name"]}
+                        EVENT_PRESENCE_CHANGE,
+                        {**data, "simulation": sim.config["name"]},
                     )
 
         for idx, state in enumerate(hist):
@@ -820,7 +876,7 @@ class PresenceManager:
                 target = max(target, prev_target + timedelta(seconds=MIN_DELAY))
             prev_target = target
 
-            if target <= datetime.now(timezone.utc):
+            if target <= datetime.now(UTC):
                 last_past = state
                 continue
             if last_past is not None:
@@ -829,7 +885,7 @@ class PresenceManager:
             sim.add_event(target, entity_id, state.state)
 
             while sim.is_current(run_id):
-                left = (target - datetime.now(timezone.utc)).total_seconds()
+                left = (target - datetime.now(UTC)).total_seconds()
                 if left <= 0:
                     break
                 await asyncio.sleep(min(left, interval))
@@ -861,16 +917,16 @@ class PresenceManager:
         delta = int(sim.get(ATTR_DELTA))
         interval = int(sim.config.get(ATTR_INTERVAL, 30))
         if history_end is None:
-            restart_at = datetime.now(timezone.utc) + timedelta(days=delta)
+            restart_at = datetime.now(UTC) + timedelta(days=delta)
         else:
             cycle_seconds = timedelta(days=delta).total_seconds()
             cycle = max(
                 0,
-                int((datetime.now(timezone.utc) - history_end).total_seconds() // cycle_seconds),
+                int((datetime.now(UTC) - history_end).total_seconds() // cycle_seconds),
             )
             restart_at = history_end + timedelta(days=delta * (cycle + 1))
         while sim.is_current(run_id):
-            left = (restart_at - datetime.now(timezone.utc)).total_seconds()
+            left = (restart_at - datetime.now(UTC)).total_seconds()
             if left <= 0:
                 break
             await asyncio.sleep(min(left, interval))
@@ -893,15 +949,22 @@ class PresenceManager:
             if was_running and scene is not None and restore:
                 try:
                     await self.hass.services.async_call(
-                        "scene", "turn_on", {"entity_id": scene.entity_id}, blocking=False
+                        "scene",
+                        "turn_on",
+                        {"entity_id": scene.entity_id},
+                        blocking=False,
                     )
-                except Exception as err:  # noqa: BLE001
-                    _LOGGER.error("Error restoring the scene after the simulation: %s", err)
+                except Exception as err:
+                    _LOGGER.error(
+                        "Error restoring the scene after the simulation: %s", err
+                    )
         elif not was_running:
             return
         sim.notify()
 
-    async def async_toggle(self, sim: PresenceSimulation, overrides: dict | None = None):
+    async def async_toggle(
+        self, sim: PresenceSimulation, overrides: dict | None = None
+    ):
         if sim.running:
             await self.async_stop(sim)
         else:
@@ -915,7 +978,7 @@ class PresenceManager:
         """Store the recorder history of the last days locally."""
         from homeassistant.components.recorder import get_instance
 
-        end = _parse_history_end(history_end) or datetime.now(timezone.utc)
+        end = _parse_history_end(history_end) or datetime.now(UTC)
         delta = int(delta or sim.get(ATTR_DELTA))
         if delta < 1:
             _LOGGER.error("Snapshot delta must be at least one day")
@@ -971,7 +1034,9 @@ class PresenceManager:
         if domain in EXPLICITLY_HANDLED_DOMAINS:
             return True
         services = self.hass.services
-        return services.has_service(domain, "turn_on") and services.has_service(domain, "turn_off")
+        return services.has_service(domain, "turn_on") and services.has_service(
+            domain, "turn_off"
+        )
 
     def _expand_entities(self, entities: list[str]) -> list[str]:
         """Expand groups (entities exposing `entity_id`) to their members."""
@@ -1002,7 +1067,8 @@ class PresenceManager:
 
     async def _expand_all(self, sim: PresenceSimulation) -> list[str]:
         entities = self._expand_entities(
-            list(sim.get(ATTR_ENTITIES) or []) + list(sim.config.get(ATTR_KEEP_ON) or [])
+            list(sim.get(ATTR_ENTITIES) or [])
+            + list(sim.config.get(ATTR_KEEP_ON) or [])
         )
         entities += self._expand_labels(list(sim.get(ATTR_LABELS) or []))
         own = sim.entity.entity_id if sim.entity else None

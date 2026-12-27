@@ -34,21 +34,6 @@ from homeassistant.components.alarm_control_panel import (
 from homeassistant.components.http.data_validator import RequestDataValidator
 
 from . import const
-from .presence import (
-    ATTR_MODES,
-    ATTR_LABELS,
-    ATTR_DELTA,
-    ATTR_KEEP_ON,
-    ATTR_ILLUMINANCE_ENTITY,
-    ATTR_ILLUMINANCE_THRESHOLD,
-    ATTR_RANDOM,
-    ATTR_INTERVAL,
-    ATTR_RESTORE,
-    ATTR_BRIGHTNESS,
-    ATTR_SIMULATION_ID,
-    ATTR_UNAVAILABLE_AS_OFF,
-    ATTR_ENTITIES as ATTR_PRESENCE_ENTITIES,
-)
 from .mqtt import (
     CONF_EVENT_TOPIC,
 )
@@ -71,6 +56,21 @@ from .sensors import (
     ATTR_AUTO_BYPASS_MODES,
     ATTR_TRIGGER_UNAVAILABLE,
 )
+from .presence import (
+    ATTR_DELTA,
+    ATTR_MODES,
+    ATTR_LABELS,
+    ATTR_RANDOM,
+    ATTR_KEEP_ON,
+    ATTR_RESTORE,
+    ATTR_INTERVAL,
+    ATTR_BRIGHTNESS,
+    ATTR_SIMULATION_ID,
+    ATTR_ILLUMINANCE_ENTITY,
+    ATTR_UNAVAILABLE_AS_OFF,
+    ATTR_ILLUMINANCE_THRESHOLD,
+)
+from .presence import ATTR_ENTITIES as ATTR_PRESENCE_ENTITIES
 
 
 @callback
@@ -437,9 +437,7 @@ class AlarmoPresenceView(HomeAssistantView):
                 ),
                 vol.Optional(ATTR_DELTA): vol.All(vol.Coerce(int), vol.Range(min=1)),
                 vol.Optional(ATTR_RANDOM): vol.All(vol.Coerce(int), vol.Range(min=0)),
-                vol.Optional(ATTR_INTERVAL): vol.All(
-                    vol.Coerce(int), vol.Range(min=1)
-                ),
+                vol.Optional(ATTR_INTERVAL): vol.All(vol.Coerce(int), vol.Range(min=1)),
                 vol.Optional(ATTR_RESTORE): cv.boolean,
                 vol.Optional(ATTR_UNAVAILABLE_AS_OFF): cv.boolean,
                 vol.Optional(ATTR_BRIGHTNESS): vol.All(

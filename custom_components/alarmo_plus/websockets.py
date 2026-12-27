@@ -656,7 +656,7 @@ class AlarmoIndicatorsView(HomeAssistantView):
                     vol.Coerce(int), vol.Range(min=1, max=100)
                 ),
                 vol.Optional("blink_interval"): vol.All(
-                    vol.Coerce(float), vol.Range(min=0.2, max=3)
+                    vol.Coerce(float), vol.Range(min=0.2, max=30)
                 ),
                 vol.Optional("states"): {
                     vol.In(INDICATOR_STATES): {

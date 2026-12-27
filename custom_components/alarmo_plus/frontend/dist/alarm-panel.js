@@ -4083,7 +4083,7 @@ var e=function(a,t){return e=Object.setPrototypeOf||{__proto__:[]}instanceof Arr
             type="number"
             label="${this.t("blink_interval.heading")}"
             value=${String(e.blink_interval)}
-            @change=${e=>this.save({blink_interval:Math.max(.2,Math.min(3,Number(e.target.value)||.4))})}
+            @change=${e=>this.save({blink_interval:Math.max(.2,Math.min(30,Number(e.target.value)||.4))})}
           ></ha-input>
         </alarmo-settings-row>
       </ha-card>

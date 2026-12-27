@@ -150,7 +150,7 @@ export class AlarmViewIndicators extends SubscribeMixin(LitElement) {
             label="${this.t('blink_interval.heading')}"
             value=${String(cfg.blink_interval)}
             @change=${(ev: Event) =>
-        this.save({ blink_interval: Math.max(0.2, Math.min(3, Number((ev.target as HTMLInputElement).value) || 0.4)) })}
+        this.save({ blink_interval: Math.max(0.2, Math.min(30, Number((ev.target as HTMLInputElement).value) || 0.4)) })}
           ></ha-input>
         </alarmo-settings-row>
       </ha-card>

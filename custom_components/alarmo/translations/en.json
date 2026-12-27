@@ -69,6 +69,126 @@
           "description": "Name of the user to disable."
         }
       }
+    },
+    "presence_start": {
+      "name": "Start presence simulation",
+      "description": "Start replaying the history of your entities to simulate presence.",
+      "fields": {
+        "entity_id": {
+          "name": "Simulation",
+          "description": "Presence simulation switch (optional when only one exists)."
+        },
+        "entities": {
+          "name": "Entities",
+          "description": "Override the entities to simulate for this run."
+        },
+        "labels": {
+          "name": "Labels",
+          "description": "Override the labels to simulate for this run."
+        },
+        "delta": {
+          "name": "Days of history",
+          "description": "Number of days of history to replay."
+        },
+        "restore_states": {
+          "name": "Restore states",
+          "description": "Restore the previous states when the simulation stops."
+        },
+        "random": {
+          "name": "Random (s)",
+          "description": "Random offset in seconds applied to each event."
+        },
+        "unavailable_as_off": {
+          "name": "Unavailable as off",
+          "description": "Consider the unavailable state as off."
+        },
+        "brightness": {
+          "name": "Brightness",
+          "description": "Fixed brightness for lights in %, 0 keeps the recorded one."
+        },
+        "history_end": {
+          "name": "History end",
+          "description": "End of the history window to replay."
+        },
+        "use_snapshot": {
+          "name": "Use snapshot",
+          "description": "Replay the saved snapshot instead of the recorder."
+        }
+      }
+    },
+    "presence_toggle": {
+      "name": "Toggle presence simulation",
+      "description": "Start or stop a presence simulation.",
+      "fields": {
+        "entity_id": {
+          "name": "Simulation",
+          "description": "Presence simulation switch (optional when only one exists)."
+        },
+        "entities": {
+          "name": "Entities",
+          "description": "Override the entities to simulate for this run."
+        },
+        "labels": {
+          "name": "Labels",
+          "description": "Override the labels to simulate for this run."
+        },
+        "delta": {
+          "name": "Days of history",
+          "description": "Number of days of history to replay."
+        },
+        "restore_states": {
+          "name": "Restore states",
+          "description": "Restore the previous states when the simulation stops."
+        },
+        "random": {
+          "name": "Random (s)",
+          "description": "Random offset in seconds applied to each event."
+        },
+        "unavailable_as_off": {
+          "name": "Unavailable as off",
+          "description": "Consider the unavailable state as off."
+        },
+        "brightness": {
+          "name": "Brightness",
+          "description": "Fixed brightness for lights in %, 0 keeps the recorded one."
+        },
+        "history_end": {
+          "name": "History end",
+          "description": "End of the history window to replay."
+        },
+        "use_snapshot": {
+          "name": "Use snapshot",
+          "description": "Replay the saved snapshot instead of the recorder."
+        }
+      }
+    },
+    "presence_stop": {
+      "name": "Stop presence simulation",
+      "description": "Stop a presence simulation.",
+      "fields": {
+        "entity_id": {
+          "name": "Simulation",
+          "description": "Presence simulation switch (optional when only one exists)."
+        }
+      }
+    },
+    "presence_capture_snapshot": {
+      "name": "Capture presence snapshot",
+      "description": "Save the recent history locally so the simulation does not depend on the recorder.",
+      "fields": {
+        "entity_id": {
+          "name": "Simulation",
+          "description": "Presence simulation switch (optional when only one exists)."
+        },
+        "delta": {
+          "name": "Days of history",
+          "description": "Number of days of history to replay."
+        },
+        "history_end": {
+          "name": "History end",
+          "description": "End of the history window to replay."
+        }
+      }
     }
   },
   "selector": {

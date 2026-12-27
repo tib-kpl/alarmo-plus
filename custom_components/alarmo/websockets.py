@@ -34,6 +34,21 @@ from homeassistant.components.alarm_control_panel import (
 from homeassistant.components.http.data_validator import RequestDataValidator
 
 from . import const
+from .presence import (
+    ATTR_MODES,
+    ATTR_LABELS,
+    ATTR_DELTA,
+    ATTR_KEEP_ON,
+    ATTR_ILLUMINANCE_ENTITY,
+    ATTR_ILLUMINANCE_THRESHOLD,
+    ATTR_RANDOM,
+    ATTR_INTERVAL,
+    ATTR_RESTORE,
+    ATTR_BRIGHTNESS,
+    ATTR_SIMULATION_ID,
+    ATTR_UNAVAILABLE_AS_OFF,
+    ATTR_ENTITIES as ATTR_PRESENCE_ENTITIES,
+)
 from .mqtt import (
     CONF_EVENT_TOPIC,
 )
@@ -391,6 +406,78 @@ class AlarmoSensorGroupView(HomeAssistantView):
         return self.json({"success": True})
 
 
+class AlarmoPresenceView(HomeAssistantView):
+    """Create, edit or remove presence simulations."""
+
+    url = "/api/alarmo/presence"
+    name = "api:alarmo:presence"
+
+    @RequestDataValidator(
+        vol.Schema(
+            {
+                vol.Optional(ATTR_SIMULATION_ID): cv.string,
+                vol.Optional(ATTR_NAME): vol.All(cv.string, vol.Length(min=1)),
+                vol.Optional(ATTR_PRESENCE_ENTITIES): vol.All(
+                    cv.ensure_list, vol.Unique(), [cv.entity_id]
+                ),
+                vol.Optional(ATTR_LABELS): vol.All(
+                    cv.ensure_list, vol.Unique(), [cv.string]
+                ),
+                vol.Optional(ATTR_MODES): vol.All(
+                    cv.ensure_list, vol.Unique(), [vol.In(const.ARM_MODES)]
+                ),
+                vol.Optional(ATTR_KEEP_ON): vol.All(
+                    cv.ensure_list, vol.Unique(), [cv.entity_id]
+                ),
+                vol.Optional(ATTR_ILLUMINANCE_ENTITY): vol.Any(
+                    cv.entity_id, vol.Equal("")
+                ),
+                vol.Optional(ATTR_ILLUMINANCE_THRESHOLD): vol.All(
+                    vol.Coerce(float), vol.Range(min=0)
+                ),
+                vol.Optional(ATTR_DELTA): vol.All(vol.Coerce(int), vol.Range(min=1)),
+                vol.Optional(ATTR_RANDOM): vol.All(vol.Coerce(int), vol.Range(min=0)),
+                vol.Optional(ATTR_INTERVAL): vol.All(
+                    vol.Coerce(int), vol.Range(min=1)
+                ),
+                vol.Optional(ATTR_RESTORE): cv.boolean,
+                vol.Optional(ATTR_UNAVAILABLE_AS_OFF): cv.boolean,
+                vol.Optional(ATTR_BRIGHTNESS): vol.All(
+                    vol.Coerce(int), vol.Range(0, 100)
+                ),
+                vol.Optional(const.ATTR_REMOVE): cv.boolean,
+            }
+        )
+    )
+    async def post(self, request, data):
+        """Handle config update request."""
+        hass = request.app["hass"]
+        simulation_id = data.pop(ATTR_SIMULATION_ID, None)
+        hass.data[const.DOMAIN]["presence"].async_update_config(simulation_id, data)
+        return self.json({"success": True})
+
+
+class AlarmoPresenceImportView(HomeAssistantView):
+    """Migrate presence_simulation config entries into Alarmo."""
+
+    url = "/api/alarmo/presence_import"
+    name = "api:alarmo:presence_import"
+
+    async def post(self, request):
+        """Handle import request."""
+        hass = request.app["hass"]
+        imported = await hass.data[const.DOMAIN]["presence"].async_import_legacy()
+        async_dispatcher_send(hass, "alarmo_update_frontend")
+        return self.json({"success": True, "imported": imported})
+
+
+@callback
+def websocket_get_presence(hass, connection, msg):
+    """Publish presence simulation data."""
+    presence = hass.data[const.DOMAIN]["presence"]
+    connection.send_result(msg["id"], presence.async_get_all())
+
+
 @callback
 def websocket_get_config(hass, connection, msg):
     """Publish config data."""
@@ -515,6 +602,8 @@ async def async_register_websockets(hass):
     hass.http.register_view(AlarmoAutomationView)
     hass.http.register_view(AlarmoAreaView)
     hass.http.register_view(AlarmoSensorGroupView)
+    hass.http.register_view(AlarmoPresenceView)
+    hass.http.register_view(AlarmoPresenceImportView)
 
     async_register_command(hass, handle_subscribe_updates)
 
@@ -594,5 +683,13 @@ async def async_register_websockets(hass):
                 vol.Required("type"): "alarmo/ready_to_arm_modes",
                 vol.Required("entity_id"): cv.entity_id,
             }
+        ),
+    )
+    async_register_command(
+        hass,
+        "alarmo/presence",
+        websocket_get_presence,
+        websocket_api.BASE_COMMAND_MESSAGE_SCHEMA.extend(
+            {vol.Required("type"): "alarmo/presence"}
         ),
     )

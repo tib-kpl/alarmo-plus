@@ -225,6 +225,10 @@ SERVICE_SKIP_DELAY_SCHEMA = cv.make_entity_service_schema(
     }
 )
 
+SERVICE_PRESENCE_START = "presence_start"
+SERVICE_PRESENCE_STOP = "presence_stop"
+SERVICE_PRESENCE_TOGGLE = "presence_toggle"
+SERVICE_PRESENCE_CAPTURE_SNAPSHOT = "presence_capture_snapshot"
 SERVICE_ENABLE_USER = "enable_user"
 SERVICE_DISABLE_USER = "disable_user"
 SERVICE_TOGGLE_USER_SCHEMA = vol.Schema(

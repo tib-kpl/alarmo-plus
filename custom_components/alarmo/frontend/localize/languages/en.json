@@ -574,6 +574,121 @@
           }
         }
       }
+    },
+    "presence": {
+      "title": "Presence simulation",
+      "cards": {
+        "simulations": {
+          "description": "Replay the recorded behaviour of your lights, covers and other devices some days later, to make the house look inhabited while you are away.",
+          "no_items": "There are no presence simulations yet.",
+          "imported": "{number, plural,\n  =0 {No simulation to import.}\n  one {# simulation imported.}\n  other {# simulations imported.}\n}",
+          "fields": {
+            "entities": "Entities",
+            "status": "Active"
+          },
+          "actions": {
+            "new_simulation": "New simulation",
+            "import": "Import from presence_simulation"
+          }
+        },
+        "editor": {
+          "title_new": "New simulation",
+          "title_edit": "Edit simulation",
+          "description": "A simulation replays the history of the selected entities. Turn it on with its switch (or the alarmo.presence_start service), for instance from an Alarmo automation.",
+          "fields": {
+            "name": {
+              "heading": "Name",
+              "description": "Name of the switch that starts and stops this simulation."
+            },
+            "entities": {
+              "heading": "Entities",
+              "description": "Lights, covers, switches... to simulate. Groups are expanded to their members."
+            },
+            "labels": {
+              "heading": "Labels",
+              "description": "All entities carrying one of these labels are simulated too."
+            },
+            "delta": {
+              "heading": "Days of history",
+              "description": "The states of this many days ago are replayed. The recorder must keep at least this many days."
+            },
+            "random": {
+              "heading": "Random offset (seconds)",
+              "description": "Each event is shifted by a random duration up to this value. 0 disables it."
+            },
+            "brightness": {
+              "heading": "Light brightness (%)",
+              "description": "Fixed brightness for lights. 0 keeps the recorded brightness."
+            },
+            "interval": {
+              "heading": "Polling interval (seconds)",
+              "description": "How quickly a stop request is noticed. Smaller values use more resources."
+            },
+            "restore_states": {
+              "heading": "Restore states",
+              "description": "Put the entities back in their previous state when the simulation stops."
+            },
+            "unavailable_as_off": {
+              "heading": "Unavailable means off",
+              "description": "Needed for devices that become unavailable instead of off."
+            },
+            "modes": {
+              "heading": "Alarm modes",
+              "description": "The simulation starts by itself when the alarm enters one of these modes, and stops when it leaves them. Leave empty to start it manually only."
+            },
+            "keep_on_entities": {
+              "heading": "Lamps kept on",
+              "description": "Lamps that stay on when they are already on while it is dark (evening/night), instead of being switched off by the simulation."
+            },
+            "illuminance_entity": {
+              "heading": "Illuminance sensor",
+              "description": "Optional. Dark means the sensor reads below the darkness threshold set just below (in the sensor's own unit, usually lux - adjust it to your sensor). Without a sensor, dark means the sun is below the horizon."
+            },
+            "illuminance_threshold": {
+              "heading": "Darkness threshold (lx)",
+              "description": "Below this value the room is considered dark. Use the unit of your sensor (lux for most). Only used when an illuminance sensor is selected."
+            }
+          },
+          "errors": {
+            "no_name": "Please enter a name.",
+            "no_entities": "Select at least one entity or label."
+          },
+          "status": {
+            "title": "Status",
+            "running": "The simulation is running.",
+            "stopped": "The simulation is stopped.",
+            "active": "Active entities",
+            "snapshot_ready": "Saved history: {number} events captured on {date}.",
+            "snapshot_missing": "No saved history: the recorder is used.",
+            "automatic": "Started by the alarm mode",
+            "next": "Next events"
+          },
+          "actions": {
+            "start": "Start",
+            "stop": "Stop",
+            "snapshot": "Save history now",
+            "help": "Start / Stop run the simulation right now, like the switch (useful to test it). Save history now stores the last days of history locally, so the simulation keeps working even if the recorder purges them."
+          },
+          "sections": {
+            "general": {
+              "title": "Simulation",
+              "description": "Name and devices to simulate."
+            },
+            "automatic": {
+              "title": "Automatic start",
+              "description": "Let the alarm start and stop the simulation by itself."
+            },
+            "behavior": {
+              "title": "Behaviour",
+              "description": "How the history is replayed."
+            },
+            "night": {
+              "title": "Lamps kept on at night",
+              "description": "Lamps that stay on when they are already on while it is dark."
+            }
+          }
+        }
+      }
     }
   }
 }

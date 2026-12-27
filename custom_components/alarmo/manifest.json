@@ -3,19 +3,22 @@
   "name": "Alarmo",
   "after_dependencies": [
     "mqtt",
-    "notify"
+    "notify",
+    "recorder",
+    "scene"
   ],
   "codeowners": [
-    "@nielsfaber"
+    "@nielsfaber",
+    "@tib-kpl"
   ],
   "config_flow": true,
   "dependencies": [
     "http",
     "panel_custom"
   ],
-  "documentation": "https://github.com/nielsfaber/alarmo",
+  "documentation": "https://github.com/tib-kpl/alarmo-plus",
   "iot_class": "local_push",
-  "issue_tracker": "https://github.com/nielsfaber/alarmo/issues",
+  "issue_tracker": "https://github.com/tib-kpl/alarmo-plus/issues",
   "requirements": [],
   "version": "1.10.20"
 }

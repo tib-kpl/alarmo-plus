@@ -69,6 +69,126 @@
           "description": "Nom de l'utilisateur non autorisé."
         }
       }
+    },
+    "presence_start": {
+      "name": "Démarrer la simulation de présence",
+      "description": "Rejoue l'historique de vos entités pour simuler une présence.",
+      "fields": {
+        "entity_id": {
+          "name": "Simulation",
+          "description": "Interrupteur de la simulation (facultatif s'il n'y en a qu'une)."
+        },
+        "entities": {
+          "name": "Entités",
+          "description": "Remplace les entités à simuler pour cette exécution."
+        },
+        "labels": {
+          "name": "Étiquettes",
+          "description": "Remplace les étiquettes à simuler pour cette exécution."
+        },
+        "delta": {
+          "name": "Jours d'historique",
+          "description": "Nombre de jours d'historique à rejouer."
+        },
+        "restore_states": {
+          "name": "Restaurer les états",
+          "description": "Restaure les états précédents à l'arrêt de la simulation."
+        },
+        "random": {
+          "name": "Aléatoire (s)",
+          "description": "Décalage aléatoire en secondes appliqué à chaque évènement."
+        },
+        "unavailable_as_off": {
+          "name": "Indisponible = éteint",
+          "description": "Considère l'état indisponible comme éteint."
+        },
+        "brightness": {
+          "name": "Luminosité",
+          "description": "Luminosité fixe des lumières en %, 0 conserve celle enregistrée."
+        },
+        "history_end": {
+          "name": "Fin de l'historique",
+          "description": "Fin de la fenêtre d'historique à rejouer."
+        },
+        "use_snapshot": {
+          "name": "Utiliser l'instantané",
+          "description": "Rejoue l'instantané sauvegardé au lieu du recorder."
+        }
+      }
+    },
+    "presence_toggle": {
+      "name": "Basculer la simulation de présence",
+      "description": "Démarre ou arrête une simulation de présence.",
+      "fields": {
+        "entity_id": {
+          "name": "Simulation",
+          "description": "Interrupteur de la simulation (facultatif s'il n'y en a qu'une)."
+        },
+        "entities": {
+          "name": "Entités",
+          "description": "Remplace les entités à simuler pour cette exécution."
+        },
+        "labels": {
+          "name": "Étiquettes",
+          "description": "Remplace les étiquettes à simuler pour cette exécution."
+        },
+        "delta": {
+          "name": "Jours d'historique",
+          "description": "Nombre de jours d'historique à rejouer."
+        },
+        "restore_states": {
+          "name": "Restaurer les états",
+          "description": "Restaure les états précédents à l'arrêt de la simulation."
+        },
+        "random": {
+          "name": "Aléatoire (s)",
+          "description": "Décalage aléatoire en secondes appliqué à chaque évènement."
+        },
+        "unavailable_as_off": {
+          "name": "Indisponible = éteint",
+          "description": "Considère l'état indisponible comme éteint."
+        },
+        "brightness": {
+          "name": "Luminosité",
+          "description": "Luminosité fixe des lumières en %, 0 conserve celle enregistrée."
+        },
+        "history_end": {
+          "name": "Fin de l'historique",
+          "description": "Fin de la fenêtre d'historique à rejouer."
+        },
+        "use_snapshot": {
+          "name": "Utiliser l'instantané",
+          "description": "Rejoue l'instantané sauvegardé au lieu du recorder."
+        }
+      }
+    },
+    "presence_stop": {
+      "name": "Arrêter la simulation de présence",
+      "description": "Arrête une simulation de présence.",
+      "fields": {
+        "entity_id": {
+          "name": "Simulation",
+          "description": "Interrupteur de la simulation (facultatif s'il n'y en a qu'une)."
+        }
+      }
+    },
+    "presence_capture_snapshot": {
+      "name": "Capturer un instantané de présence",
+      "description": "Enregistre l'historique récent localement pour ne plus dépendre du recorder.",
+      "fields": {
+        "entity_id": {
+          "name": "Simulation",
+          "description": "Interrupteur de la simulation (facultatif s'il n'y en a qu'une)."
+        },
+        "delta": {
+          "name": "Jours d'historique",
+          "description": "Nombre de jours d'historique à rejouer."
+        },
+        "history_end": {
+          "name": "Fin de l'historique",
+          "description": "Fin de la fenêtre d'historique à rejouer."
+        }
+      }
     }
   },
   "selector": {

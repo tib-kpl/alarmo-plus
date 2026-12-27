@@ -79,12 +79,14 @@ class AlarmoCollabsibleHeader extends LitElement {
 
   render() {
     return html`
-      <mwc-list-item graphic="avatar" twoline hasMeta>
-        <slot name="icon" slot="graphic"></slot>
-        <span><slot name="title"></slot></span>
-        <span slot="secondary"><slot name="description"></slot></span>
-        <ha-icon slot="meta" icon="hass:chevron-down" class="chevron"></ha-icon>
-      </mwc-list-item>
+      <div class="row">
+        <div class="icon"><slot name="icon"></slot></div>
+        <div class="text">
+          <div class="title"><slot name="title"></slot></div>
+          <div class="description"><slot name="description"></slot></div>
+        </div>
+        <ha-icon icon="hass:chevron-down" class="chevron"></ha-icon>
+      </div>
     `;
   }
 
@@ -94,48 +96,56 @@ class AlarmoCollabsibleHeader extends LitElement {
         display: block;
         cursor: pointer;
       }
-      :host mwc-list-item::before {
-        position: absolute;
-        top: 0;
-        right: 0;
-        bottom: 0;
-        left: 0;
-        pointer-events: none;
-        content: '';
-        transition: opacity 15ms linear;
-        will-change: opacity;
-        background-color: black;
-        opacity: 0;
+      .row {
+        display: flex;
+        align-items: center;
+        gap: 16px;
+        min-height: 64px;
+        box-sizing: border-box;
+        padding: 8px 16px;
+        transition: background-color 15ms linear;
       }
-      :host mwc-list-item:hover::before {
-        opacity: 0.04;
+      .row:hover {
+        background-color: rgba(127, 127, 127, 0.08);
       }
-      :host([active]) mwc-list-item::before {
-        opacity: 0.1;
+      :host([active]) .row {
+        background-color: rgba(127, 127, 127, 0.16);
       }
-      :host([active]) mwc-list-item:hover::before {
-        opacity: 0.12;
+      .icon {
+        display: flex;
+        flex: none;
+        align-items: center;
+        justify-content: center;
+        width: 40px;
+        height: 40px;
+        border-radius: 50%;
+        background-color: rgba(127, 127, 127, 0.12);
       }
-      :host mwc-list-item:active::before,
-      :host([active]) mwc-list-item:active::before {
-        opacity: 0.14;
-      }
-      ::slotted(ha-icon), ::slotted(ha-svg-icon) {
-        width: 24px;
-        height: 24px;
-        padding: 6px;
+      ::slotted(ha-icon),
+      ::slotted(ha-svg-icon) {
         display: flex;
         align-items: center;
         justify-content: center;
-        margin-right: 16px;
+        width: 24px;
+        height: 24px;
       }
-      :host mwc-list-item {
+      .text {
+        flex: 1;
+        min-width: 0;
+      }
+      .title {
         font-size: 15px;
-        --mdc-typography-body2-font-size: 14px;
+        color: var(--primary-text-color);
       }
-      :host .chevron {
+      .description {
+        font-size: 14px;
+        color: var(--secondary-text-color);
+      }
+      .chevron {
+        flex: none;
         display: block;
         transition: 0.4s;
+        color: var(--secondary-text-color);
       }
       :host([active]) .chevron {
         transform: rotate(180deg);

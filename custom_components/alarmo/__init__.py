@@ -28,6 +28,9 @@ from homeassistant.helpers.dispatcher import (
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
 from homeassistant.helpers.update_coordinator import DataUpdateCoordinator
 from homeassistant.components.alarm_control_panel import DOMAIN as PLATFORM
+from homeassistant.components.switch import DOMAIN as SWITCH_PLATFORM
+from homeassistant.helpers import config_validation as cv
+import voluptuous as vol
 
 from . import const
 from .card import async_register_card
@@ -46,6 +49,7 @@ from .sensors import (
 )
 from .websockets import async_register_websockets
 from .automations import AutomationHandler
+from .presence import PresenceManager
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -83,7 +87,13 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry):
     if entry.unique_id is None:
         hass.config_entries.async_update_entry(entry, unique_id=coordinator.id, data={})
 
-    await hass.config_entries.async_forward_entry_setups(entry, [PLATFORM])
+    presence = PresenceManager(hass)
+    await presence.async_load()
+    hass.data[const.DOMAIN]["presence"] = presence
+
+    await hass.config_entries.async_forward_entry_setups(
+        entry, [PLATFORM, SWITCH_PLATFORM]
+    )
 
     # Register the panel (frontend)
     await async_register_panel(hass)
@@ -102,7 +112,10 @@ async def async_unload_entry(hass, entry):
     """Unload Alarmo config entry."""
     unload_ok = all(
         await asyncio.gather(
-            *[hass.config_entries.async_forward_entry_unload(entry, PLATFORM)]
+            *[
+                hass.config_entries.async_forward_entry_unload(entry, platform)
+                for platform in (PLATFORM, SWITCH_PLATFORM)
+            ]
         )
     )
     if not unload_ok:
@@ -110,6 +123,7 @@ async def async_unload_entry(hass, entry):
 
     async_unregister_panel(hass)
     coordinator = hass.data[const.DOMAIN]["coordinator"]
+    await hass.data[const.DOMAIN]["presence"].async_unload()
     await coordinator.async_unload()
     return True
 
@@ -118,6 +132,7 @@ async def async_remove_entry(hass, entry):
     """Remove Alarmo config entry."""
     async_unregister_panel(hass)
     coordinator = hass.data[const.DOMAIN]["coordinator"]
+    await hass.data[const.DOMAIN]["presence"].async_delete()
     await coordinator.async_delete_config()
     del hass.data[const.DOMAIN]
 
@@ -611,3 +626,87 @@ def register_services(hass):
         async_srv_toggle_user,
         schema=const.SERVICE_TOGGLE_USER_SCHEMA,
     )
+
+    register_presence_services(hass)
+
+
+@callback
+def register_presence_services(hass):
+    """Register the presence simulation services."""
+    presence = hass.data[const.DOMAIN]["presence"]
+    target = {
+        vol.Optional("entity_id"): cv.entity_id,
+        vol.Optional("switch_id"): cv.entity_id,
+    }
+    override_keys = (
+        "entities",
+        "labels",
+        "delta",
+        "restore_states",
+        "random",
+        "unavailable_as_off",
+        "brightness",
+        "history_end",
+        "use_snapshot",
+    )
+
+    def _resolve(call):
+        sim = presence.resolve(call.data)
+        if sim is None:
+            _LOGGER.error("Presence simulation not found: %s", dict(call.data))
+        return sim
+
+    def _overrides(call):
+        return {key: call.data[key] for key in override_keys if key in call.data}
+
+    async def async_srv_presence_start(call):
+        if sim := _resolve(call):
+            await presence.async_start(sim, _overrides(call))
+
+    async def async_srv_presence_stop(call):
+        if sim := _resolve(call):
+            await presence.async_stop(sim)
+
+    async def async_srv_presence_toggle(call):
+        if sim := _resolve(call):
+            await presence.async_toggle(sim, _overrides(call))
+
+    async def async_srv_presence_capture_snapshot(call):
+        if sim := _resolve(call):
+            await presence.async_capture_snapshot(
+                sim, call.data.get("delta"), call.data.get("history_end")
+            )
+
+    positive = vol.All(vol.Coerce(int), vol.Range(min=1))
+    run_schema = vol.Schema(
+        {
+            **target,
+            vol.Optional("entities"): vol.All(cv.ensure_list, [cv.entity_id]),
+            vol.Optional("labels"): vol.All(cv.ensure_list, [cv.string]),
+            vol.Optional("delta"): positive,
+            vol.Optional("restore_states"): cv.boolean,
+            vol.Optional("random"): vol.All(vol.Coerce(int), vol.Range(min=0)),
+            vol.Optional("unavailable_as_off"): cv.boolean,
+            vol.Optional("brightness"): vol.All(vol.Coerce(int), vol.Range(0, 100)),
+            vol.Optional("history_end"): cv.string,
+            vol.Optional("use_snapshot"): cv.boolean,
+        }
+    )
+    snapshot_schema = vol.Schema(
+        {
+            **target,
+            vol.Optional("delta"): positive,
+            vol.Optional("history_end"): cv.string,
+        }
+    )
+    for name, handler, schema in (
+        (const.SERVICE_PRESENCE_START, async_srv_presence_start, run_schema),
+        (const.SERVICE_PRESENCE_TOGGLE, async_srv_presence_toggle, run_schema),
+        (const.SERVICE_PRESENCE_STOP, async_srv_presence_stop, vol.Schema(target)),
+        (
+            const.SERVICE_PRESENCE_CAPTURE_SNAPSHOT,
+            async_srv_presence_capture_snapshot,
+            snapshot_schema,
+        ),
+    ):
+        async_register_admin_service(hass, const.DOMAIN, name, handler, schema=schema)

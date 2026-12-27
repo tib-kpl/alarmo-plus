@@ -1,4 +1,22 @@
 # Alarmo
+
+> ## About this fork (Alarmo Plus)
+>
+> This is a fork of [nielsfaber/alarmo](https://github.com/nielsfaber/alarmo) that adds a **presence simulation** directly inside Alarmo, so the separate [presence_simulation](https://github.com/slashback100/presence_simulation) integration is no longer needed.
+>
+> **What it adds**
+> - A **Presence simulation** tab in the Alarmo panel. Each simulation replays the recorded history of the chosen lights, covers, switches... `delta` days later, to make the house look inhabited while you are away.
+> - Settings of the original integration: days of history, polling interval, restore states at the end, random offset, "unavailable means off", fixed light brightness. Groups and labels are supported.
+> - **Automatic start by alarm mode**: pick the Alarmo modes (away, home, night, vacation, custom) in which the simulation runs; it stops when the alarm leaves them.
+> - **Lamps kept on at night**: lamps that are already on while it is dark are not switched off by the simulation. Dark is detected with an optional illuminance sensor and threshold, or by the sun being below the horizon.
+> - One `switch` per simulation, the services `alarmo.presence_start`, `presence_stop`, `presence_toggle`, `presence_capture_snapshot` and the event `alarmo_presence_change`.
+> - An **Import** button that migrates your existing `presence_simulation` entries and keeps their switch entity ids, so your automations keep working.
+> - Small UI fixes: wider tab content, aligned mode headers on the General tab.
+>
+> **Releases**: every commit on `main` publishes a GitHub release (`vX.Y.Z-plus.N`) containing `alarmo.zip`, ready for HACS (add this repository as a custom repository).
+>
+> The rest of this README is the original Alarmo documentation.
+
 [![hacs_badge](https://img.shields.io/badge/HACS-Default-orange.svg)](https://github.com/hacs/integration)
 
 This is an alarm system integration for Home Assistant. It provides a user interface for setting up your own alarm system completely from the browser.
@@ -869,5 +887,3 @@ disarmed => "evaluate leave delay configuration": received command;
 "^sensors?" => armed: sensors OK;
 "^sensors?" => disarmed: sensors NOK;
 -->
-
-

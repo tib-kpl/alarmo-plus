@@ -574,6 +574,121 @@
           }
         }
       }
+    },
+    "presence": {
+      "title": "Simulation de présence",
+      "cards": {
+        "simulations": {
+          "description": "Rejoue le comportement enregistré de vos lumières, volets et autres appareils quelques jours plus tard, pour que la maison paraisse habitée en votre absence.",
+          "no_items": "Aucune simulation de présence pour le moment.",
+          "imported": "{number, plural,\n  =0 {Aucune simulation à importer.}\n  one {# simulation importée.}\n  other {# simulations importées.}\n}",
+          "fields": {
+            "entities": "Entités",
+            "status": "Actif"
+          },
+          "actions": {
+            "new_simulation": "Nouvelle simulation",
+            "import": "Importer depuis presence_simulation"
+          }
+        },
+        "editor": {
+          "title_new": "Nouvelle simulation",
+          "title_edit": "Modifier la simulation",
+          "description": "Une simulation rejoue l'historique des entités choisies. Activez-la avec son interrupteur (ou le service alarmo.presence_start), par exemple depuis une automatisation Alarmo.",
+          "fields": {
+            "name": {
+              "heading": "Nom",
+              "description": "Nom de l'interrupteur qui démarre et arrête cette simulation."
+            },
+            "entities": {
+              "heading": "Entités",
+              "description": "Lumières, volets, interrupteurs... à simuler. Les groupes sont remplacés par leurs membres."
+            },
+            "labels": {
+              "heading": "Étiquettes",
+              "description": "Toutes les entités portant l'une de ces étiquettes sont aussi simulées."
+            },
+            "delta": {
+              "heading": "Jours d'historique",
+              "description": "Les états d'il y a autant de jours sont rejoués. Le recorder doit conserver au moins ce nombre de jours."
+            },
+            "random": {
+              "heading": "Décalage aléatoire (secondes)",
+              "description": "Chaque évènement est décalé d'une durée aléatoire jusqu'à cette valeur. 0 désactive."
+            },
+            "brightness": {
+              "heading": "Luminosité des lumières (%)",
+              "description": "Luminosité fixe des lumières. 0 conserve la luminosité enregistrée."
+            },
+            "interval": {
+              "heading": "Intervalle de vérification (secondes)",
+              "description": "Rapidité de prise en compte d'un arrêt. Une petite valeur consomme plus de ressources."
+            },
+            "restore_states": {
+              "heading": "Restaurer les états",
+              "description": "Remet les entités dans leur état précédent à l'arrêt de la simulation."
+            },
+            "unavailable_as_off": {
+              "heading": "Indisponible = éteint",
+              "description": "Nécessaire pour les appareils qui deviennent indisponibles au lieu de s'éteindre."
+            },
+            "modes": {
+              "heading": "Modes de l'alarme",
+              "description": "La simulation démarre seule quand l'alarme passe dans l'un de ces modes, et s'arrête quand elle en sort. Laissez vide pour ne la démarrer que manuellement."
+            },
+            "keep_on_entities": {
+              "heading": "Lampes qui restent allumées",
+              "description": "Lampes qui restent allumées si elles le sont déjà quand il fait nuit (soir/nuit), au lieu d'être éteintes par la simulation."
+            },
+            "illuminance_entity": {
+              "heading": "Capteur de luminosité",
+              "description": "Facultatif. Il fait nuit quand la valeur du capteur est sous le seuil de nuit réglé juste en dessous (dans l'unité du capteur, souvent des lux - à adapter à votre capteur). Sans capteur, il fait nuit quand le soleil est sous l'horizon."
+            },
+            "illuminance_threshold": {
+              "heading": "Seuil de nuit (lx)",
+              "description": "En dessous de cette valeur, il fait nuit. Utilisez l'unité de votre capteur (lux pour la plupart). Utilisé uniquement si un capteur de luminosité est choisi."
+            }
+          },
+          "errors": {
+            "no_name": "Veuillez saisir un nom.",
+            "no_entities": "Sélectionnez au moins une entité ou une étiquette."
+          },
+          "status": {
+            "title": "État",
+            "running": "La simulation est en cours.",
+            "stopped": "La simulation est arrêtée.",
+            "active": "Entités actives",
+            "snapshot_ready": "Historique sauvegardé : {number} évènements capturés le {date}.",
+            "snapshot_missing": "Aucun historique sauvegardé : le recorder est utilisé.",
+            "automatic": "Démarrée par le mode de l'alarme",
+            "next": "Prochains évènements"
+          },
+          "actions": {
+            "start": "Démarrer",
+            "stop": "Arrêter",
+            "snapshot": "Sauvegarder l'historique maintenant",
+            "help": "Démarrer / Arrêter lance ou coupe la simulation tout de suite, comme l'interrupteur (utile pour tester). Sauvegarder l'historique enregistre localement les derniers jours d'historique, pour que la simulation continue de fonctionner même si le recorder les purge."
+          },
+          "sections": {
+            "general": {
+              "title": "Simulation",
+              "description": "Nom et appareils à simuler."
+            },
+            "automatic": {
+              "title": "Démarrage automatique",
+              "description": "Laisse l'alarme démarrer et arrêter la simulation toute seule."
+            },
+            "behavior": {
+              "title": "Comportement",
+              "description": "Façon dont l'historique est rejoué."
+            },
+            "night": {
+              "title": "Lampes allumées la nuit",
+              "description": "Lampes qui restent allumées si elles le sont déjà quand il fait nuit."
+            }
+          }
+        }
+      }
     }
   }
 }

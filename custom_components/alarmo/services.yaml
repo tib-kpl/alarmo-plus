@@ -75,3 +75,154 @@ disable_user:
       required: true
       selector:
         text:
+presence_start:
+  fields:
+    entity_id:
+      example: "switch.presence_simulation"
+      required: false
+      selector:
+        entity:
+          integration: alarmo
+          domain: switch
+    entities:
+      required: false
+      selector:
+        entity:
+          multiple: true
+    labels:
+      required: false
+      selector:
+        label:
+          multiple: true
+    delta:
+      example: 7
+      required: false
+      selector:
+        number:
+          min: 1
+          max: 60
+          mode: box
+    restore_states:
+      required: false
+      selector:
+        boolean:
+    random:
+      example: 300
+      required: false
+      selector:
+        number:
+          min: 0
+          max: 3600
+          unit_of_measurement: s
+          mode: box
+    unavailable_as_off:
+      required: false
+      selector:
+        boolean:
+    brightness:
+      required: false
+      selector:
+        number:
+          min: 0
+          max: 100
+          mode: slider
+    history_end:
+      example: "2026-10-20T12:00:00"
+      required: false
+      selector:
+        text:
+    use_snapshot:
+      required: false
+      selector:
+        boolean:
+presence_toggle:
+  fields:
+    entity_id:
+      example: "switch.presence_simulation"
+      required: false
+      selector:
+        entity:
+          integration: alarmo
+          domain: switch
+    entities:
+      required: false
+      selector:
+        entity:
+          multiple: true
+    labels:
+      required: false
+      selector:
+        label:
+          multiple: true
+    delta:
+      example: 7
+      required: false
+      selector:
+        number:
+          min: 1
+          max: 60
+          mode: box
+    restore_states:
+      required: false
+      selector:
+        boolean:
+    random:
+      example: 300
+      required: false
+      selector:
+        number:
+          min: 0
+          max: 3600
+          unit_of_measurement: s
+          mode: box
+    unavailable_as_off:
+      required: false
+      selector:
+        boolean:
+    brightness:
+      required: false
+      selector:
+        number:
+          min: 0
+          max: 100
+          mode: slider
+    history_end:
+      example: "2026-10-20T12:00:00"
+      required: false
+      selector:
+        text:
+    use_snapshot:
+      required: false
+      selector:
+        boolean:
+presence_stop:
+  fields:
+    entity_id:
+      example: "switch.presence_simulation"
+      required: false
+      selector:
+        entity:
+          integration: alarmo
+          domain: switch
+presence_capture_snapshot:
+  fields:
+    entity_id:
+      example: "switch.presence_simulation"
+      required: false
+      selector:
+        entity:
+          integration: alarmo
+          domain: switch
+    delta:
+      example: 7
+      required: false
+      selector:
+        number:
+          min: 1
+          max: 60
+          mode: box
+    history_end:
+      example: "2026-10-20T12:00:00"
+      required: false
+      selector:
+        text:

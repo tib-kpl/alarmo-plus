@@ -6,6 +6,7 @@ import './views/general/view-general.ts';
 import './views/sensors/view-sensors.ts';
 import './views/codes/view-codes.ts';
 import './views/actions/view-actions.ts';
+import './views/presence/view-presence.ts';
 
 import { commonStyle } from './styles';
 import { VERSION } from './const';
@@ -19,7 +20,8 @@ enum EMenuItems {
   General = 'general',
   Sensors = 'sensors',
   Codes = 'codes',
-  Actions = 'actions'
+  Actions = 'actions',
+  Presence = 'presence'
 }
 
 @customElement('alarm-panel')
@@ -97,6 +99,10 @@ export class MyAlarmPanel extends LitElement {
         return html`
           <alarm-view-actions .hass=${this.hass} .narrow=${this.narrow} .path=${path}></alarm-view-actions>
         `;
+      case 'presence':
+        return html`
+          <alarm-view-presence .hass=${this.hass} .narrow=${this.narrow} .path=${path}></alarm-view-presence>
+        `;
       default:
         return html`
           <ha-card header="Page not found">
@@ -156,8 +162,8 @@ export class MyAlarmPanel extends LitElement {
         justify-content: center;
       }
       .view > * {
-        width: 600px;
-        max-width: 600px;
+        width: 100%;
+        max-width: 1280px;
       }
       .view > *:last-child {
         margin-bottom: 20px;

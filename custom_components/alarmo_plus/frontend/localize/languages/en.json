@@ -762,8 +762,8 @@
           },
           "sections": {
             "general": {
-              "title": "Simulation",
-              "description": "Name and devices to simulate."
+              "title": "General",
+              "description": "Name, automatic start with the alarm, and how the simulation runs."
             },
             "automatic": {
               "title": "Automatic start",
@@ -780,6 +780,14 @@
             "shutters": {
               "title": "Shutters",
               "description": "Open the electric shutters in the morning and close them in the evening, like someone living there, and lower them when it is hot and bright."
+            },
+            "lighting": {
+              "title": "Lighting and devices",
+              "description": "The lamps and other devices to simulate, their brightness, and the lamps that stay on at night."
+            },
+            "realism": {
+              "title": "Realism",
+              "description": "How the recorded history is replayed so that it does not look repeated."
             }
           },
           "shutters": {
@@ -855,11 +863,10 @@
           },
           "tabs": {
             "status": "Status",
-            "general": "Simulation",
-            "automatic": "Start",
-            "behavior": "Behaviour",
-            "night": "Night lamps",
-            "shutters": "Shutters"
+            "general": "General",
+            "lighting": "Lighting",
+            "shutters": "Shutters",
+            "realism": "Realism"
           }
         }
       }

@@ -762,8 +762,8 @@
           },
           "sections": {
             "general": {
-              "title": "Simulation",
-              "description": "Nom et appareils à simuler."
+              "title": "Général",
+              "description": "Nom, démarrage automatique avec l'alarme, et fonctionnement de la simulation."
             },
             "automatic": {
               "title": "Démarrage automatique",
@@ -780,6 +780,14 @@
             "shutters": {
               "title": "Volets roulants",
               "description": "Ouvre les volets électriques le matin et les ferme le soir, comme quelqu'un qui habite là, et les baisse quand il fait chaud et très clair."
+            },
+            "lighting": {
+              "title": "Éclairage et appareils",
+              "description": "Les lampes et autres appareils à simuler, leur luminosité, et les lampes qui restent allumées la nuit."
+            },
+            "realism": {
+              "title": "Réalisme",
+              "description": "Comment l'historique enregistré est rejoué pour que ça ne se répète pas."
             }
           },
           "shutters": {
@@ -855,11 +863,10 @@
           },
           "tabs": {
             "status": "État",
-            "general": "Simulation",
-            "automatic": "Démarrage",
-            "behavior": "Comportement",
-            "night": "Lampes de nuit",
-            "shutters": "Volets"
+            "general": "Général",
+            "lighting": "Éclairage",
+            "shutters": "Volets",
+            "realism": "Réalisme"
           }
         }
       }

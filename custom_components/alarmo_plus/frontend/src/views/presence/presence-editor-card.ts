@@ -420,21 +420,34 @@ export class PresenceEditorCard extends LitElement {
       </ha-tab-group>
 
       ${this.activeTab == 'status' ? this.renderStatus() : ''}
-      ${this.activeTab == 'general' ? section('general', this.renderGeneral()) : ''}
-      ${this.activeTab == 'automatic' ? section('automatic', this.renderModes()) : ''}
-      ${this.activeTab == 'behavior'
+      ${this.activeTab == 'general'
         ? section(
-          'behavior',
+          'general',
           html`
-              ${this.numberField('delta')} ${this.numberField('random')} ${this.numberField('brightness')}
-              ${this.numberField('interval')} ${this.switchField('variety')}
-              ${this.data.variety ? this.switchField('same_day_type') : ''}
-              ${this.switchField('restore_states')} ${this.switchField('unavailable_as_off')}
+              ${this.renderGeneral()} ${this.renderModes()} ${this.numberField('interval')}
+              ${this.switchField('restore_states')}
             `
         )
         : ''}
-      ${this.activeTab == 'night' ? section('night', this.renderKeepOn()) : ''}
+      ${this.activeTab == 'lighting'
+        ? section(
+          'lighting',
+          html`
+              ${this.renderTargets()} ${this.numberField('brightness')} ${this.switchField('unavailable_as_off')}
+              ${this.renderKeepOn()}
+            `
+        )
+        : ''}
       ${this.activeTab == 'shutters' ? section('shutters', this.renderShutters()) : ''}
+      ${this.activeTab == 'realism'
+        ? section(
+          'realism',
+          html`
+              ${this.numberField('delta')} ${this.switchField('variety')}
+              ${this.data.variety ? this.switchField('same_day_type') : ''} ${this.numberField('random')}
+            `
+        )
+        : ''}
 
       <ha-card>
         <div class="card-actions">
@@ -457,7 +470,7 @@ export class PresenceEditorCard extends LitElement {
   }
 
   private tabs(): string[] {
-    const tabs = ['general', 'automatic', 'behavior', 'night', 'shutters'];
+    const tabs = ['general', 'lighting', 'shutters', 'realism'];
     return this.item && this.stateObj ? ['status', ...tabs] : tabs;
   }
 
@@ -477,7 +490,12 @@ export class PresenceEditorCard extends LitElement {
           @input=${(ev: Event) => (this.data = { ...this.data, name: (ev.target as HTMLInputElement).value })}
         ></ha-input>
       </alarmo-settings-row>
+    `;
+  }
 
+  private renderTargets() {
+    const t = (k: string) => localize(`panels.presence.cards.editor.${k}`, this.hass.language);
+    return html`
       <alarmo-settings-row .narrow=${this.narrow}>
         <span slot="heading">${t('fields.entities.heading')}</span>
         <span slot="description">${t('fields.entities.description')}</span>

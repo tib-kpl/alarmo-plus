@@ -76,6 +76,7 @@ export class AddSensorsCard extends SubscribeMixin(LitElement) {
         width: '40%',
         grow: true,
         text: true,
+        sortable: true,
         renderer: (item: SensorItem) => html`
           ${prettyPrint(item.name)}
           <span class="secondary">${item.id}</span>
@@ -86,6 +87,8 @@ export class AddSensorsCard extends SubscribeMixin(LitElement) {
         width: '40%',
         hide: this.narrow,
         text: true,
+        sortable: true,
+        sortValue: (item: any) => item.type_name,
         renderer: (item: SensorItem) =>
           item.type
             ? localize(`panels.sensors.cards.editor.fields.device_type.choose.${item.type}.name`, this.hass.language)
@@ -99,6 +102,12 @@ export class AddSensorsCard extends SubscribeMixin(LitElement) {
       const output = {
         ...item,
         type: sensorClassToType(this.hass.states[item.id]),
+        type_name: sensorClassToType(this.hass.states[item.id])
+          ? localize(
+            `panels.sensors.cards.editor.fields.device_type.choose.${sensorClassToType(this.hass.states[item.id])}.name`,
+            this.hass.language
+          )
+          : '',
         isSupportedType: sensorClassToType(this.hass.states[item.id]) !== undefined ? 'true' : 'false',
       };
       return output;
@@ -112,6 +121,8 @@ export class AddSensorsCard extends SubscribeMixin(LitElement) {
 
         <alarmo-table
           .hass=${this.hass}
+          sortId="add-sensors"
+          .searchFields=${['name', 'id', 'type_name']}
           .columns=${columns}
           .data=${tableData}
           .filters=${this.getTableFilterOptions()}

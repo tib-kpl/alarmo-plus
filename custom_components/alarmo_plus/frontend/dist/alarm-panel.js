@@ -2363,10 +2363,10 @@ var e=function(a,t){return e=Object.setPrototypeOf||{__proto__:[]}instanceof Arr
           ></ha-checkbox>
         `},icon:{width:"40px",renderer:e=>Z`
           <state-badge .hass=${this.hass} .stateObj=${this.hass.states[e.id]}></state-badge>
-        `},name:{title:this.hass.localize("ui.components.entity.entity-picker.entity"),width:"40%",grow:!0,text:!0,renderer:e=>Z`
+        `},name:{title:this.hass.localize("ui.components.entity.entity-picker.entity"),width:"40%",grow:!0,text:!0,sortable:!0,renderer:e=>Z`
           ${dn(e.name)}
           <span class="secondary">${e.id}</span>
-        `},type:{title:Cs("panels.sensors.cards.add_sensors.table.type",this.hass.language),width:"40%",hide:this.narrow,text:!0,renderer:e=>e.type?Cs(`panels.sensors.cards.editor.fields.device_type.choose.${e.type}.name`,this.hass.language):this.hass.localize("state.default.unknown")}},a=nr(this.hass,Object.keys(this.sensors),!0).map(e=>Object.assign(Object.assign({},e),{type:ir(this.hass.states[e.id]),isSupportedType:void 0!==ir(this.hass.states[e.id])?"true":"false"}));return Z`
+        `},type:{title:Cs("panels.sensors.cards.add_sensors.table.type",this.hass.language),width:"40%",hide:this.narrow,text:!0,sortable:!0,sortValue:e=>e.type_name,renderer:e=>e.type?Cs(`panels.sensors.cards.editor.fields.device_type.choose.${e.type}.name`,this.hass.language):this.hass.localize("state.default.unknown")}},a=nr(this.hass,Object.keys(this.sensors),!0).map(e=>Object.assign(Object.assign({},e),{type:ir(this.hass.states[e.id]),type_name:ir(this.hass.states[e.id])?Cs(`panels.sensors.cards.editor.fields.device_type.choose.${ir(this.hass.states[e.id])}.name`,this.hass.language):"",isSupportedType:void 0!==ir(this.hass.states[e.id])?"true":"false"}));return Z`
       <ha-card header="${Cs("panels.sensors.cards.add_sensors.title",this.hass.language)}">
         <div class="card-content">
           ${Cs("panels.sensors.cards.add_sensors.description",this.hass.language)}
@@ -2374,6 +2374,8 @@ var e=function(a,t){return e=Object.setPrototypeOf||{__proto__:[]}instanceof Arr
 
         <alarmo-table
           .hass=${this.hass}
+          sortId="add-sensors"
+          .searchFields=${["name","id","type_name"]}
           .columns=${e}
           .data=${a}
           .filters=${this.getTableFilterOptions()}

@@ -285,6 +285,7 @@ class AlarmoBaseEntity(AlarmControlPanelEntity, RestoreEntity):
         self._changed_by = None
         self._open_sensors = {}
         self._bypass_open_sensors = False
+        self._forced_bypass_sensors = None
         self._bypassed_sensors = []
         self._delay = None
         self.expiration = None
@@ -327,20 +328,21 @@ class AlarmoBaseEntity(AlarmControlPanelEntity, RestoreEntity):
 
     @property
     def code_format(self):
-        """Return whether code consists of digits or characters."""
-        if self._state == AlarmControlPanelState.DISARMED and self.code_arm_required:
-            return self._config[ATTR_CODE_FORMAT]
+        """Return whether code consists of digits or characters.
 
-        elif (
-            self._state != AlarmControlPanelState.DISARMED
-            and self._config
-            and const.ATTR_CODE_DISARM_REQUIRED in self._config
-            and self._config[const.ATTR_CODE_DISARM_REQUIRED]
+        Reported whenever a command needs a code, whatever the current state,
+        so that integrations (e.g. voice assistants) learn it only once.
+        """
+        if self._config and any(
+            self._config.get(key)
+            for key in (
+                ATTR_CODE_ARM_REQUIRED,
+                const.ATTR_CODE_MODE_CHANGE_REQUIRED,
+                const.ATTR_CODE_DISARM_REQUIRED,
+            )
         ):
             return self._config[ATTR_CODE_FORMAT]
-
-        else:
-            return None
+        return None
 
     @property
     def silent(self) -> bool:
@@ -1084,6 +1086,18 @@ class AlarmoAreaEntity(AlarmoBaseEntity):
                 bypass_open_sensors=self._bypass_open_sensors,
             )
 
+            forced_sensors = self._forced_bypass_sensors
+            self._forced_bypass_sensors = None
+            if forced_sensors and self._state == AlarmControlPanelState.ARMING:
+                # end of exit delay: only bypass sensors that were already open
+                # when arming was forced, not sensors opened since then
+                bypassed_sensors = bypassed_sensors + [
+                    e for e in open_sensors if e in forced_sensors
+                ]
+                open_sensors = {
+                    k: v for k, v in open_sensors.items() if k not in forced_sensors
+                }
+
             if open_sensors and not skip_validation:
                 # there where errors -> abort the arm
                 _LOGGER.warning(
@@ -1143,6 +1157,15 @@ class AlarmoAreaEntity(AlarmoBaseEntity):
                 return False
             else:
                 # proceed the arm
+                self._forced_bypass_sensors = None
+                if self._bypass_open_sensors:
+                    # remember which sensors are open now, so that the check
+                    # at the end of the exit delay only bypasses those
+                    (forced_sensors, _) = self.hass.data[const.DOMAIN][
+                        "sensor_handler"
+                    ].validate_arming_event(area_id=self.area_id, target_state=arm_mode)
+                    self._forced_bypass_sensors = list(forced_sensors)
+                    self._bypass_open_sensors = False
                 _LOGGER.info(
                     "Alarm is now arming. Waiting for %s seconds.",
                     exit_delay,
@@ -1757,6 +1780,14 @@ class AlarmoMasterEntity(AlarmoBaseEntity):
                 item.async_trigger(
                     entry_delay=entry_delay, open_sensors=open_sensors, silent=silent
                 )
+
+    async def async_alarm_trigger(self, code=None) -> None:
+        """Send alarm trigger command to all areas."""
+        _LOGGER.debug("async_alarm_trigger")
+        # don't filter on _revert_state here: it is left over from the last
+        # arm command and would skip areas in that state (e.g. disarmed)
+        for item in self.hass.data[const.DOMAIN]["areas"].values():
+            item.async_trigger(entry_delay=0)
 
     def update_ready_to_arm_modes(self):
         """Set arm modes which are ready for arming (no blocking sensors)."""

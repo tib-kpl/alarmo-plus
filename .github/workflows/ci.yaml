@@ -39,7 +39,20 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - uses: hacs/action@main
+      - name: HACS validation
+        id: hacs
+        uses: hacs/action@main
+        continue-on-error: true
+        with:
+          category: integration
+      # right after a push the validator sometimes cannot read hacs.json from
+      # GitHub ("invalid hacs.json"): wait a little and validate once more
+      - name: Wait before retrying
+        if: steps.hacs.outcome == 'failure'
+        run: sleep 45
+      - name: HACS validation (retry)
+        if: steps.hacs.outcome == 'failure'
+        uses: hacs/action@main
         with:
           category: integration
 

@@ -233,6 +233,7 @@ SERVICE_SKIP_DELAY_SCHEMA = cv.make_entity_service_schema(
 )
 
 SERVICE_BYPASS = "bypass"
+SERVICE_INDICATOR_TEST = "indicator_test"
 SERVICE_TRIGGER = "trigger"
 SERVICE_PRESENCE_START = "presence_start"
 SERVICE_PRESENCE_STOP = "presence_stop"

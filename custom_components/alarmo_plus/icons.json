@@ -9,6 +9,7 @@
     "presence_toggle": "mdi:toggle-switch",
     "presence_capture_snapshot": "mdi:camera-burst",
     "bypass": "mdi:door-open",
-    "trigger": "mdi:bell-alert"
+    "trigger": "mdi:bell-alert",
+    "indicator_test": "mdi:lightbulb-on"
   }
 }

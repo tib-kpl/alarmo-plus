@@ -225,6 +225,16 @@
           "description": "Déclenche sans bruit."
         }
       }
+    },
+    "indicator_test": {
+      "name": "Tester les voyants",
+      "description": "Affiche la couleur d'un état de l'alarme sur les voyants, puis les remet comme avant.",
+      "fields": {
+        "state": {
+          "name": "État",
+          "description": "État de l'alarme dont la couleur est affichée."
+        }
+      }
     }
   },
   "selector": {

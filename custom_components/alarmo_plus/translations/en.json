@@ -225,6 +225,16 @@
           "description": "Trigger silently."
         }
       }
+    },
+    "indicator_test": {
+      "name": "Test indicator lights",
+      "description": "Show the colour of an alarm state on the indicator lights, then put them back.",
+      "fields": {
+        "state": {
+          "name": "State",
+          "description": "Alarm state whose colour is shown."
+        }
+      }
     }
   },
   "selector": {

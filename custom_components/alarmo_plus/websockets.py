@@ -77,6 +77,8 @@ from .presence import (
     ATTR_ILLUMINANCE_THRESHOLD,
 )
 from .presence import ATTR_ENTITIES as ATTR_PRESENCE_ENTITIES
+from .indicators import STATES as INDICATOR_STATES
+from .indicators import config_with_defaults
 
 
 @callback
@@ -616,6 +618,53 @@ def websocket_get_sensor_health(hass, connection, msg):
     connection.send_result(msg["id"], hass.data[const.DOMAIN]["health"].results)
 
 
+class AlarmoIndicatorsView(HomeAssistantView):
+    """Configuration of the indicator lights."""
+
+    url = "/api/alarmo_plus/indicators"
+    name = "api:alarmo_plus:indicators"
+
+    @RequestDataValidator(
+        vol.Schema(
+            {
+                vol.Optional("enabled"): cv.boolean,
+                vol.Optional("lights"): vol.All(
+                    cv.ensure_list, vol.Unique(), [cv.entity_id]
+                ),
+                vol.Optional("duration"): vol.All(
+                    vol.Coerce(int), vol.Range(min=1, max=120)
+                ),
+                vol.Optional("brightness"): vol.All(
+                    vol.Coerce(int), vol.Range(min=1, max=100)
+                ),
+                vol.Optional("states"): {
+                    vol.In(INDICATOR_STATES): {
+                        vol.Optional("enabled"): cv.boolean,
+                        vol.Optional("color"): vol.Match(r"^#[0-9a-fA-F]{6}$"),
+                    }
+                },
+            }
+        )
+    )
+    async def post(self, request, data):
+        """Handle config update request."""
+        if denied := _deny_view(self, request):
+            return denied
+        hass = request.app["hass"]
+        hass.data[const.DOMAIN]["indicators"].async_update_config(data)
+        async_dispatcher_send(hass, "alarmo_plus_update_frontend")
+        return self.json({"success": True})
+
+
+@require_panel_access
+@callback
+def websocket_get_indicators(hass, connection, msg):
+    """Publish the configuration of the indicator lights."""
+    connection.send_result(
+        msg["id"], config_with_defaults(hass.data[const.DOMAIN]["indicators"].config)
+    )
+
+
 @require_panel_access
 @callback
 def websocket_get_presence(hass, connection, msg):
@@ -758,6 +807,7 @@ async def async_register_websockets(hass):
     hass.http.register_view(AlarmoPresenceView)
     hass.http.register_view(AlarmoPresenceImportView)
     hass.http.register_view(AlarmoImportView)
+    hass.http.register_view(AlarmoIndicatorsView)
 
     async_register_command(hass, handle_subscribe_updates)
 
@@ -878,5 +928,13 @@ async def async_register_websockets(hass):
         websocket_get_sensor_health,
         websocket_api.BASE_COMMAND_MESSAGE_SCHEMA.extend(
             {vol.Required("type"): "alarmo_plus/sensor_health"}
+        ),
+    )
+    async_register_command(
+        hass,
+        "alarmo_plus/indicators",
+        websocket_get_indicators,
+        websocket_api.BASE_COMMAND_MESSAGE_SCHEMA.extend(
+            {vol.Required("type"): "alarmo_plus/indicators"}
         ),
     )

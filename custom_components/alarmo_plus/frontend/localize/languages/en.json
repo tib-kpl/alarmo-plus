@@ -891,6 +891,43 @@
         "report": "To be notified, create an action or notification in the Actions tab with the event \"A sensor needs attention\". The placeholders {{sensor_name}}, {{sensor_reason}} and {{problem_sensors}} are available."
       },
       "heading": "Sensor health"
+    },
+    "indicators": {
+      "description": "Colour lamps that show the state of the alarm: when it changes (armed, disarmed, exit delay, triggered...), the lamps take the colour of the new state for a few seconds, then go back exactly as they were (on or off, brightness and colour).",
+      "enabled": {
+        "heading": "Use the indicator lights",
+        "description": "Switch the whole feature on or off."
+      },
+      "lights": {
+        "heading": "Lamps",
+        "description": "The lamps that show the state. Several lamps all take the same colour. Lamps that cannot do colours just turn on."
+      },
+      "duration": {
+        "heading": "Duration (seconds)",
+        "description": "How long the colour is shown before the lamps go back to what they were doing."
+      },
+      "brightness": {
+        "heading": "Brightness (%)",
+        "description": "Brightness of the lamps while the colour is shown."
+      },
+      "test": "Test",
+      "states": {
+        "title": "Colour of each state",
+        "description": "Choose a colour for the states you want to see, and switch off the others. The Test button shows the colour right now.",
+        "names": {
+          "disarmed": "Disarmed",
+          "armed_home": "Armed (home)",
+          "armed_away": "Armed (away)",
+          "armed_night": "Armed (night)",
+          "armed_custom_bypass": "Armed (custom)",
+          "armed_vacation": "Armed (vacation)",
+          "arming": "Exit delay (arming)",
+          "pending": "Entry delay (pending)",
+          "triggered": "Alarm triggered"
+        }
+      },
+      "title": "Lights",
+      "heading": "Indicator lights"
     }
   }
 }

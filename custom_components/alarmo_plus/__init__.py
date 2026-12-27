@@ -52,6 +52,8 @@ from .sensors import (
     SensorHandler,
 )
 from .presence import PresenceManager
+from .indicators import STATES as INDICATOR_STATES
+from .indicators import IndicatorManager
 from .websockets import async_register_websockets
 from .automations import AutomationHandler
 
@@ -97,6 +99,11 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry):
     presence = PresenceManager(hass)
     await presence.async_load()
     hass.data[const.DOMAIN]["presence"] = presence
+
+    indicators = IndicatorManager(hass)
+    await indicators.async_load()
+    indicators.async_start()
+    hass.data[const.DOMAIN]["indicators"] = indicators
 
     health = SensorHealthMonitor(hass)
     await health.async_load()
@@ -149,6 +156,7 @@ async def async_unload_entry(hass, entry):
     async_unregister_panel(hass)
     coordinator = hass.data[const.DOMAIN]["coordinator"]
     hass.data[const.DOMAIN]["health"].async_stop()
+    await hass.data[const.DOMAIN]["indicators"].async_stop()
     await hass.data[const.DOMAIN]["presence"].async_unload()
     await coordinator.async_unload()
     return True
@@ -159,6 +167,7 @@ async def async_remove_entry(hass, entry):
     async_unregister_panel(hass)
     coordinator = hass.data[const.DOMAIN]["coordinator"]
     await hass.data[const.DOMAIN]["presence"].async_delete()
+    await hass.data[const.DOMAIN]["indicators"].async_delete()
     await coordinator.async_delete_config()
     del hass.data[const.DOMAIN]
 
@@ -724,6 +733,19 @@ def register_presence_services(hass):
                 vol.Optional("until_closed", default=True): cv.boolean,
             }
         ),
+    )
+
+    async def async_srv_indicator_test(call):
+        await hass.data[const.DOMAIN]["indicators"].async_indicate(
+            call.data["state"], test=True
+        )
+
+    async_register_admin_service(
+        hass,
+        const.DOMAIN,
+        const.SERVICE_INDICATOR_TEST,
+        async_srv_indicator_test,
+        schema=vol.Schema({vol.Required("state"): vol.In(INDICATOR_STATES)}),
     )
 
     async def async_srv_trigger(call):

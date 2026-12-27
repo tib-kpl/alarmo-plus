@@ -891,6 +891,43 @@
         "report": "Pour être prévenu, créez une action ou une notification dans l'onglet Actions avec l'évènement « Un capteur demande votre attention ». Les variables {{sensor_name}}, {{sensor_reason}} et {{problem_sensors}} sont disponibles."
       },
       "heading": "Santé des capteurs"
+    },
+    "indicators": {
+      "description": "Des lampes de couleur qui montrent l'état de l'alarme : quand il change (armée, désarmée, délai de sortie, déclenchée...), les lampes prennent la couleur du nouvel état pendant quelques secondes, puis reviennent exactement comme avant (allumées ou éteintes, luminosité et couleur).",
+      "enabled": {
+        "heading": "Utiliser les voyants",
+        "description": "Active ou désactive toute la fonction."
+      },
+      "lights": {
+        "heading": "Lampes",
+        "description": "Les lampes qui montrent l'état. Plusieurs lampes prennent toutes la même couleur. Les lampes sans couleur s'allument simplement."
+      },
+      "duration": {
+        "heading": "Durée (secondes)",
+        "description": "Combien de temps la couleur est affichée avant que les lampes reviennent à leur état précédent."
+      },
+      "brightness": {
+        "heading": "Luminosité (%)",
+        "description": "Luminosité des lampes pendant que la couleur est affichée."
+      },
+      "test": "Tester",
+      "states": {
+        "title": "Couleur de chaque état",
+        "description": "Choisissez une couleur pour les états que vous voulez voir, et désactivez les autres. Le bouton Tester affiche la couleur tout de suite.",
+        "names": {
+          "disarmed": "Désarmée",
+          "armed_home": "Armée (présence)",
+          "armed_away": "Armée (absence)",
+          "armed_night": "Armée (nuit)",
+          "armed_custom_bypass": "Armée (personnalisé)",
+          "armed_vacation": "Armée (vacances)",
+          "arming": "Délai de sortie (armement)",
+          "pending": "Délai d'entrée",
+          "triggered": "Alarme déclenchée"
+        }
+      },
+      "title": "Voyants",
+      "heading": "Voyants lumineux"
     }
   }
 }

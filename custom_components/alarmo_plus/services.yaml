@@ -271,3 +271,20 @@ trigger:
       required: false
       selector:
         boolean:
+indicator_test:
+  fields:
+    state:
+      example: "armed_away"
+      required: true
+      selector:
+        select:
+          options:
+            - disarmed
+            - armed_home
+            - armed_away
+            - armed_night
+            - armed_custom_bypass
+            - armed_vacation
+            - arming
+            - pending
+            - triggered

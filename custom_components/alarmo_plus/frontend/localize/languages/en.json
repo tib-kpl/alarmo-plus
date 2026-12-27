@@ -868,8 +868,8 @@
               "description": "Outdoor or room temperature sensor (optional). When both sensors are set, both must be above their threshold."
             },
             "temp_threshold": {
-              "heading": "Temperature threshold",
-              "description": "Lowered above this temperature."
+              "heading": "Target temperature (°C)",
+              "description": "The shutters are lowered from this temperature, measured by your temperature sensor or, without one, by the weather entity. Raise it if they come down too early, lower it if too late."
             },
             "restore": {
               "heading": "Restore the shutters when it stops",

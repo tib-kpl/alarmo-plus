@@ -353,7 +353,7 @@ export class PresenceEditorCard extends LitElement {
                       @value-changed=${(ev: Event) => this.setShutters({ temp_entity: (ev.target as HTMLInputElement).value || '' })}
                     ></alarmo-select>
                   </alarmo-settings-row>
-                  ${cfg.temp_entity ? this.shutterNumber('temp_threshold', 'temp_threshold') : ''}
+                  ${this.shutterNumber('temp_threshold', 'temp_threshold')}
                 `
             : ''}
           `

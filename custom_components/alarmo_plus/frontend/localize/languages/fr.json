@@ -868,8 +868,8 @@
               "description": "Température extérieure ou de la pièce (facultatif). Si les deux capteurs sont choisis, les deux doivent dépasser leur seuil."
             },
             "temp_threshold": {
-              "heading": "Seuil de température",
-              "description": "Baisse au-dessus de cette température."
+              "heading": "Température cible (°C)",
+              "description": "Les volets sont baissés à partir de cette température, mesurée par votre capteur de température ou, sans capteur, par l'entité météo. Augmentez-la s'ils baissent trop tôt, diminuez-la s'ils baissent trop tard."
             },
             "restore": {
               "heading": "Restaurer les volets à l'arrêt",

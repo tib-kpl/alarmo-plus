@@ -13,6 +13,8 @@ import {
 } from '../../types';
 
 import { handleError, omit, showErrorDialog, isDefined, computeName, computeDomain, navigate, prettyPrint } from '../../helpers';
+import { fetchSensors, fetchSensorHealth, SensorHealth } from '../../data/websockets';
+import { healthReason } from '../../common/health';
 import { saveAutomation, fetchAreas, fetchConfig, deleteAutomation } from '../../data/websockets';
 import { AlarmoTriggerFilters } from '../../components/alarmo-trigger-filters';
 import { localize } from '../../../localize/localize';
@@ -882,17 +884,61 @@ export class NotificationEditorCard extends LitElement {
       .then(() => this._cancelClick());
   }
 
+  /** Real data of the user's own sensors, to make the test message look like the real one. */
+  private async _testSamples() {
+    let names: string[] = [];
+    let health: SensorHealth[] = [];
+    try {
+      const ids = Object.keys(await fetchSensors(this.hass));
+      names = ids.map(id => this.hass.states[id]?.attributes.friendly_name || id);
+      health = Object.values(await fetchSensorHealth(this.hass));
+    } catch (_e) {
+      // fall back on generic examples
+    }
+    const problems = health.filter(e => ['check', 'failed'].includes(e.status));
+    const lowestBattery = health.filter(e => e.battery !== null).sort((a, b) => a.battery! - b.battery!)[0];
+    const sensor = problems[0] || health.find(e => e.status == 'watch') || lowestBattery || health[0];
+    const event = this.config.triggers[0].event;
+    const language = this.hass.language;
+
+    // a real problem when there is one, otherwise an example based on a real sensor
+    const real = !!problems.length;
+    const reason =
+      event == EAlarmEvent.SensorOk
+        ? ''
+        : real
+          ? healthReason(problems[0], language)
+          : healthReason({ reason: 'battery_low', silent_for: undefined, battery: Math.min(sensor?.battery ?? 15, 15) }, language);
+    const status = event == EAlarmEvent.SensorOk ? 'ok' : real ? problems[0].status : 'check';
+    const problemList = (real ? problems : sensor ? [sensor] : []).map(e => `${e.name} (${real ? healthReason(e, language) : reason})`);
+
+    return {
+      names: names.slice(0, 2),
+      sensorName: sensor?.name || 'Some Example Sensor',
+      reason,
+      status,
+      problemList: problemList.join(', ') || 'Some Example Sensor (battery low)',
+      user: (this.hass as any).user?.name || 'Some Example User',
+    };
+  }
+
   private async _testClick(ev: Event) {
     const data = this._parseAutomation();
     let action = { ...data.actions[0] };
+    const sample = await this._testSamples();
+    const exampleNames = sample.names.length ? sample.names : ['Some Example Sensor'];
 
     let message = action.data!.message;
-    message = message.replace('{{open_sensors|format=short}}', 'Some Example Sensor');
-    message = message.replace(/{{open_sensors(\|[^}]+)?}}/, 'Some Example Sensor is open');
-    message = message.replace('{{bypassed_sensors}}', 'Some Bypassed Sensor');
+    message = message.replace('{{open_sensors|format=short}}', exampleNames.join(', '));
+    message = message.replace(/{{open_sensors(\|[^}]+)?}}/, exampleNames.map(e => `${e} is open`).join(', '));
+    message = message.replace('{{bypassed_sensors}}', exampleNames[exampleNames.length - 1]);
     message = message.replace(/{{arm_mode(\|[^}]+)?}}/, 'Armed away');
-    message = message.replace('{{changed_by}}', 'Some Example User');
+    message = message.replace('{{changed_by}}', sample.user);
     message = message.replace('{{delay}}', '30');
+    message = message.replace('{{sensor_name}}', sample.sensorName);
+    message = message.replace('{{sensor_reason}}', sample.reason);
+    message = message.replace('{{sensor_status}}', sample.status);
+    message = message.replace('{{problem_sensors}}', sample.problemList);
 
     action = { ...action, data: { ...action.data, message: message } };
 

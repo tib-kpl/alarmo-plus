@@ -54,7 +54,11 @@ def test_hex_to_rgb():
 def test_defaults_are_filled_in():
     """A missing configuration gives every state a colour."""
     config = config_with_defaults({"states": {"armed_away": {"color": "#112233"}}})
-    assert config["states"]["armed_away"] == {"enabled": True, "color": "#112233"}
+    assert config["states"]["armed_away"] == {
+        "enabled": True,
+        "color": "#112233",
+        "blinks": 3,
+    }
     assert config["states"]["triggered"]["color"] == "#ff0000"
     assert config["enabled"] is False
 

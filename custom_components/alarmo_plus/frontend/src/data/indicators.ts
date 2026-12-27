@@ -17,7 +17,9 @@ export interface IndicatorsConfig {
   lights: string[];
   duration: number;
   brightness: number;
-  states: Record<string, { enabled: boolean; color: string }>;
+  blink_interval: number;
+  states: Record<string, { enabled: boolean; color: string; blinks: number }>;
+  last_change?: { state: string; result: string; at: string } | null;
 }
 
 export const fetchIndicators = (hass: HomeAssistant): Promise<IndicatorsConfig> =>
@@ -25,5 +27,5 @@ export const fetchIndicators = (hass: HomeAssistant): Promise<IndicatorsConfig> 
 
 export const saveIndicators = (
   hass: HomeAssistant,
-  config: Partial<IndicatorsConfig> | { states: Record<string, { enabled?: boolean; color?: string }> }
+  config: Partial<IndicatorsConfig> | { states: Record<string, { enabled?: boolean; color?: string; blinks?: number }> }
 ): Promise<boolean> => hass.callApi('POST', 'alarmo_plus/indicators', config);

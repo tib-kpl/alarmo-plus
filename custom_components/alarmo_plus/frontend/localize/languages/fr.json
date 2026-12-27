@@ -923,7 +923,7 @@
       "test": "Tester",
       "states": {
         "title": "Couleur de chaque état",
-        "description": "Choisissez une couleur pour les états que vous voulez voir, et désactivez les autres. Le bouton Tester affiche la couleur tout de suite.",
+        "description": "Choisissez une couleur pour les états que vous voulez voir, et désactivez les autres. Les lampes qui ne savent pas faire de couleur clignotent à la place, autant de fois qu'indiqué (0 = elles restent simplement allumées). Le bouton Tester l'affiche tout de suite.",
         "names": {
           "disarmed": "Désarmée",
           "armed_home": "Armée (présence)",
@@ -937,7 +937,23 @@
         }
       },
       "title": "Voyants",
-      "heading": "Voyants lumineux"
+      "heading": "Voyants lumineux",
+      "disabled_warning": "Les voyants sont désactivés : ils ne réagissent pas à l'alarme. Les boutons Tester ci-dessous fonctionnent quand même. Activez « Utiliser les voyants » pour qu'ils s'en servent.",
+      "last_change": {
+        "title": "Dernier changement d'état vu",
+        "none": "Aucun changement d'état de l'alarme vu depuis le démarrage de Home Assistant.",
+        "results": {
+          "shown": "lampes allumées",
+          "disabled": "ignoré, les voyants sont désactivés",
+          "state_disabled": "ignoré, cet état est désactivé",
+          "no_lights": "ignoré, aucune lampe disponible"
+        }
+      },
+      "blink_interval": {
+        "heading": "Vitesse de clignotement (secondes)",
+        "description": "Pour les lampes sans couleur : durée d'allumage puis d'extinction à chaque clignotement."
+      },
+      "blinks": "Clignot."
     },
     "notifications": {
       "title": "Notifications"

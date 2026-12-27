@@ -45,7 +45,7 @@ export class AlarmViewIndicators extends SubscribeMixin(LitElement) {
     );
   }
 
-  private saveState(state: string, values: { enabled?: boolean; color?: string }) {
+  private saveState(state: string, values: { enabled?: boolean; color?: string; blinks?: number }) {
     const states = { ...this.config!.states, [state]: { ...this.config!.states[state], ...values } };
     this.config = { ...this.config!, states };
     saveIndicators(this.hass!, { states: { [state]: values } }).catch(e =>
@@ -76,6 +76,22 @@ export class AlarmViewIndicators extends SubscribeMixin(LitElement) {
     return html`
       <ha-card header="${this.t('heading')}">
         <div class="card-content">${this.t('description')}</div>
+        ${!cfg.enabled
+        ? html`
+              <ha-alert alert-type="warning">${this.t('disabled_warning')}</ha-alert>
+            `
+        : ''}
+        ${cfg.last_change
+        ? html`
+              <div class="card-content last-change">
+                ${this.t('last_change.title')}:
+                <b>${this.t(`states.names.${cfg.last_change.state}`)}</b>
+                (${new Date(cfg.last_change.at).toLocaleTimeString()}) – ${this.t(`last_change.results.${cfg.last_change.result}`)}
+              </div>
+            `
+        : html`
+              <div class="card-content last-change">${this.t('last_change.none')}</div>
+            `}
 
         <alarmo-settings-row .narrow=${this.narrow}>
           <span slot="heading">${this.t('enabled.heading')}</span>
@@ -125,6 +141,18 @@ export class AlarmViewIndicators extends SubscribeMixin(LitElement) {
         this.save({ brightness: Math.max(1, Math.min(100, Number((ev.target as HTMLInputElement).value) || 100)) })}
           ></ha-input>
         </alarmo-settings-row>
+
+        <alarmo-settings-row .narrow=${this.narrow}>
+          <span slot="heading">${this.t('blink_interval.heading')}</span>
+          <span slot="description">${this.t('blink_interval.description')}</span>
+          <ha-input
+            type="number"
+            label="${this.t('blink_interval.heading')}"
+            value=${String(cfg.blink_interval)}
+            @change=${(ev: Event) =>
+        this.save({ blink_interval: Math.max(0.2, Math.min(3, Number((ev.target as HTMLInputElement).value) || 0.4)) })}
+          ></ha-input>
+        </alarmo-settings-row>
       </ha-card>
 
       <ha-card header="${this.t('states.title')}">
@@ -134,6 +162,17 @@ export class AlarmViewIndicators extends SubscribeMixin(LitElement) {
             <alarmo-settings-row .narrow=${this.narrow}>
               <span slot="heading">${this.t(`states.names.${state}`)}</span>
               <div class="state-controls">
+                <ha-input
+                  class="blinks"
+                  type="number"
+                  label="${this.t('blinks')}"
+                  value=${String(cfg.states[state].blinks)}
+                  ?disabled=${!cfg.states[state].enabled}
+                  @change=${(ev: Event) =>
+          this.saveState(state, {
+            blinks: Math.max(0, Math.min(30, Math.round(Number((ev.target as HTMLInputElement).value) || 0))),
+          })}
+                ></ha-input>
                 <input
                   type="color"
                   .value=${cfg.states[state].color}
@@ -158,11 +197,18 @@ export class AlarmViewIndicators extends SubscribeMixin(LitElement) {
   static styles = [
     commonStyle,
     css`
+      .last-change {
+        color: var(--secondary-text-color);
+        padding-top: 0;
+      }
       .state-controls {
         display: flex;
         align-items: center;
         gap: 12px;
         justify-content: flex-end;
+      }
+      ha-input.blinks {
+        width: 110px;
       }
       input[type='color'] {
         width: 44px;

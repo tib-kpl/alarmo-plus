@@ -637,10 +637,16 @@ class AlarmoIndicatorsView(HomeAssistantView):
                 vol.Optional("brightness"): vol.All(
                     vol.Coerce(int), vol.Range(min=1, max=100)
                 ),
+                vol.Optional("blink_interval"): vol.All(
+                    vol.Coerce(float), vol.Range(min=0.2, max=3)
+                ),
                 vol.Optional("states"): {
                     vol.In(INDICATOR_STATES): {
                         vol.Optional("enabled"): cv.boolean,
                         vol.Optional("color"): vol.Match(r"^#[0-9a-fA-F]{6}$"),
+                        vol.Optional("blinks"): vol.All(
+                            vol.Coerce(int), vol.Range(min=0, max=30)
+                        ),
                     }
                 },
             }
@@ -660,8 +666,10 @@ class AlarmoIndicatorsView(HomeAssistantView):
 @callback
 def websocket_get_indicators(hass, connection, msg):
     """Publish the configuration of the indicator lights."""
+    manager = hass.data[const.DOMAIN]["indicators"]
     connection.send_result(
-        msg["id"], config_with_defaults(hass.data[const.DOMAIN]["indicators"].config)
+        msg["id"],
+        {**config_with_defaults(manager.config), "last_change": manager.last_change},
     )
 
 

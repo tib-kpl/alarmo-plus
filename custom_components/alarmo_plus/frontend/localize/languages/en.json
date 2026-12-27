@@ -923,7 +923,7 @@
       "test": "Test",
       "states": {
         "title": "Colour of each state",
-        "description": "Choose a colour for the states you want to see, and switch off the others. The Test button shows the colour right now.",
+        "description": "Choose a colour for the states you want to see, and switch off the others. Lamps that cannot show colours flash instead, as many times as indicated (0 = they just stay on). The Test button shows it right now.",
         "names": {
           "disarmed": "Disarmed",
           "armed_home": "Armed (home)",
@@ -937,7 +937,23 @@
         }
       },
       "title": "Lights",
-      "heading": "Indicator lights"
+      "heading": "Indicator lights",
+      "disabled_warning": "The indicator lights are switched off: they do not react to the alarm. The Test buttons below work anyway. Switch on \"Use the indicator lights\" to use them.",
+      "last_change": {
+        "title": "Last alarm change seen",
+        "none": "No alarm change seen since Home Assistant started.",
+        "results": {
+          "shown": "lamps lit",
+          "disabled": "ignored, the indicator lights are switched off",
+          "state_disabled": "ignored, this state is switched off",
+          "no_lights": "ignored, no available lamp"
+        }
+      },
+      "blink_interval": {
+        "heading": "Flash speed (seconds)",
+        "description": "For lamps without colour: how long they stay on and then off at each flash."
+      },
+      "blinks": "Flashes"
     },
     "notifications": {
       "title": "Notifications"

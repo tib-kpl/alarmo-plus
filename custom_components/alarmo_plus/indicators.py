@@ -7,11 +7,13 @@ colour).
 
 from __future__ import annotations
 
+import asyncio
 import logging
 from copy import deepcopy
 from typing import Any
 
 from homeassistant.core import Context, HomeAssistant, callback
+from homeassistant.util import dt as dt_util
 from homeassistant.helpers.event import async_call_later
 from homeassistant.helpers.storage import Store
 from homeassistant.helpers.dispatcher import async_dispatcher_connect
@@ -48,14 +50,32 @@ DEFAULT_COLORS = {
     "triggered": "#ff0000",
 }
 COLOR_MODES = ("rgb", "rgbw", "rgbww", "hs", "xy")
+# lamps without colour flash instead, this many times per state (0 = stay lit)
+DEFAULT_BLINKS = {
+    "disarmed": 1,
+    "armed_home": 2,
+    "armed_away": 3,
+    "armed_night": 2,
+    "armed_custom_bypass": 3,
+    "armed_vacation": 3,
+    "arming": 4,
+    "pending": 6,
+    "triggered": 10,
+}
 
 DEFAULT_CONFIG: dict[str, Any] = {
     "enabled": False,
     "lights": [],
     "duration": 5,
     "brightness": 100,
+    "blink_interval": 0.4,
     "states": {
-        state: {"enabled": True, "color": DEFAULT_COLORS[state]} for state in STATES
+        state: {
+            "enabled": True,
+            "color": DEFAULT_COLORS[state],
+            "blinks": DEFAULT_BLINKS[state],
+        }
+        for state in STATES
     },
 }
 
@@ -64,7 +84,7 @@ def config_with_defaults(config: dict | None) -> dict:
     """Stored configuration completed with the default values."""
     merged = deepcopy(DEFAULT_CONFIG)
     config = config or {}
-    for key in ("enabled", "lights", "duration", "brightness"):
+    for key in ("enabled", "lights", "duration", "brightness", "blink_interval"):
         if key in config:
             merged[key] = config[key]
     for state, values in (config.get("states") or {}).items():
@@ -91,6 +111,9 @@ class IndicatorManager:
         self._saved: dict[str, Any] = {}
         self._cancel_timer = None
         self._unsub = None
+        self._generation = 0
+        # the last state change seen, and what was done with it (for the panel)
+        self.last_change: dict[str, Any] | None = None
 
     async def async_load(self) -> None:
         """Load the configuration."""
@@ -118,7 +141,7 @@ class IndicatorManager:
     def async_update_config(self, data: dict) -> None:
         """Change the configuration (partial updates are merged)."""
         current = deepcopy(self.config)
-        for key in ("enabled", "lights", "duration", "brightness"):
+        for key in ("enabled", "lights", "duration", "brightness", "blink_interval"):
             if key in data:
                 current[key] = data[key]
         for state, values in (data.get("states") or {}).items():
@@ -128,32 +151,92 @@ class IndicatorManager:
 
     # ------------------------------------------------------------ indicating
 
+    def _record(self, state: str, result: str) -> None:
+        self.last_change = {
+            "state": state,
+            "result": result,
+            "at": dt_util.now().isoformat(),
+        }
+        _LOGGER.debug("Indicator lights: alarm state %s -> %s", state, result)
+
     @callback
     def _async_state_changed(self, area_id, old_state, new_state) -> None:
-        if not old_state or not self.config["enabled"] or not new_state:
-            return  # nothing at startup, nothing when switched off
-        self.hass.async_create_task(self.async_indicate(str(new_state)))
+        if not old_state or not new_state:
+            return  # restoring the state at startup
+        state = str(new_state)
+        if not self.config["enabled"]:
+            self._record(state, "disabled")
+            return
+        self.hass.async_create_task(self._async_handle(state))
 
-    async def async_indicate(self, state: str, test: bool = False) -> None:
-        """Show the colour of `state` on the lamps for a few seconds."""
+    async def _async_handle(self, state: str) -> None:
+        self._record(state, await self.async_indicate(state))
+
+    async def async_indicate(self, state: str, test: bool = False) -> str:
+        """Show the colour of `state` on the lamps for a few seconds.
+
+        Returns what happened: "shown", "state_disabled" or "no_lights".
+        """
         settings = self.config["states"].get(state)
         if not settings or (not settings["enabled"] and not test):
-            return
+            return "state_disabled"
         lights = [e for e in self.config["lights"] if self.hass.states.get(e)]
         if not lights:
-            return
+            return "no_lights"
         if not self._saved:
             # remember what the lamps were doing, but only once: when the alarm
             # changes state again before the end, the colours are not "saved"
             self._saved = {e: self.hass.states.get(e) for e in lights}
+        self._generation += 1
+        generation = self._generation
         rgb = hex_to_rgb(settings["color"])
+        blinks = int(settings.get("blinks", 0))
+        interval = float(self.config["blink_interval"])
+        wait = int(self.config["duration"])
         for entity_id in lights:
-            await self._async_colour(entity_id, rgb)
+            if blinks and not self._has_colour(entity_id):
+                # a lamp without colour can only flash
+                self.hass.async_create_task(
+                    self._async_blink(entity_id, blinks, interval, generation)
+                )
+                wait = max(wait, int(blinks * 2 * interval) + 1)
+            else:
+                await self._async_colour(entity_id, rgb)
         if self._cancel_timer:
             self._cancel_timer()
         self._cancel_timer = async_call_later(
-            self.hass, int(self.config["duration"]), self._async_timer_finished
+            self.hass, wait, self._async_timer_finished
         )
+        return "shown"
+
+    def _has_colour(self, entity_id: str) -> bool:
+        state = self.hass.states.get(entity_id)
+        modes = (state.attributes.get("supported_color_modes") if state else None) or []
+        return any(mode in modes for mode in COLOR_MODES)
+
+    async def _async_blink(
+        self, entity_id: str, blinks: int, interval: float, generation: int
+    ) -> None:
+        """Flash a lamp without colour, then give it back."""
+        brightness = {"brightness_pct": int(self.config["brightness"])}
+        for _ in range(blinks):
+            for service, data in (("turn_on", brightness), ("turn_off", {})):
+                if generation != self._generation:
+                    return  # a newer indication took over
+                await self.hass.services.async_call(
+                    "light",
+                    service,
+                    data,
+                    blocking=False,
+                    target={"entity_id": entity_id},
+                    context=Context(),
+                )
+                await asyncio.sleep(interval)
+        if generation != self._generation:
+            return
+        saved = self._saved.pop(entity_id, None)
+        if saved is not None and saved.state in ("on", "off"):
+            await self._controller.update_entity(entity_id, saved, False, 0)
 
     async def _async_colour(self, entity_id: str, rgb: list[int]) -> None:
         state = self.hass.states.get(entity_id)
@@ -177,6 +260,7 @@ class IndicatorManager:
 
     async def _async_restore(self) -> None:
         """Put the lamps back as they were before the first colour."""
+        self._generation += 1
         if self._cancel_timer:
             self._cancel_timer()
             self._cancel_timer = None

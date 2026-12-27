@@ -27,6 +27,7 @@ def _manager(states):
     hass = SimpleNamespace(
         states=SimpleNamespace(get=states.get),
         services=FakeServices(),
+        async_create_task=lambda coro: coro.close(),
     )
     manager = IndicatorManager.__new__(IndicatorManager)
     manager.hass = hass
@@ -36,6 +37,7 @@ def _manager(states):
     manager._controller = EntityController(hass)
     manager._saved = {}
     manager._cancel_timer = None
+    manager._generation = 0
     return manager, hass
 
 
@@ -94,6 +96,7 @@ async def test_lamp_without_colour_just_turns_on():
     states = {"light.a": _light("off", supported_color_modes=["brightness"])}
     manager, hass = _manager(states)
     manager.config["lights"] = ["light.a"]
+    manager.config["states"]["disarmed"]["blinks"] = 0  # no flashing: stay lit
     with patch(
         "custom_components.alarmo_plus.indicators.async_call_later",
         return_value=lambda: None,
@@ -111,3 +114,40 @@ async def test_disabled_state_is_ignored():
     await manager.async_indicate("pending")
     assert hass.services.calls == []
     assert manager._saved == {}
+
+
+async def test_lamp_without_colour_flashes_then_goes_back():
+    """A white-only lamp flashes the given number of times, then is restored."""
+    states = {
+        "light.a": _light("on", supported_color_modes=["brightness"], brightness=90)
+    }
+    manager, hass = _manager(states)
+    manager.config["lights"] = ["light.a"]
+    manager._saved = {"light.a": states["light.a"]}
+    await manager._async_blink("light.a", 2, 0.001, manager._generation)
+    sequence = [c[1] for c in hass.services.calls]
+    assert sequence == ["turn_on", "turn_off", "turn_on", "turn_off", "turn_on"]
+    assert hass.services.calls[-1][2]["brightness"] == 90  # back to what it was
+    assert manager._saved == {}
+
+
+async def test_a_newer_indication_stops_the_flashing():
+    """When the alarm changes again, the older flashing stops."""
+    states = {"light.a": _light("off", supported_color_modes=["brightness"])}
+    manager, hass = _manager(states)
+    manager._saved = {"light.a": states["light.a"]}
+    manager._generation = 5
+    await manager._async_blink("light.a", 3, 0.001, 4)  # an older generation
+    assert hass.services.calls == []
+
+
+def test_coloured_lamps_are_told_apart():
+    """Only lamps with a colour mode count as coloured."""
+    manager, _ = _manager(
+        {
+            "light.a": _light("on", supported_color_modes=["rgb"]),
+            "light.b": _light("on", supported_color_modes=["color_temp"]),
+        }
+    )
+    assert manager._has_colour("light.a")
+    assert not manager._has_colour("light.b")

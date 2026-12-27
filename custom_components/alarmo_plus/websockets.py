@@ -621,6 +621,16 @@ async def websocket_get_legacy_alarmo(hass, connection, msg):
 
 @require_panel_access
 @callback
+def websocket_get_legacy_presence(hass, connection, msg):
+    """Tell whether presence_simulation entries are left to import."""
+    connection.send_result(
+        msg["id"],
+        {"available": bool(hass.config_entries.async_entries("presence_simulation"))},
+    )
+
+
+@require_panel_access
+@callback
 def websocket_get_sensor_health(hass, connection, msg):
     """Publish the health (battery, communication) of the sensors."""
     connection.send_result(msg["id"], hass.data[const.DOMAIN]["health"].results)
@@ -952,5 +962,13 @@ async def async_register_websockets(hass):
         websocket_get_indicators,
         websocket_api.BASE_COMMAND_MESSAGE_SCHEMA.extend(
             {vol.Required("type"): "alarmo_plus/indicators"}
+        ),
+    )
+    async_register_command(
+        hass,
+        "alarmo_plus/legacy_presence",
+        websocket_get_legacy_presence,
+        websocket_api.BASE_COMMAND_MESSAGE_SCHEMA.extend(
+            {vol.Required("type"): "alarmo_plus/legacy_presence"}
         ),
     )

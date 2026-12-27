@@ -88,7 +88,7 @@ export class MyAlarmPanel extends LitElement {
   /** Overview tables use the whole width, like the tables of Home Assistant. */
   isListPage(path: Path) {
     return (
-      ['sensors', 'codes', 'actions', 'notifications', 'health'].includes(path.page) &&
+      ['sensors', 'codes', 'actions', 'notifications', 'health', 'presence'].includes(path.page) &&
       !path.subpage &&
       !Object.keys(path.params).length
     );

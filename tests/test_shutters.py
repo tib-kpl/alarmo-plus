@@ -99,13 +99,14 @@ def test_hot_and_bright_needs_all_configured_sensors():
 
 async def test_heat_lowers_then_raises_with_hysteresis():
     """The shutters are lowered after two hot checks, raised after three cool ones."""
-    states = {"sensor.lux": _state(60000)}
+    states = {"sensor.lux": _state(60000), "sensor.temp": _state(30)}
     routine = _routine(
         {
             "heat_enabled": True,
             "heat_position": 30,
             "open_position": 100,
             "lux_entity": "sensor.lux",
+            "temp_entity": "sensor.temp",
         },
         states,
     )
@@ -216,3 +217,30 @@ def test_the_chosen_weather_entity_is_used():
     }
     assert _routine({"weather_entity": "weather.b"}, states).hot_and_bright() is True
     assert _routine({}, states).hot_and_bright() is False  # weather.a comes first
+
+
+def test_a_bright_cold_day_never_lowers_the_shutters():
+    """Winter sun: bright but cold, with a light sensor only, nothing happens."""
+    cold = {
+        "sensor.lux": _state(80000),
+        "sun.sun": SUN_HIGH,
+        "weather.home": _weather("weather.home", "sunny", 4),
+    }
+    assert _routine({"lux_entity": "sensor.lux"}, cold).hot_and_bright() is False
+    assert _routine({}, cold).hot_and_bright() is False
+
+
+def test_no_temperature_at_all_means_no_decision():
+    """A light sensor alone cannot tell if it is hot: do not lower blindly."""
+    states = {"sensor.lux": _state(80000)}
+    assert _routine({"lux_entity": "sensor.lux"}, states).hot_and_bright() is None
+
+
+def test_a_zero_sun_height_ignores_the_sun():
+    """With 0 as minimum sun height only the weather and the temperature count."""
+    states = {
+        "sun.sun": _state("above_horizon", elevation=5),
+        "weather.home": _weather("weather.home", "sunny", 30),
+    }
+    assert _routine({}, states).hot_and_bright() is False
+    assert _routine({"sun_elevation_min": 0}, states).hot_and_bright() is True

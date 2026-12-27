@@ -135,3 +135,6 @@ export const closePresenceEditor = (node: any, listPath: string) => {
   if (history.state?.alarmoFromList) history.back();
   else navigate(node, listPath, true);
 };
+
+export const fetchLegacyPresence = (hass: HomeAssistant): Promise<{ available: boolean }> =>
+  hass.callWS({ type: 'alarmo_plus/legacy_presence' });

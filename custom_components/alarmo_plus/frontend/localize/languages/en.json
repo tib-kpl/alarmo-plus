@@ -667,12 +667,17 @@
           "imported": "{number, plural,\n  =0 {No simulation to import.}\n  one {# simulation imported.}\n  other {# simulations imported.}\n}",
           "fields": {
             "entities": "Entities",
-            "status": "Active"
+            "status": "Active",
+            "lighting": "Lamps",
+            "shutters": "Shutters",
+            "modes": "Automatic start",
+            "next": "Next action"
           },
           "actions": {
             "new_simulation": "New simulation",
             "import": "Import from presence_simulation"
-          }
+          },
+          "manual": "Manual"
         },
         "editor": {
           "title_new": "New simulation",
@@ -844,7 +849,7 @@
             "heat": {
               "heading": "Lower them when it is hot and bright",
               "description": "During the day, lower the shutters to the given position when it is bright and hot, and raise them again afterwards (needs shutters that report their position). Without sensors it relies on the weather and on the sun.",
-              "source_info": "Without any sensor, \"bright\" means the sun is high enough (Home Assistant computes its position from the location of your home, Settings > General > Map) and the weather is sunny or partly cloudy; the temperature comes from the weather entity. As soon as you choose a sensor, only your chosen sensors are used (a light sensor and/or a temperature sensor)."
+              "source_info": "The temperature is always needed, so that the shutters are never lowered on a cold sunny day: it comes from your temperature sensor, or else from the weather entity. \"Bright\" comes from your light sensor, or else from the sun (Home Assistant computes its height from the location of your home, Settings > General > Map) and a sunny or partly cloudy weather."
             },
             "heat_position": {
               "heading": "Position when hot (%)",
@@ -876,9 +881,9 @@
             },
             "sun_elevation_min": {
               "heading": "Minimum sun height (°)",
-              "description": "Without a light sensor, the sun must be at least this high above the horizon (about 25° in summer around midday)."
+              "description": "Without a light sensor, the sun must be at least this high above the horizon (about 25° in summer around midday). 0 ignores the height of the sun."
             },
-            "no_source_warning": "Heat lowering is on but there is no sensor and no weather entity: the shutters will never be lowered. Choose a sensor, or add a weather integration in Home Assistant.",
+            "no_source_warning": "Heat lowering is on but no temperature can be known: there is no temperature sensor and no weather entity. The shutters will never be lowered. Choose a temperature sensor, or add a weather integration in Home Assistant.",
             "heat_now": "Currently measured",
             "bright": "bright",
             "not_bright": "not bright",

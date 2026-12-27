@@ -30,10 +30,13 @@ export class AlarmoSettingsRow extends LitElement {
 
   static get styles(): CSSResultGroup {
     return css`
+      /* A page can make the rows airier with these variables (defaults: unchanged). */
       :host {
         display: flex;
         flex-direction: row;
-        padding: 0px 16px;
+        padding: var(--alarmo-row-padding, 0px 16px);
+        gap: var(--alarmo-row-gap, 0);
+        border-top: var(--alarmo-row-divider, none);
         align-items: center;
         min-height: 72px;
       }
@@ -49,7 +52,8 @@ export class AlarmoSettingsRow extends LitElement {
         flex-direction: column;
         border-bottom: none;
         border-top: 1px solid var(--divider-color);
-        padding: 16px 16px;
+        padding: var(--alarmo-row-padding, 16px 16px);
+        gap: var(--alarmo-row-gap-narrow, 0);
       }
       :host([nested]) {
         border: none;
@@ -74,7 +78,8 @@ export class AlarmoSettingsRow extends LitElement {
         padding: 16px 0;
       }
       .info {
-        flex: 1 0 60px;
+        flex: var(--alarmo-row-info-flex, 1 0 60px);
+        min-width: 0;
         margin-bottom: 4px;
       }
       :host([large]) .info,
@@ -91,9 +96,11 @@ export class AlarmoSettingsRow extends LitElement {
       .secondary {
         color: var(--secondary-text-color);
         margin-top: 4px;
+        line-height: var(--alarmo-row-line-height, inherit);
       }
-      :host(:not([large]):not([narrow])):not([dialog])) ::slotted(*) {
-        max-width: 66%;
+      ::slotted(:not([slot])) {
+        max-width: var(--alarmo-row-control-max, none);
+        min-width: 0;
       }
     `;
   }

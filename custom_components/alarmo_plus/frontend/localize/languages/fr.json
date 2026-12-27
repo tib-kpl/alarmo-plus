@@ -667,12 +667,17 @@
           "imported": "{number, plural,\n  =0 {Aucune simulation à importer.}\n  one {# simulation importée.}\n  other {# simulations importées.}\n}",
           "fields": {
             "entities": "Entités",
-            "status": "Actif"
+            "status": "Actif",
+            "lighting": "Lampes",
+            "shutters": "Volets",
+            "modes": "Démarrage auto",
+            "next": "Prochaine action"
           },
           "actions": {
             "new_simulation": "Nouvelle simulation",
             "import": "Importer depuis presence_simulation"
-          }
+          },
+          "manual": "Manuel"
         },
         "editor": {
           "title_new": "Nouvelle simulation",
@@ -844,7 +849,7 @@
             "heat": {
               "heading": "Les baisser quand il fait chaud et clair",
               "description": "En journée, baisse les volets à la position indiquée quand il fait clair et chaud, puis les remonte ensuite (nécessite des volets qui indiquent leur position). Sans capteurs, il s'appuie sur la météo et sur le soleil.",
-              "source_info": "Sans aucun capteur, « clair » veut dire que le soleil est assez haut (Home Assistant calcule sa position à partir de l'emplacement de votre maison, Paramètres > Général > Carte) et que la météo est ensoleillée ou partiellement nuageuse ; la température vient de l'entité météo. Dès que vous choisissez un capteur, seuls vos capteurs sont utilisés (luminosité et/ou température)."
+              "source_info": "La température est toujours nécessaire, pour que les volets ne soient jamais baissés par une journée ensoleillée mais froide : elle vient de votre capteur de température, sinon de l'entité météo. « Clair » vient de votre capteur de luminosité, sinon du soleil (Home Assistant calcule sa hauteur à partir de l'emplacement de votre maison, Paramètres > Général > Carte) et d'une météo ensoleillée ou partiellement nuageuse."
             },
             "heat_position": {
               "heading": "Position par forte chaleur (%)",
@@ -876,9 +881,9 @@
             },
             "sun_elevation_min": {
               "heading": "Hauteur minimale du soleil (°)",
-              "description": "Sans capteur de luminosité, le soleil doit être au moins à cette hauteur au-dessus de l'horizon (environ 25° en été vers midi)."
+              "description": "Sans capteur de luminosité, le soleil doit être au moins à cette hauteur au-dessus de l'horizon (environ 25° en été vers midi). 0 ignore la hauteur du soleil."
             },
-            "no_source_warning": "La baisse par forte chaleur est activée mais il n'y a ni capteur ni entité météo : les volets ne seront jamais baissés. Choisissez un capteur, ou ajoutez une intégration météo dans Home Assistant.",
+            "no_source_warning": "La baisse par forte chaleur est activée mais aucune température n'est connue : il n'y a ni capteur de température ni entité météo. Les volets ne seront jamais baissés. Choisissez un capteur de température, ou ajoutez une intégration météo dans Home Assistant.",
             "heat_now": "Mesuré actuellement",
             "bright": "clair",
             "not_bright": "pas assez clair",

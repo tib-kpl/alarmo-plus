@@ -309,7 +309,7 @@ export class PresenceEditorCard extends LitElement {
             ? html`
                   ${this.shutterNumber('heat_position', 'heat_position')}
                   <ha-alert alert-type="info">${t('heat.source_info')}</ha-alert>
-                  ${!cfg.lux_entity && !cfg.temp_entity && !this.weatherOptions().length
+                  ${!cfg.temp_entity && !this.weatherOptions().length
             ? html`
                         <ha-alert alert-type="warning">${t('no_source_warning')}</ha-alert>
                       `
@@ -691,6 +691,18 @@ export class PresenceEditorCard extends LitElement {
   static get styles(): CSSResultGroup {
     return css`
       ${commonStyle}
+      alarmo-settings-row {
+        --alarmo-row-padding: 16px 16px;
+        --alarmo-row-gap: 32px;
+        --alarmo-row-gap-narrow: 12px;
+        --alarmo-row-divider: 1px solid var(--divider-color);
+        --alarmo-row-info-flex: 1 1 50%;
+        --alarmo-row-line-height: 1.45;
+        --alarmo-row-control-max: 46%;
+      }
+      .section-description + alarmo-settings-row {
+        border-top: none;
+      }
       div.checkbox-list {
         display: flex;
         flex-wrap: wrap;

@@ -74,6 +74,9 @@ DEFAULT_CONFIG: dict[str, Any] = {
             "enabled": True,
             "color": DEFAULT_COLORS[state],
             "blinks": DEFAULT_BLINKS[state],
+            # only show this state when the alarm comes from one of these armed
+            # modes (empty = always), e.g. disarming after "away"
+            "only_from": [],
         }
         for state in STATES
     },
@@ -112,6 +115,8 @@ class IndicatorManager:
         self._cancel_timer = None
         self._unsub = None
         self._generation = 0
+        # the armed mode each area was last in (to know where a disarm comes from)
+        self._last_mode: dict[str | None, str] = {}
         # lamps already given back during the current series of indications
         self._restored: set[str] = set()
         # the last state change seen, and what was done with it (for the panel)
@@ -166,10 +171,28 @@ class IndicatorManager:
         if not old_state or not new_state:
             return  # restoring the state at startup
         state = str(new_state)
+        origin = self._resolve_origin(area_id, str(old_state), state)
         if not self.config["enabled"]:
             self._record(state, "disabled")
             return
+        allowed = self.config["states"].get(state, {}).get("only_from") or []
+        if allowed and origin not in allowed:
+            self._record(state, "other_origin")
+            return
         self.hass.async_create_task(self._async_handle(state))
+
+    def _resolve_origin(self, area_id, old_state: str, new_state: str) -> str | None:
+        """The armed mode the alarm comes from, also across pending/triggered."""
+        if new_state in const.ARM_MODES:
+            self._last_mode[area_id] = new_state
+        origin = None
+        if old_state in const.ARM_MODES:
+            origin = old_state
+        elif old_state in ("pending", "triggered"):
+            origin = self._last_mode.get(area_id)
+        if new_state == "disarmed":
+            self._last_mode.pop(area_id, None)
+        return origin
 
     async def _async_handle(self, state: str) -> None:
         self._record(state, await self.async_indicate(state))

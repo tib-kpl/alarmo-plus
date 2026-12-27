@@ -39,6 +39,7 @@ def _manager(states):
     manager._cancel_timer = None
     manager._generation = 0
     manager._restored = set()
+    manager._last_mode = {}
     return manager, hass
 
 
@@ -59,6 +60,7 @@ def test_defaults_are_filled_in():
         "enabled": True,
         "color": "#112233",
         "blinks": 3,
+        "only_from": [],
     }
     assert config["states"]["triggered"]["color"] == "#ff0000"
     assert config["enabled"] is False
@@ -210,3 +212,37 @@ async def test_two_indications_in_a_row_keep_the_original_state():
     # the lamp goes back to the ORIGINAL state: on, at 200
     assert hass.services.calls[-1][1] == "turn_on"
     assert hass.services.calls[-1][2]["brightness"] == 200
+
+
+def test_origin_of_a_disarm():
+    """A disarm comes from the armed mode just before, also across a trigger."""
+    manager, _ = _manager({})
+    manager._resolve_origin("a", "disarmed", "armed_away")
+    assert manager._resolve_origin("a", "armed_away", "disarmed") == "armed_away"
+
+    manager._resolve_origin("a", "disarmed", "armed_home")
+    manager._resolve_origin("a", "armed_home", "pending")
+    manager._resolve_origin("a", "pending", "triggered")
+    assert manager._resolve_origin("a", "triggered", "disarmed") == "armed_home"
+
+    # cancelling the exit delay is not a disarm from an armed mode
+    manager._resolve_origin("a", "disarmed", "arming")
+    assert manager._resolve_origin("a", "arming", "disarmed") is None
+    # an alarm triggered while disarmed has no origin either
+    manager._resolve_origin("a", "disarmed", "triggered")
+    assert manager._resolve_origin("a", "triggered", "disarmed") is None
+
+
+def test_only_from_filters_the_state_change():
+    """With 'away' chosen, a disarm after another mode is ignored."""
+    manager, _hass = _manager({})
+    manager.config["states"]["disarmed"]["only_from"] = ["armed_away"]
+
+    manager.last_change = None
+    manager._async_state_changed("a", "armed_home", "disarmed")
+    assert manager.last_change["result"] == "other_origin"
+
+    # coming from away: the lights are shown (a task is started, nothing is ignored)
+    manager.last_change = None
+    manager._async_state_changed("a", "armed_away", "disarmed")
+    assert manager.last_change is None

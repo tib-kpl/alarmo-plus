@@ -990,14 +990,19 @@
           "shown": "lamps lit",
           "disabled": "ignored, the indicator lights are switched off",
           "state_disabled": "ignored, this state is switched off",
-          "no_lights": "ignored, no available lamp"
+          "no_lights": "ignored, no available lamp",
+          "other_origin": "ignored, the alarm did not come from one of the chosen modes"
         }
       },
       "blink_interval": {
         "heading": "Flash speed (seconds)",
         "description": "For lamps without colour: how long they stay on and then off at each flash."
       },
-      "blinks": "Flashes"
+      "blinks": "Flashes",
+      "only_from": {
+        "heading": "Disarmed: only after these modes",
+        "description": "Show the \"Disarmed\" colour only when the alarm was in one of these modes just before (also when it was triggered in between). Empty = after any mode. For example choose \"Away\" to see the lights only when you come home."
+      }
     },
     "notifications": {
       "title": "Notifications"

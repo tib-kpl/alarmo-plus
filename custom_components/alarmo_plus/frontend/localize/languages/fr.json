@@ -990,14 +990,19 @@
           "shown": "lampes allumées",
           "disabled": "ignoré, les voyants sont désactivés",
           "state_disabled": "ignoré, cet état est désactivé",
-          "no_lights": "ignoré, aucune lampe disponible"
+          "no_lights": "ignoré, aucune lampe disponible",
+          "other_origin": "ignoré, l'alarme ne venait pas de l'un des modes choisis"
         }
       },
       "blink_interval": {
         "heading": "Vitesse de clignotement (secondes)",
         "description": "Pour les lampes sans couleur : durée d'allumage puis d'extinction à chaque clignotement."
       },
-      "blinks": "Clignot."
+      "blinks": "Clignot.",
+      "only_from": {
+        "heading": "Désarmée : seulement après ces modes",
+        "description": "Affiche la couleur « Désarmée » seulement si l'alarme était dans l'un de ces modes juste avant (même si elle s'est déclenchée entre-temps). Vide = après n'importe quel mode. Par exemple choisissez « Absence » pour ne voir les voyants que quand vous rentrez."
+      }
     },
     "notifications": {
       "title": "Notifications"

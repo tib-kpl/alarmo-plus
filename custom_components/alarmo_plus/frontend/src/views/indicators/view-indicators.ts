@@ -12,7 +12,13 @@ import { handleError, sortAlphabetically } from '../../helpers';
 import { HomeAssistant } from '../../types';
 import { Path } from '../../common/navigation';
 import { Option } from '../../components/alarmo-select';
-import { fetchIndicators, IndicatorsConfig, INDICATOR_STATES, saveIndicators } from '../../data/indicators';
+import {
+  fetchIndicators,
+  IndicatorsConfig,
+  INDICATOR_ARM_MODES,
+  INDICATOR_STATES,
+  saveIndicators,
+} from '../../data/indicators';
 
 @customElement('alarm-view-indicators')
 export class AlarmViewIndicators extends SubscribeMixin(LitElement) {
@@ -45,7 +51,10 @@ export class AlarmViewIndicators extends SubscribeMixin(LitElement) {
     );
   }
 
-  private saveState(state: string, values: { enabled?: boolean; color?: string; blinks?: number }) {
+  private saveState(
+    state: string,
+    values: { enabled?: boolean; color?: string; blinks?: number; only_from?: string[] }
+  ) {
     const states = { ...this.config!.states, [state]: { ...this.config!.states[state], ...values } };
     this.config = { ...this.config!, states };
     saveIndicators(this.hass!, { states: { [state]: values } }).catch(e =>
@@ -190,6 +199,23 @@ export class AlarmViewIndicators extends SubscribeMixin(LitElement) {
             </alarmo-settings-row>
           `
     )}
+        <alarmo-settings-row .narrow=${this.narrow}>
+          <span slot="heading">${this.t('only_from.heading')}</span>
+          <span slot="description">${this.t('only_from.description')}</span>
+          <alarmo-selector
+            .hass=${this.hass}
+            .items=${INDICATOR_ARM_MODES.map(mode => ({
+      value: mode,
+      name: localize(`common.modes_short.${mode}`, this.hass!.language),
+    }))}
+            .value=${cfg.states.disarmed.only_from || []}
+            label=${this.t('only_from.heading')}
+            @value-changed=${(ev: CustomEvent) => {
+      ev.stopPropagation();
+      this.saveState('disarmed', { only_from: ev.detail.value as string[] });
+    }}
+          ></alarmo-selector>
+        </alarmo-settings-row>
       </ha-card>
     `;
   }

@@ -662,6 +662,9 @@ class AlarmoIndicatorsView(HomeAssistantView):
                     vol.In(INDICATOR_STATES): {
                         vol.Optional("enabled"): cv.boolean,
                         vol.Optional("color"): vol.Match(r"^#[0-9a-fA-F]{6}$"),
+                        vol.Optional("only_from"): vol.All(
+                            cv.ensure_list, [vol.In(const.ARM_MODES)]
+                        ),
                         vol.Optional("blinks"): vol.All(
                             vol.Coerce(int), vol.Range(min=0, max=30)
                         ),

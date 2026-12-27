@@ -25,6 +25,10 @@
         "label": "Filtrer par items",
         "item": "Filtrer par {name}",
         "hidden_items": "{number} {number, plural,\n  one { item est caché}\n  other { items sont cachés}\n} "
+      },
+      "search": {
+        "label": "Rechercher",
+        "clear": "Effacer la recherche"
       }
     }
   },
@@ -178,7 +182,9 @@
             "no_items": "Il n'y a pas encore de capteur ajouté à l'alarme. Assurez-vous de les ajouter d'abord.",
             "no_area_warning": "Le capteur n'est affecté à aucune zone.",
             "arm_modes": "Type d'activation",
-            "always_on": "(Toujours)"
+            "always_on": "(Toujours)",
+            "type": "Type",
+            "area": "Zone"
           },
           "health": {
             "title": "État",
@@ -641,6 +647,10 @@
             "silent": "Alarmes silencieuses seulement"
           }
         }
+      },
+      "table": {
+        "event": "Évènement",
+        "area": "Zone"
       }
     },
     "presence": {
@@ -928,6 +938,9 @@
       },
       "title": "Voyants",
       "heading": "Voyants lumineux"
+    },
+    "notifications": {
+      "title": "Notifications"
     }
   }
 }

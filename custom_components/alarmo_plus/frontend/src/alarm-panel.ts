@@ -6,6 +6,7 @@ import './views/general/view-general.ts';
 import './views/sensors/view-sensors.ts';
 import './views/codes/view-codes.ts';
 import './views/actions/view-actions.ts';
+import './views/actions/view-notifications.ts';
 import './views/presence/view-presence.ts';
 import './views/health/view-health.ts';
 import './views/indicators/view-indicators.ts';
@@ -23,6 +24,7 @@ enum EMenuItems {
   Sensors = 'sensors',
   Codes = 'codes',
   Actions = 'actions',
+  Notifications = 'notifications',
   Health = 'health',
   Indicators = 'indicators',
   Presence = 'presence'
@@ -77,10 +79,19 @@ export class MyAlarmPanel extends LitElement {
           `)}
         </ha-tab-group>
       </div>
-      <div class="view">
+      <div class="view ${this.isListPage(path) ? 'full' : ''}">
         ${this.getView(path)}
       </div>
     `;
+  }
+
+  /** Overview tables use the whole width, like the tables of Home Assistant. */
+  isListPage(path: Path) {
+    return (
+      ['sensors', 'codes', 'actions', 'notifications', 'health'].includes(path.page) &&
+      !path.subpage &&
+      !Object.keys(path.params).length
+    );
   }
 
   getView(path: Path) {
@@ -106,6 +117,10 @@ export class MyAlarmPanel extends LitElement {
       case 'indicators':
         return html`
           <alarm-view-indicators .hass=${this.hass} .narrow=${this.narrow} .path=${path}></alarm-view-indicators>
+        `;
+      case 'notifications':
+        return html`
+          <alarm-view-notifications .hass=${this.hass} .narrow=${this.narrow} .path=${path}></alarm-view-notifications>
         `;
       case 'health':
         return html`
@@ -176,6 +191,13 @@ export class MyAlarmPanel extends LitElement {
       .view > * {
         width: 100%;
         max-width: 1280px;
+      }
+      .view.full {
+        padding: 0 8px;
+        box-sizing: border-box;
+      }
+      .view.full > * {
+        max-width: none;
       }
       .view > *:last-child {
         margin-bottom: 20px;

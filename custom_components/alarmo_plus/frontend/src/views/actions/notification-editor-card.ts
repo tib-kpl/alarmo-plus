@@ -1033,7 +1033,7 @@ export class NotificationEditorCard extends LitElement {
   }
 
   private _cancelClick() {
-    navigate(this, exportPath('actions'), true);
+    navigate(this, exportPath('notifications'), true);
   }
 
   static get styles(): CSSResultGroup {

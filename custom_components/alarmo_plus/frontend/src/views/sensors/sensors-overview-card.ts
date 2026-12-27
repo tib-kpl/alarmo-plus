@@ -87,6 +87,8 @@ export class SensorsOverviewCard extends SubscribeMixin(LitElement) {
         <alarmo-table
           .hass=${this.hass}
           ?selectable=${true}
+          sortId="sensors"
+          .searchFields=${['name', 'entity_id', 'type_name', 'area_name']}
           .columns=${this.tableColumns()}
           .data=${this.getTableData()}
           .filters=${this.getTableFilterOptions()}
@@ -170,6 +172,7 @@ export class SensorsOverviewCard extends SubscribeMixin(LitElement) {
         width: '60%',
         grow: true,
         text: true,
+        sortable: true,
         renderer: (data: AlarmoSensor & { name: string }) => html`
           <span class="${!data.enabled ? 'disabled' : ''}" id="${formatId(data.entity_id, 'name')}">
             ${data.name}
@@ -187,11 +190,33 @@ export class SensorsOverviewCard extends SubscribeMixin(LitElement) {
           }
         `,
       },
-      modes: {
-        title: localize('panels.sensors.cards.sensors.table.arm_modes', this.hass.language),
-        width: '25%',
+      type_name: {
+        title: localize('panels.sensors.cards.sensors.table.type', this.hass.language),
+        width: '14%',
         hide: this.narrow,
         text: true,
+        sortable: true,
+        renderer: (data: any) => html`
+          <span class="${!data.enabled ? 'disabled' : ''}">${data.type_name}</span>
+        `,
+      },
+      area_name: {
+        title: localize('panels.sensors.cards.sensors.table.area', this.hass.language),
+        width: '14%',
+        hide: this.narrow,
+        text: true,
+        sortable: true,
+        renderer: (data: any) => html`
+          <span class="${!data.enabled ? 'disabled' : ''}">${data.area_name}</span>
+        `,
+      },
+      modes: {
+        title: localize('panels.sensors.cards.sensors.table.arm_modes', this.hass.language),
+        width: '22%',
+        hide: this.narrow,
+        text: true,
+        sortValue: (data: any) => (data.always_on ? '0' : (data.modes || []).join(',')),
+        sortable: true,
         renderer: (data: AlarmoSensor) => html`
           <span class="${!data.enabled ? 'disabled' : ''}" id="${formatId(data.entity_id, 'modes')}">
             ${data.always_on
@@ -227,6 +252,7 @@ export class SensorsOverviewCard extends SubscribeMixin(LitElement) {
         title: localize('common.enabled', this.hass.language),
         width: '68px',
         align: 'center',
+        sortable: true,
         renderer: (data: AlarmoSensor) => html`
           <ha-switch
             @click=${(ev: Event) => ev.stopPropagation()}
@@ -250,6 +276,8 @@ export class SensorsOverviewCard extends SubscribeMixin(LitElement) {
         modes: config.always_on ? modesList : config.modes.filter(e => modesList.includes(e)),
         warning: !config.area,
         area: config.area || noArea,
+        area_name: config.area && this.areas[config.area] ? this.areas[config.area].name : '–',
+        type_name: localize(`panels.sensors.cards.editor.fields.device_type.choose.${config.type}.name`, this.hass!.language),
       };
       //if (!config.area) res = { ...res, warning: localize('panels.sensors.cards.sensors.no_area', this.hass.language) };
       return res;

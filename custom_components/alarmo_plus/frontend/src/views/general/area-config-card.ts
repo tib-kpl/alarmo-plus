@@ -57,6 +57,7 @@ export class AreaConfigCard extends SubscribeMixin(LitElement) {
         width: '40%',
         grow: true,
         text: true,
+        sortable: true,
       },
       remarks: {
         title: localize('panels.general.cards.areas.table.remarks', this.hass.language),
@@ -112,7 +113,7 @@ export class AreaConfigCard extends SubscribeMixin(LitElement) {
           ${localize('panels.general.cards.areas.description', this.hass.language)}
         </div>
 
-        <alarmo-table .columns=${columns} .data=${data}>
+        <alarmo-table sortId="areas" .columns=${columns} .data=${data}>
           ${localize('panels.general.cards.areas.no_items', this.hass.language)}
         </alarmo-table>
         <div class="card-actions">

@@ -1,4 +1,4 @@
-import { mdiFilterVariant, mdiClose } from '@mdi/js';
+import { mdiFilterVariant, mdiClose, mdiArrowUp, mdiArrowDown, mdiMagnify } from '@mdi/js';
 import { LitElement, html, TemplateResult, css, PropertyValues } from 'lit';
 import { property, customElement, state, query } from 'lit/decorators.js';
 
@@ -15,6 +15,10 @@ export interface TableColumn {
   text?: boolean;
   grow?: boolean;
   align?: 'center' | 'right';
+  // the header can be clicked to sort the table on this column
+  sortable?: boolean;
+  // what is compared when sorting (default: the value of the column in the data)
+  sortValue?: (data: any) => string | number | boolean | null | undefined;
   renderer?: (data: any) => string | TemplateResult;
 }
 
@@ -56,8 +60,78 @@ export class AlarmoTable extends LitElement {
   @property({ type: Boolean })
   selectable?: boolean;
 
+  // identifies the table to remember how the user sorted it
+  @property()
+  sortId?: string;
+
+  // data fields that the search box looks into (no search box without it)
+  @property({ attribute: false })
+  searchFields?: string[];
+
+  @state()
+  private _sort?: { column: string; dir: 'asc' | 'desc' };
+
+  @state()
+  private _search = '';
+
+  @state()
+  private _searchOpen = false;
+
   @query('ha-dropdown', true)
   private _menu?: HaDropdown;
+
+  private _sortStorageKey() {
+    return `alarmo_plus.sort.${this.sortId}`;
+  }
+
+  willUpdate(changedProps: PropertyValues) {
+    if (changedProps.has('sortId') && this.sortId && !this._sort) {
+      try {
+        const saved = JSON.parse(window.localStorage.getItem(this._sortStorageKey()) || 'null');
+        if (saved && saved.column && ['asc', 'desc'].includes(saved.dir)) this._sort = saved;
+      } catch (_e) {
+        // no storage available: the sorting is simply not remembered
+      }
+    }
+  }
+
+  private _toggleSort(column: string) {
+    // first click ascending, second descending, third back to the original order
+    if (this._sort?.column != column) this._sort = { column, dir: 'asc' };
+    else if (this._sort.dir == 'asc') this._sort = { column, dir: 'desc' };
+    else this._sort = undefined;
+    if (this.sortId) {
+      try {
+        if (this._sort) window.localStorage.setItem(this._sortStorageKey(), JSON.stringify(this._sort));
+        else window.localStorage.removeItem(this._sortStorageKey());
+      } catch (_e) {
+        // not remembered
+      }
+    }
+  }
+
+  private _compare(a: any, b: any): number {
+    const normalise = (v: any) => (Array.isArray(v) ? v.join(', ') : typeof v == 'boolean' ? Number(v) : (v ?? ''));
+    const x = normalise(a);
+    const y = normalise(b);
+    if (typeof x == 'number' && typeof y == 'number') return x - y;
+    return String(x).toLowerCase().localeCompare(String(y).toLowerCase(), undefined, { numeric: true });
+  }
+
+  private _sortedData(rows: TableData[]): TableData[] {
+    const sort = this._sort;
+    const column = sort ? this.columns?.[sort.column] : undefined;
+    if (!sort || !column || !column.sortable) return rows;
+    const value = (row: TableData) => (column.sortValue ? column.sortValue(row) : row[sort.column]);
+    const direction = sort.dir == 'asc' ? 1 : -1;
+    return [...rows].sort((a, b) => direction * this._compare(value(a), value(b)));
+  }
+
+  private _matchesSearch(row: TableData): boolean {
+    const query = this._search.trim().toLowerCase();
+    if (!query || !this.searchFields) return true;
+    return this.searchFields.some(field => String(row[field] ?? '').toLowerCase().includes(query));
+  }
 
   shouldUpdate(changedProps: PropertyValues) {
     if (changedProps.get('filters') && !this.filterConfig) {
@@ -69,7 +143,9 @@ export class AlarmoTable extends LitElement {
   render() {
     if (!this.columns || !this.data) return html``;
 
-    const filteredData = this.data.filter(e => this.filterTableData(e, this.filterConfig));
+    const filteredData = this._sortedData(
+      this.data.filter(e => this.filterTableData(e, this.filterConfig) && this._matchesSearch(e))
+    );
     return html`
       ${this.renderFilterRow()}
       <div class="table">
@@ -91,18 +167,29 @@ export class AlarmoTable extends LitElement {
     if (!this.columns) return html``;
     return html`
       <div class="table-row header">
-        ${Object.values(this.columns).map(e =>
-      e.hide
-        ? ''
-        : html`
-                <div
-                  class="table-cell ${e.text ? 'text' : ''} ${e.grow ? 'grow' : ''} ${e.align ? e.align : ''}"
-                  style="${e.grow ? '' : `width: ${e.width}`}"
-                >
-                  <span>${e.title || ''}</span>
-                </div>
-              `
-    )}
+        ${Object.entries(this.columns).map(([key, e]) => {
+    if (e.hide) return '';
+    const active = this._sort?.column == key;
+    return html`
+            <div
+              class="table-cell ${e.text ? 'text' : ''} ${e.grow ? 'grow' : ''} ${e.align ? e.align : ''} ${e.sortable
+        ? 'sortable'
+        : ''} ${active ? 'sorted' : ''}"
+              style="${e.grow ? '' : `width: ${e.width}`}"
+              @click=${e.sortable ? () => this._toggleSort(key) : undefined}
+            >
+              <span>${e.title || ''}</span>
+              ${e.sortable
+        ? html`
+                    <ha-svg-icon
+                      class="sort-icon ${active ? 'active' : ''}"
+                      .path=${active && this._sort?.dir == 'desc' ? mdiArrowDown : mdiArrowUp}
+                    ></ha-svg-icon>
+                  `
+        : ''}
+            </div>
+          `;
+  })}
       </div>
     `;
   }
@@ -151,11 +238,57 @@ export class AlarmoTable extends LitElement {
     this.dispatchEvent(myEvent);
   }
 
+  private async _openSearch() {
+    this._searchOpen = true;
+    await this.updateComplete;
+    (this.shadowRoot?.querySelector('ha-input.search') as HTMLElement | null)?.focus();
+  }
+
+  private _clearSearch() {
+    this._search = '';
+    this._searchOpen = false;
+  }
+
+  private renderSearch() {
+    if (!this.searchFields) return '';
+    if (!this._searchOpen && !this._search) {
+      return html`
+        <ha-icon-button
+          class="search-button"
+          .path=${mdiMagnify}
+          label=${localize('components.table.search.label', this.hass.language)}
+          @click=${this._openSearch}
+        ></ha-icon-button>
+      `;
+    }
+    return html`
+      <ha-input
+        class="search"
+        .value=${this._search}
+        placeholder=${localize('components.table.search.label', this.hass.language)}
+        @input=${(ev: Event) => (this._search = (ev.target as HTMLInputElement).value)}
+      ></ha-input>
+      <ha-icon-button
+        .path=${mdiClose}
+        label=${localize('components.table.search.clear', this.hass.language)}
+        @click=${this._clearSearch}
+      ></ha-icon-button>
+    `;
+  }
+
   renderFilterRow() {
-    if (!this.filterConfig) return html``;
+    if (!this.filterConfig && !this.searchFields) return html``;
 
     return html`
       <div class="table-filter">
+        ${this.renderSearch()}
+        ${this.filterConfig ? this.renderFilterControl() : ''}
+      </div>
+    `;
+  }
+
+  private renderFilterControl() {
+    return html`
         <ha-dropdown
           @wa-show=${this._showFilterMenu}
           @wa-after-hide=${this._applyFilterSelection}
@@ -188,7 +321,6 @@ export class AlarmoTable extends LitElement {
               </alarmo-chip>
             `
         : ''}
-      </div>
     `;
   }
 
@@ -359,6 +491,41 @@ export class AlarmoTable extends LitElement {
     }
     div.table-row.selectable {
       cursor: pointer;
+    }
+    div.table .header div.table-cell.sortable {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      cursor: pointer;
+      user-select: none;
+    }
+    div.table .header div.table-cell.sortable.center {
+      justify-content: center;
+    }
+    div.table .header div.table-cell.sortable:hover {
+      color: var(--primary-text-color);
+    }
+    .sort-icon {
+      flex: none;
+      width: 24px;
+      height: 24px;
+      padding: 0;
+      opacity: 0.25;
+    }
+    .sort-icon.active {
+      opacity: 1;
+      color: var(--primary-color);
+    }
+    div.table .header div.table-cell {
+      color: var(--secondary-text-color);
+    }
+    div.table .header div.table-cell.sorted {
+      color: var(--primary-text-color);
+    }
+    ha-input.search {
+      flex: 1;
+      max-width: 320px;
+      margin: 0 4px;
     }
     .table-row::before {
       position: absolute;

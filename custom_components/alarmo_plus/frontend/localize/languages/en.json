@@ -25,6 +25,10 @@
         "label": "Filter items",
         "item": "Filter by {name}",
         "hidden_items": "{number} {number, plural,\n  one {item is}\n  other {items are}\n} hidden"
+      },
+      "search": {
+        "label": "Search",
+        "clear": "Clear the search"
       }
     }
   },
@@ -178,7 +182,9 @@
             "no_items": "There are no sensors to be displayed here.",
             "no_area_warning": "Sensor is not assigned to any area.",
             "arm_modes": "Arm Modes",
-            "always_on": "(Always)"
+            "always_on": "(Always)",
+            "type": "Type",
+            "area": "Area"
           },
           "health": {
             "title": "Health",
@@ -641,6 +647,10 @@
             "silent": "Only silent alarms"
           }
         }
+      },
+      "table": {
+        "event": "Event",
+        "area": "Area"
       }
     },
     "presence": {
@@ -928,6 +938,9 @@
       },
       "title": "Lights",
       "heading": "Indicator lights"
+    },
+    "notifications": {
+      "title": "Notifications"
     }
   }
 }

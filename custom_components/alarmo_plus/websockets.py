@@ -492,6 +492,8 @@ class AlarmoPresenceView(HomeAssistantView):
                     cv.ensure_list, vol.Unique(), [cv.string]
                 ),
                 vol.Optional(ATTR_PREFERRED_ENTITY_ID): cv.string,
+                vol.Optional("variety"): cv.boolean,
+                vol.Optional("same_day_type"): cv.boolean,
                 vol.Optional("shutters"): vol.Schema(
                     {
                         vol.Optional("enabled"): cv.boolean,

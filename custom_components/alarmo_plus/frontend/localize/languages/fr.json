@@ -678,7 +678,7 @@
             },
             "delta": {
               "heading": "Jours d'historique",
-              "description": "Les états d'il y a autant de jours sont rejoués. Le recorder doit conserver au moins ce nombre de jours."
+              "description": "Nombre de jours d'historique dans lesquels piocher (14 ou plus donne plus de variété). Le recorder doit conserver au moins ce nombre de jours."
             },
             "random": {
               "heading": "Décalage aléatoire (secondes)",
@@ -715,6 +715,14 @@
             "illuminance_threshold": {
               "heading": "Seuil de nuit (lx)",
               "description": "En dessous de cette valeur, il fait nuit. Utilisez l'unité de votre capteur (lux pour la plupart). Utilisé uniquement si un capteur de luminosité est choisi."
+            },
+            "variety": {
+              "heading": "Varier les jours",
+              "description": "Chaque jour de la simulation rejoue une journée enregistrée tirée au hasard dans l'historique, jamais la même deux fois de suite, au lieu de « le même jour de la semaine dernière ». Évite qu'un jeudi ressemble exactement au jeudi précédent, semaine après semaine."
+            },
+            "same_day_type": {
+              "heading": "Jours de semaine comme jours de semaine",
+              "description": "Un jour de semaine rejoue un autre jour de semaine, un jour de week-end rejoue un jour de week-end (mais pas forcément le même jour). Désactivez pour tirer parmi tous les jours."
             }
           },
           "errors": {
@@ -733,7 +741,8 @@
             "shutters_next": "Prochain mouvement des volets",
             "shutter_open": "ouverture",
             "shutter_close": "fermeture",
-            "shutters_heat": "baissés à cause de la chaleur"
+            "shutters_heat": "baissés à cause de la chaleur",
+            "source_day": "Aujourd'hui rejoue"
           },
           "actions": {
             "start": "Démarrer",

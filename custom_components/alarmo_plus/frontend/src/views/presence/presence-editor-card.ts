@@ -369,7 +369,7 @@ export class PresenceEditorCard extends LitElement {
     `;
   }
 
-  private switchField(key: 'restore_states' | 'unavailable_as_off') {
+  private switchField(key: 'restore_states' | 'unavailable_as_off' | 'variety' | 'same_day_type') {
     const lang = this.hass.language;
     return html`
       <alarmo-settings-row .narrow=${this.narrow}>
@@ -411,7 +411,9 @@ export class PresenceEditorCard extends LitElement {
       'behavior',
       html`
           ${this.numberField('delta')} ${this.numberField('random')} ${this.numberField('brightness')}
-          ${this.numberField('interval')} ${this.switchField('restore_states')} ${this.switchField('unavailable_as_off')}
+          ${this.numberField('interval')} ${this.switchField('variety')}
+          ${this.data.variety ? this.switchField('same_day_type') : ''}
+          ${this.switchField('restore_states')} ${this.switchField('unavailable_as_off')}
         `
     )}
       ${section('night', this.renderKeepOn())}
@@ -507,6 +509,9 @@ export class PresenceEditorCard extends LitElement {
         ? localize('panels.presence.cards.editor.status.snapshot_ready', lang, '{date}', new Date(attrs.snapshot_captured_at).toLocaleString(), '{number}', attrs.snapshot_event_count)
         : t('status.snapshot_missing')}
           </div>
+          ${running && attrs.source_day
+        ? html`<div class="muted">${t('status.source_day')}: ${new Date(attrs.source_day + 'T12:00:00').toLocaleDateString(undefined, { weekday: 'long', day: 'numeric', month: 'long' })}</div>`
+        : ''}
           ${running && attrs.shutters_next
         ? html`
                 <div class="muted">

@@ -18,6 +18,8 @@ export interface AlarmoPresence {
   keep_on_entities: string[];
   illuminance_entity: string;
   illuminance_threshold: number;
+  variety: boolean;
+  same_day_type: boolean;
   shutters?: Shutters;
 }
 
@@ -83,6 +85,8 @@ export const defaultPresence = (): AlarmoPresence => ({
   keep_on_entities: [],
   illuminance_entity: '',
   illuminance_threshold: 50,
+  variety: true,
+  same_day_type: true,
 });
 
 export const PRESENCE_MODES = ['armed_away', 'armed_home', 'armed_night', 'armed_custom_bypass', 'armed_vacation'];

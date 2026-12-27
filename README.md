@@ -9,6 +9,7 @@
 > **Fork d'[Alarmo](https://github.com/nielsfaber/alarmo) avec simulation de présence intégrée.**
 > - Un onglet **Simulation de présence** dans le panneau Alarmo : il rejoue l'historique de vos lumières, volets, interrupteurs... quelques jours plus tard pour que la maison paraisse habitée. Il remplace l'intégration [presence_simulation](https://github.com/slashback100/presence_simulation).
 > - Réglages repris : jours d'historique, intervalle, restauration des états, décalage aléatoire, « indisponible = éteint », luminosité des lampes. Groupes et étiquettes acceptés.
+> - **Jours variés** : chaque jour de la simulation rejoue une journée enregistrée tirée au hasard (jamais la même deux jours de suite, jour de semaine comme jour de semaine), pour qu'un jeudi ne ressemble pas toujours au jeudi précédent. **Volets roulants** : ouverture le matin et fermeture le soir à des heures qui varient, volets décalés de quelques secondes, et baisse par forte chaleur.
 > - **Démarrage automatique selon le mode de l'alarme** (absence, présence, nuit, vacances, personnalisé) ; arrêt quand l'alarme en sort.
 > - **Lampes qui restent allumées la nuit** : une lampe déjà allumée quand il fait nuit n'est pas éteinte par la simulation (capteur de luminosité + seuil, ou soleil sous l'horizon).
 > - Un `switch` par simulation, les services `alarmo_plus.presence_start / stop / toggle / capture_snapshot` et l'évènement `alarmo_plus_presence_change`.

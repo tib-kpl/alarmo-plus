@@ -678,7 +678,7 @@
             },
             "delta": {
               "heading": "Days of history",
-              "description": "The states of this many days ago are replayed. The recorder must keep at least this many days."
+              "description": "Number of days of recorded history to draw from (14 or more gives more variety). The recorder must keep at least this many days."
             },
             "random": {
               "heading": "Random offset (seconds)",
@@ -715,6 +715,14 @@
             "illuminance_threshold": {
               "heading": "Darkness threshold (lx)",
               "description": "Below this value the room is considered dark. Use the unit of your sensor (lux for most). Only used when an illuminance sensor is selected."
+            },
+            "variety": {
+              "heading": "Vary the days",
+              "description": "Each day of the simulation replays a recorded day drawn at random from the history, never the same one twice in a row, instead of \"the same weekday last week\". This avoids a Thursday that looks exactly like the previous Thursday, week after week."
+            },
+            "same_day_type": {
+              "heading": "Working days like working days",
+              "description": "A working day replays another working day, a weekend day replays a weekend day (but not necessarily the same weekday). Turn it off to draw from any day."
             }
           },
           "errors": {
@@ -733,7 +741,8 @@
             "shutters_next": "Next shutter move",
             "shutter_open": "opening",
             "shutter_close": "closing",
-            "shutters_heat": "lowered because of the heat"
+            "shutters_heat": "lowered because of the heat",
+            "source_day": "Today replays"
           },
           "actions": {
             "start": "Start",

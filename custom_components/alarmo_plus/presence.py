@@ -25,6 +25,15 @@ from homeassistant.helpers.storage import Store
 from homeassistant.helpers.dispatcher import async_dispatcher_send
 
 from . import const
+from .variety import (
+    MIN_DAYS,
+    DayPicker,
+    group_by_day,
+    complete_days,
+    target_on_day,
+    local_midnight,
+    state_before_day,
+)
 from .shutters import DEFAULT_SHUTTERS, ShutterRoutine, shutter_config
 
 _LOGGER = logging.getLogger(__name__)
@@ -80,6 +89,8 @@ ATTR_MODES = "modes"
 ATTR_KEEP_ON = "keep_on_entities"
 ATTR_ILLUMINANCE_ENTITY = "illuminance_entity"
 ATTR_ILLUMINANCE_THRESHOLD = "illuminance_threshold"
+ATTR_VARIETY = "variety"
+ATTR_SAME_DAY_TYPE = "same_day_type"
 ATTR_PREFERRED_ENTITY_ID = "preferred_entity_id"
 LEGACY_DOMAIN = "presence_simulation"
 
@@ -99,6 +110,9 @@ DEFAULT_CONFIG: dict[str, Any] = {
     ATTR_KEEP_ON: [],
     ATTR_ILLUMINANCE_ENTITY: "",
     ATTR_ILLUMINANCE_THRESHOLD: 50,
+    # draw the replayed day at random instead of "the same weekday last week"
+    ATTR_VARIETY: True,
+    ATTR_SAME_DAY_TYPE: True,
     "shutters": DEFAULT_SHUTTERS,
 }
 # alarm states that tell whether the alarm is armed (or not); anything else
@@ -823,33 +837,45 @@ class PresenceManager:
         else:
             history = {}
         run_id = sim.new_run()
-        self._dispatch(sim, history, replay_offset, history_end, run_id)
+        self._dispatch(
+            sim,
+            history,
+            replay_offset,
+            history_end,
+            run_id,
+            (history_start, history_end or now),
+        )
         if shutters_on:
             self.hass.async_create_task(ShutterRoutine(self, sim, run_id).run())
         else:
             sim.attrs.pop("shutters_next", None)
             sim.attrs.pop("shutters_heat_active", None)
 
-    def _dispatch(self, sim, history, replay_offset, history_end, run_id) -> None:
+    def _dispatch(
+        self, sim, history, replay_offset, history_end, run_id, window=None
+    ) -> None:
         history = _filter_undefined(history, not sim.get(ATTR_UNAVAILABLE_AS_OFF))
         history = _remove_redundant(history)
+        sim.attrs.pop("source_day", None)
+        days = complete_days(*window) if window else []
+        if sim.get(ATTR_VARIETY) and len(days) >= MIN_DAYS:
+            # every day of the simulation replays a recorded day drawn at random
+            picker = DayPicker(days, bool(sim.get(ATTR_SAME_DAY_TYPE)))
+            for entity_id, states in history.items():
+                self.hass.async_create_task(
+                    self._simulate_entity_varied(sim, entity_id, states, picker, run_id)
+                )
+            return
         for entity_id, states in history.items():
             self.hass.async_create_task(
                 self._simulate_entity(sim, entity_id, states, replay_offset, run_id)
             )
         self.hass.async_create_task(self._schedule_restart(sim, history_end, run_id))
 
-    async def _simulate_entity(
-        self, sim, entity_id, hist, replay_offset, run_id
-    ) -> None:
-        """Replay the history of one entity."""
-        random_val = int(sim.get(ATTR_RANDOM) or 0)
-        interval = int(sim.config.get(ATTR_INTERVAL, 30))
+    def _make_apply(self, sim, entity_id):
+        """Return the coroutine that puts an entity in a recorded state."""
         unavailable_as_off = sim.get(ATTR_UNAVAILABLE_AS_OFF)
         brightness = int(sim.get(ATTR_BRIGHTNESS) or 0)
-        last_past = None
-        prev_target = None
-
         keep_on = set(sim.config.get(ATTR_KEEP_ON) or [])
 
         async def apply(state, send_event):
@@ -877,6 +903,96 @@ class PresenceManager:
                         EVENT_PRESENCE_CHANGE,
                         {**data, "simulation": sim.config["name"]},
                     )
+
+        return apply
+
+    async def _simulate_entity_varied(
+        self, sim, entity_id, states, picker, run_id
+    ) -> None:
+        """Replay one entity, day after day, each day from a randomly chosen day."""
+        random_val = int(sim.get(ATTR_RANDOM) or 0)
+        interval = int(sim.config.get(ATTR_INTERVAL, 30))
+        apply = self._make_apply(sim, entity_id)
+        by_day = group_by_day(states)
+        today = dt_util.now().date()
+        day = today
+        applied = None
+
+        while sim.is_current(run_id):
+            source = picker.source_for(day)
+            if day == today:
+                sim.attrs["source_day"] = source.isoformat()
+                sim.notify()
+            midnight = local_midnight(day)
+            # the state at the start of the recorded day comes first, a few
+            # minutes after midnight, so nothing happens exactly at 00:00
+            sequence = []
+            carry = state_before_day(states, source)
+            if carry is not None:
+                sequence.append(
+                    (
+                        midnight + timedelta(seconds=random.uniform(60, 1200)),
+                        carry,
+                        True,
+                    )
+                )
+            sequence += [
+                (target_on_day(s.last_updated, day), s, False)
+                for s in by_day.get(source, [])
+            ]
+
+            last_past = None
+            prev_target = None
+            for planned, state, is_carry in sequence:
+                if not sim.is_current(run_id):
+                    return
+                target = planned
+                if random_val > 0 and not is_carry:
+                    target += timedelta(seconds=random.uniform(-random_val, random_val))
+                if prev_target is not None:
+                    target = max(target, prev_target + timedelta(seconds=MIN_DELAY))
+                prev_target = target
+                if is_carry and applied is not None and applied.state == state.state:
+                    continue  # already in that state, nothing to do
+                if target <= datetime.now(UTC):
+                    last_past = state
+                    continue
+                if last_past is not None:
+                    await apply(last_past, False)
+                    applied, last_past = last_past, None
+                sim.add_event(target, entity_id, state.state)
+                while sim.is_current(run_id):
+                    left = (target - datetime.now(UTC)).total_seconds()
+                    if left <= 0:
+                        break
+                    await asyncio.sleep(min(left, interval))
+                if not sim.is_current(run_id):
+                    return
+                await apply(state, not is_carry)
+                applied = state
+                sim.remove_event(entity_id)
+            if last_past is not None and sim.is_current(run_id):
+                await apply(last_past, False)
+                applied = last_past
+
+            # wait for the end of the day before drawing the next one
+            next_start = local_midnight(day + timedelta(days=1)) - timedelta(minutes=15)
+            while sim.is_current(run_id):
+                left = (next_start - datetime.now(UTC)).total_seconds()
+                if left <= 0:
+                    break
+                await asyncio.sleep(min(left, interval))
+            day += timedelta(days=1)
+
+    async def _simulate_entity(
+        self, sim, entity_id, hist, replay_offset, run_id
+    ) -> None:
+        """Replay the history of one entity."""
+        random_val = int(sim.get(ATTR_RANDOM) or 0)
+        interval = int(sim.config.get(ATTR_INTERVAL, 30))
+        apply = self._make_apply(sim, entity_id)
+        last_past = None
+        prev_target = None
 
         for idx, state in enumerate(hist):
             if not sim.is_current(run_id):

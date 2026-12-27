@@ -4165,10 +4165,10 @@ var e=function(a,t){return e=Object.setPrototypeOf||{__proto__:[]}instanceof Arr
           `)}
         </ha-tab-group>
       </div>
-      <div class="view ${this.isListPage(e)?"full":""}">
+      <div class="view">
         ${this.getView(e)}
       </div>
-    `;}isListPage(e){return["sensors","codes","actions","notifications","health","presence"].includes(e.page)&&!e.subpage&&!Object.keys(e.params).length;}getView(e){switch(e.page){case"general":return Z`
+    `;}getView(e){switch(e.page){case"general":return Z`
           <alarm-view-general .hass=${this.hass} .narrow=${this.narrow} .path=${e}></alarm-view-general>
         `;case"sensors":return Z`
           <alarm-view-sensors .hass=${this.hass} .narrow=${this.narrow} .path=${e}></alarm-view-sensors>
@@ -4221,21 +4221,27 @@ var e=function(a,t){return e=Object.setPrototypeOf||{__proto__:[]}instanceof Arr
         --ha-tab-indicator-color: var(--app-header-text-color, white);
         --ha-tab-track-color: transparent;
       }
+      /* every page, lists as well as editors, uses the whole available width */
       .view {
         height: calc(100vh - 112px);
         display: flex;
         justify-content: center;
-      }
-      .view > * {
-        width: 100%;
-        max-width: 1280px;
-      }
-      .view.full {
         padding: 0 8px;
         box-sizing: border-box;
       }
-      .view.full > * {
+      .view > * {
+        width: 100%;
         max-width: none;
+      }
+      /* the same airy rows for the settings of every page */
+      .view {
+        --alarmo-row-padding: 16px 16px;
+        --alarmo-row-gap: 32px;
+        --alarmo-row-gap-narrow: 12px;
+        --alarmo-row-divider: 1px solid var(--divider-color);
+        --alarmo-row-info-flex: 1 1 50%;
+        --alarmo-row-line-height: 1.45;
+        --alarmo-row-control-max: 46%;
       }
       .view > *:last-child {
         margin-bottom: 20px;

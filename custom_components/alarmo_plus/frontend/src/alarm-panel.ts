@@ -79,19 +79,10 @@ export class MyAlarmPanel extends LitElement {
           `)}
         </ha-tab-group>
       </div>
-      <div class="view ${this.isListPage(path) ? 'full' : ''}">
+      <div class="view">
         ${this.getView(path)}
       </div>
     `;
-  }
-
-  /** Overview tables use the whole width, like the tables of Home Assistant. */
-  isListPage(path: Path) {
-    return (
-      ['sensors', 'codes', 'actions', 'notifications', 'health', 'presence'].includes(path.page) &&
-      !path.subpage &&
-      !Object.keys(path.params).length
-    );
   }
 
   getView(path: Path) {
@@ -183,21 +174,27 @@ export class MyAlarmPanel extends LitElement {
         --ha-tab-indicator-color: var(--app-header-text-color, white);
         --ha-tab-track-color: transparent;
       }
+      /* every page, lists as well as editors, uses the whole available width */
       .view {
         height: calc(100vh - 112px);
         display: flex;
         justify-content: center;
-      }
-      .view > * {
-        width: 100%;
-        max-width: 1280px;
-      }
-      .view.full {
         padding: 0 8px;
         box-sizing: border-box;
       }
-      .view.full > * {
+      .view > * {
+        width: 100%;
         max-width: none;
+      }
+      /* the same airy rows for the settings of every page */
+      .view {
+        --alarmo-row-padding: 16px 16px;
+        --alarmo-row-gap: 32px;
+        --alarmo-row-gap-narrow: 12px;
+        --alarmo-row-divider: 1px solid var(--divider-color);
+        --alarmo-row-info-flex: 1 1 50%;
+        --alarmo-row-line-height: 1.45;
+        --alarmo-row-control-max: 46%;
       }
       .view > *:last-child {
         margin-bottom: 20px;

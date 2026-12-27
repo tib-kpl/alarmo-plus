@@ -38,6 +38,7 @@ def _manager(states):
     manager._saved = {}
     manager._cancel_timer = None
     manager._generation = 0
+    manager._restored = set()
     return manager, hass
 
 
@@ -132,7 +133,7 @@ async def test_lamp_without_colour_flashes_then_goes_back():
     sequence = [c[1] for c in hass.services.calls]
     assert sequence == ["turn_on", "turn_off", "turn_on", "turn_off", "turn_on"]
     assert hass.services.calls[-1][2]["brightness"] == 90  # back to what it was
-    assert manager._saved == {}
+    assert "light.a" in manager._restored
 
 
 async def test_a_newer_indication_stops_the_flashing():
@@ -171,7 +172,7 @@ async def test_plug_flashes_and_goes_back_to_its_state():
         ("homeassistant", "turn_off"),
     ]
     assert services[-1] == ("homeassistant", "turn_on")  # it was on
-    assert manager._saved == {}
+    assert "switch.plug" in manager._restored
 
 
 async def test_turning_off_sends_no_parameters():
@@ -185,3 +186,27 @@ async def test_turning_off_sends_no_parameters():
             assert data == {}
         else:
             assert set(data) <= {"brightness_pct", "brightness"}
+
+
+async def test_two_indications_in_a_row_keep_the_original_state():
+    """A second test right after the first keeps the lamp's original state."""
+    states = {
+        "light.a": _light("on", supported_color_modes=["brightness"], brightness=200)
+    }
+    manager, hass = _manager(states)
+    manager.config["lights"] = ["light.a"]
+    manager.config["blink_interval"] = 0.001
+    with patch(
+        "custom_components.alarmo_plus.indicators.async_call_later",
+        return_value=lambda: None,
+    ):
+        await manager.async_indicate("disarmed")
+        await manager._async_blink("light.a", 1, 0.001, manager._generation)
+        # the device has not reported the restored state yet: it still reads "off"
+        states["light.a"] = _light("off", supported_color_modes=["brightness"])
+        hass.services.calls.clear()
+        await manager.async_indicate("armed_away")
+        await manager._async_blink("light.a", 3, 0.001, manager._generation)
+    # the lamp goes back to the ORIGINAL state: on, at 200
+    assert hass.services.calls[-1][1] == "turn_on"
+    assert hass.services.calls[-1][2]["brightness"] == 200

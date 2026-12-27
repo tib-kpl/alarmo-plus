@@ -112,6 +112,8 @@ class IndicatorManager:
         self._cancel_timer = None
         self._unsub = None
         self._generation = 0
+        # lamps already given back during the current series of indications
+        self._restored: set[str] = set()
         # the last state change seen, and what was done with it (for the panel)
         self.last_change: dict[str, Any] | None = None
 
@@ -183,10 +185,12 @@ class IndicatorManager:
         lights = [e for e in self.config["lights"] if self.hass.states.get(e)]
         if not lights:
             return "no_lights"
-        if not self._saved:
-            # remember what the lamps were doing, but only once: when the alarm
-            # changes state again before the end, the colours are not "saved"
-            self._saved = {e: self.hass.states.get(e) for e in lights}
+        # remember what each lamp was doing, but only once per series of
+        # indications: the state of a lamp that is flashing or just given back
+        # (the device may not have reported it yet) is not "what it was"
+        for entity_id in lights:
+            self._saved.setdefault(entity_id, self.hass.states.get(entity_id))
+            self._restored.discard(entity_id)
         self._generation += 1
         generation = self._generation
         rgb = hex_to_rgb(settings["color"])
@@ -227,9 +231,10 @@ class IndicatorManager:
                 await asyncio.sleep(interval)
         if generation != self._generation:
             return
-        saved = self._saved.pop(entity_id, None)
+        saved = self._saved.get(entity_id)
         if saved is not None and saved.state in ("on", "off"):
             await self._controller.update_entity(entity_id, saved, False, 0)
+        self._restored.add(entity_id)
 
     async def _async_switch(self, entity_id: str, on: bool, data: dict | None = None):
         """Switch a lamp or a plug on or off."""
@@ -274,7 +279,10 @@ class IndicatorManager:
             self._cancel_timer()
             self._cancel_timer = None
         saved, self._saved = self._saved, {}
+        restored, self._restored = self._restored, set()
         for entity_id, state in saved.items():
+            if entity_id in restored:
+                continue  # a flashing lamp is already back
             if state is None or state.state not in ("on", "off"):
                 continue
             await self._controller.update_entity(entity_id, state, False, 0)

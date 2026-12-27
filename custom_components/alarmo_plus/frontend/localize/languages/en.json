@@ -516,7 +516,11 @@
             },
             "title": {
               "heading": "Title",
-              "description": "Title for the notification message"
+              "description": "Title for the notification message",
+              "placeholders": {
+                "sensor_problem": "Alarm sensor needs attention",
+                "sensor_ok": "Alarm sensor back in order"
+              }
             },
             "message": {
               "heading": "Message",
@@ -529,7 +533,9 @@
                 "untriggered": "The alarm is no longer triggered.",
                 "arm_failure": "The alarm could not be armed right now, due to: {{open_sensors}}.",
                 "arming": "The alarm will be armed soon, please leave the house.",
-                "pending": "The alarm is about to trigger, disarm it quickly!"
+                "pending": "The alarm is about to trigger, disarm it quickly!",
+                "sensor_problem": "Sensor needing attention: {{sensor_name}} ({{sensor_reason}}).",
+                "sensor_ok": "{{sensor_name}} is back in order."
               }
             },
             "open_sensors_format": {
@@ -562,7 +568,9 @@
                 "untriggered": "Notify {target} when triggering stops",
                 "arm_failure": "Notify {target} on failure",
                 "arming": "Notify {target} when leaving",
-                "pending": "Notify {target} when arriving"
+                "pending": "Notify {target} when arriving",
+                "sensor_problem": "Notify {target} when a sensor needs attention",
+                "sensor_ok": "Notify {target} when a sensor is back in order"
               }
             },
             "delete": {
@@ -609,7 +617,9 @@
                 "untriggered": "Set {entity} to {state} when triggering stops",
                 "arm_failure": "Set {entity} to {state} on failure",
                 "arming": "Set {entity} to {state} when leaving",
-                "pending": "Set {entity} to {state} when arriving"
+                "pending": "Set {entity} to {state} when arriving",
+                "sensor_problem": "Set {entity} to {state} when a sensor needs attention",
+                "sensor_ok": "Set {entity} to {state} when a sensor is back in order"
               }
             }
           }

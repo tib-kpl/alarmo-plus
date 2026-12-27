@@ -516,7 +516,11 @@
             },
             "title": {
               "heading": "Titre",
-              "description": "Titre du message de la notification"
+              "description": "Titre du message de la notification",
+              "placeholders": {
+                "sensor_problem": "Capteur de l'alarme à vérifier",
+                "sensor_ok": "Capteur de l'alarme de nouveau en ordre"
+              }
             },
             "message": {
               "heading": "Message",
@@ -529,7 +533,9 @@
                 "untriggered": "L'alarme n'est plus déclenchée.",
                 "arm_failure": "L'alarme n'a pas pu être armée pour le moment, à cause de : {{open_sensors}}.",
                 "arming": "L'alarme sera bientôt armée, veuillez quitter la maison.",
-                "pending": "L'alarme est sur le point de se déclencher, désarmez-la rapidement !"
+                "pending": "L'alarme est sur le point de se déclencher, désarmez-la rapidement !",
+                "sensor_problem": "Capteur à vérifier : {{sensor_name}} ({{sensor_reason}}).",
+                "sensor_ok": "{{sensor_name}} est de nouveau en ordre."
               }
             },
             "open_sensors_format": {
@@ -562,7 +568,9 @@
                 "untriggered": "Notifie {target} quand le temps de déclenchement est terminé",
                 "arm_failure": "Notifie {target} en cas d'échec de l'armement",
                 "arming": "Notifie {target} lors du départ de la maison",
-                "pending": "Notifie {target} lors du retour à la maison"
+                "pending": "Notifie {target} lors du retour à la maison",
+                "sensor_problem": "Notifier {target} quand un capteur demande votre attention",
+                "sensor_ok": "Notifier {target} quand un capteur est de nouveau en ordre"
               }
             },
             "delete": {
@@ -609,7 +617,9 @@
                 "untriggered": "Mettre {entity} à {state} quand le temps de déclenchement s'arrête",
                 "arm_failure": "Mettre {entity} à {state} en cas d'échec de l'armement",
                 "arming": "Mettre {entity} à {state} lors du départ de la maison",
-                "pending": "Mettre {entity} à {state} lors du retour à la maison"
+                "pending": "Mettre {entity} à {state} lors du retour à la maison",
+                "sensor_problem": "Mettre {entity} sur {state} quand un capteur demande votre attention",
+                "sensor_ok": "Mettre {entity} sur {state} quand un capteur est de nouveau en ordre"
               }
             }
           }

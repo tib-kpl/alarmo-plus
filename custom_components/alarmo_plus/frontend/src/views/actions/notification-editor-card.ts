@@ -239,6 +239,7 @@ export class NotificationEditorCard extends LitElement {
               this.hass.language
             )}"
                           .value=${this.config.actions[0].data?.title || ''}
+                          .placeholder=${this._titlePlaceholder()}
                           @input=${this._setTitle}
                           ?invalid=${this.errors.title}
                         ></ha-input>
@@ -769,6 +770,13 @@ export class NotificationEditorCard extends LitElement {
     return '';
   }
 
+  private _titlePlaceholder() {
+    const event = this.config.triggers[0].event;
+    // only some events come with a default title
+    if (event != EAlarmEvent.SensorProblem && event != EAlarmEvent.SensorOk) return '';
+    return localize(`panels.actions.cards.new_notification.fields.title.placeholders.${event}`, this.hass.language);
+  }
+
   private _messagePlaceholder() {
     const event = this.config.triggers[0].event;
     if (!event) return '';
@@ -783,6 +791,17 @@ export class NotificationEditorCard extends LitElement {
     //fill in message placeholder
     if (!isValidString(action.data?.message) && this.viewMode == ViewMode.UI && this._messagePlaceholder()) {
       action = { ...action, data: { ...action.data, message: this._messagePlaceholder() } };
+      Object.assign(data, { actions: Object.assign(data.actions, { [0]: action }) });
+    }
+
+    //fill in title placeholder
+    if (
+      !isValidString(action.data?.title) &&
+      this.viewMode == ViewMode.UI &&
+      this._titlePlaceholder() &&
+      (!action.service || computeDomain(action.service) == 'notify')
+    ) {
+      action = { ...action, data: { ...action.data, title: this._titlePlaceholder() } };
       Object.assign(data, { actions: Object.assign(data.actions, { [0]: action }) });
     }
 

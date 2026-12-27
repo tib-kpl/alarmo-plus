@@ -166,6 +166,21 @@ export class PresenceEditorCard extends LitElement {
       .sort(sortAlphabetically);
   }
 
+  /** What the shutter routine measures right now (from the state of the simulation). */
+  private renderHeatNow() {
+    const check = this.stateObj?.attributes?.shutters_heat_check as
+      | { bright: boolean; hot: boolean; temperature: number | null }
+      | undefined;
+    if (!check) return '';
+    const t = (k: string) => localize(`panels.presence.cards.editor.shutters.${k}`, this.hass.language);
+    return html`
+      <div class="card-content muted">
+        ${t('heat_now')}: ${check.bright ? t('bright') : t('not_bright')},
+        ${check.hot ? t('hot') : t('not_hot')}${check.temperature !== null ? ` (${Math.round(check.temperature)}°)` : ''}
+      </div>
+    `;
+  }
+
   private weatherOptions(): Option[] {
     return Object.keys(this.hass.states)
       .filter(id => id.startsWith('weather.'))
@@ -294,6 +309,12 @@ export class PresenceEditorCard extends LitElement {
             ? html`
                   ${this.shutterNumber('heat_position', 'heat_position')}
                   <ha-alert alert-type="info">${t('heat.source_info')}</ha-alert>
+                  ${!cfg.lux_entity && !cfg.temp_entity && !this.weatherOptions().length
+            ? html`
+                        <ha-alert alert-type="warning">${t('no_source_warning')}</ha-alert>
+                      `
+            : ''}
+                  ${this.renderHeatNow()}
                   <alarmo-settings-row .narrow=${this.narrow}>
                     <span slot="heading">${t('weather_entity.heading')}</span>
                     <span slot="description">${t('weather_entity.description')}</span>

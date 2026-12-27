@@ -844,7 +844,7 @@
             "heat": {
               "heading": "Les baisser quand il fait chaud et clair",
               "description": "En journée, baisse les volets à la position indiquée quand il fait clair et chaud, puis les remonte ensuite (nécessite des volets qui indiquent leur position). Sans capteurs, il s'appuie sur la météo et sur le soleil.",
-              "source_info": "Sans capteur de luminosité, « clair » veut dire que le soleil est assez haut (sa position est calculée par Home Assistant à partir de l'emplacement de votre maison, Paramètres > Général > Carte) et que la météo est ensoleillée ou partiellement nuageuse. Sans capteur de température, on utilise la température de l'entité météo. Les capteurs, s'ils sont choisis, sont prioritaires."
+              "source_info": "Sans aucun capteur, « clair » veut dire que le soleil est assez haut (Home Assistant calcule sa position à partir de l'emplacement de votre maison, Paramètres > Général > Carte) et que la météo est ensoleillée ou partiellement nuageuse ; la température vient de l'entité météo. Dès que vous choisissez un capteur, seuls vos capteurs sont utilisés (luminosité et/ou température)."
             },
             "heat_position": {
               "heading": "Position par forte chaleur (%)",
@@ -877,7 +877,13 @@
             "sun_elevation_min": {
               "heading": "Hauteur minimale du soleil (°)",
               "description": "Sans capteur de luminosité, le soleil doit être au moins à cette hauteur au-dessus de l'horizon (environ 25° en été vers midi)."
-            }
+            },
+            "no_source_warning": "La baisse par forte chaleur est activée mais il n'y a ni capteur ni entité météo : les volets ne seront jamais baissés. Choisissez un capteur, ou ajoutez une intégration météo dans Home Assistant.",
+            "heat_now": "Mesuré actuellement",
+            "bright": "clair",
+            "not_bright": "pas assez clair",
+            "hot": "chaud",
+            "not_hot": "pas assez chaud"
           },
           "tabs": {
             "status": "État",

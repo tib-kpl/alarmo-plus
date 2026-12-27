@@ -844,7 +844,7 @@
             "heat": {
               "heading": "Lower them when it is hot and bright",
               "description": "During the day, lower the shutters to the given position when it is bright and hot, and raise them again afterwards (needs shutters that report their position). Without sensors it relies on the weather and on the sun.",
-              "source_info": "Without a light sensor, \"bright\" means the sun is high enough (its position is computed by Home Assistant from the location of your home, Settings > General > Map) and the weather is sunny or partly cloudy. Without a temperature sensor, the temperature of the weather entity is used. Sensors, when chosen, take priority."
+              "source_info": "Without any sensor, \"bright\" means the sun is high enough (Home Assistant computes its position from the location of your home, Settings > General > Map) and the weather is sunny or partly cloudy; the temperature comes from the weather entity. As soon as you choose a sensor, only your chosen sensors are used (a light sensor and/or a temperature sensor)."
             },
             "heat_position": {
               "heading": "Position when hot (%)",
@@ -877,7 +877,13 @@
             "sun_elevation_min": {
               "heading": "Minimum sun height (°)",
               "description": "Without a light sensor, the sun must be at least this high above the horizon (about 25° in summer around midday)."
-            }
+            },
+            "no_source_warning": "Heat lowering is on but there is no sensor and no weather entity: the shutters will never be lowered. Choose a sensor, or add a weather integration in Home Assistant.",
+            "heat_now": "Currently measured",
+            "bright": "bright",
+            "not_bright": "not bright",
+            "hot": "hot",
+            "not_hot": "not hot"
           },
           "tabs": {
             "status": "Status",

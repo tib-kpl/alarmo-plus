@@ -36,6 +36,7 @@ export class AlarmViewGeneral extends SubscribeMixin(LitElement) {
   @property() data?: Partial<AlarmoConfig>;
 
   @property() legacyAvailable = false;
+  @property() haUsers: { id: string; name: string; is_owner: boolean; group_ids: string[]; system_generated: boolean }[] = [];
   @property() config?: AlarmoConfig;
   @property() areas: Dictionary<AlarmoArea> = {};
   @property() automations: Dictionary<AlarmoAutomation> = {};
@@ -50,6 +51,12 @@ export class AlarmViewGeneral extends SubscribeMixin(LitElement) {
       return;
     }
     this.legacyAvailable = (await fetchLegacyAlarmo(this.hass)).available;
+    try {
+      // only administrators may list the users (and grant access)
+      this.haUsers = await this.hass.callWS({ type: 'config/auth/list' });
+    } catch (_e) {
+      this.haUsers = [];
+    }
     this.config = await fetchConfig(this.hass);
     this.areas = await fetchAreas(this.hass);
     this.automations = await fetchAutomations(this.hass);
@@ -67,6 +74,36 @@ export class AlarmViewGeneral extends SubscribeMixin(LitElement) {
         </div>
       </ha-card>
     `;
+  }
+
+  private renderAccessCard() {
+    const candidates = this.haUsers.filter(u => !u.system_generated && !u.group_ids.includes('system-admin'));
+    if (!candidates.length) return '';
+    const t = (k: string) => localize(`panels.general.cards.panel_access.${k}`, this.hass!.language);
+    const allowed = this.config?.panel_users || [];
+    return html`
+      <ha-card header="${t('title')}">
+        <div class="card-content">${t('description')}</div>
+        ${candidates.map(
+      u => html`
+            <alarmo-settings-row .narrow=${this.narrow}>
+              <span slot="heading">${u.name}</span>
+              <ha-switch
+                ?checked=${allowed.includes(u.id)}
+                @change=${(ev: Event) => this.toggleAccess(u.id, (ev.target as HTMLInputElement).checked)}
+              ></ha-switch>
+            </alarmo-settings-row>
+          `
+    )}
+      </ha-card>
+    `;
+  }
+
+  private toggleAccess(id: string, allow: boolean) {
+    const current = (this.config?.panel_users || []).filter(e => e != id);
+    const panel_users = allow ? [...current, id] : current;
+    this.config = { ...this.config!, panel_users };
+    saveConfig(this.hass!, { panel_users }).catch(e => handleError(e, this.shadowRoot!.querySelector('ha-card') as HTMLElement));
   }
 
   private async importClick(ev: Event) {
@@ -115,7 +152,7 @@ export class AlarmViewGeneral extends SubscribeMixin(LitElement) {
       `;
     } else {
       return html`
-        ${this.renderImportCard()}
+        ${this.renderImportCard()} ${this.renderAccessCard()}
         <ha-card header="${localize('panels.general.title', this.hass.language)}">
           <div class="card-content">
             ${localize('panels.general.cards.general.description', this.hass.language)}

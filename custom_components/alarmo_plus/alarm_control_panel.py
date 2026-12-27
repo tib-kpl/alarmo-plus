@@ -343,6 +343,14 @@ class AlarmoBaseEntity(AlarmControlPanelEntity, RestoreEntity):
             return None
 
     @property
+    def silent(self) -> bool:
+        """Whether the current trigger is silent (no siren actions expected)."""
+        return bool(getattr(self, "_silent", False)) and self._state in (
+            AlarmControlPanelState.PENDING,
+            AlarmControlPanelState.TRIGGERED,
+        )
+
+    @property
     def changed_by(self):
         """Last change triggered by."""
         return self._changed_by
@@ -438,6 +446,7 @@ class AlarmoBaseEntity(AlarmControlPanelEntity, RestoreEntity):
             "bypassed_sensors": self.bypassed_sensors,
             "delay": self.delay,
             "last_triggered": self.last_triggered,
+            "silent": self.silent,
         }
 
     async def _validate_code(self, code, to_state):  # noqa PLR0911
@@ -766,7 +775,10 @@ class AlarmoBaseEntity(AlarmControlPanelEntity, RestoreEntity):
     @abstractmethod
     @callback
     def async_trigger(
-        self, entry_delay: int | None = None, open_sensors: dict[str, str] | None = None
+        self,
+        entry_delay: int | None = None,
+        open_sensors: dict[str, str] | None = None,
+        silent: bool = False,
     ):
         """Trigger the alarm."""
 
@@ -1164,9 +1176,20 @@ class AlarmoAreaEntity(AlarmoBaseEntity):
 
     @callback
     def async_trigger(  # noqa PLR0912, PLR0915
-        self, entry_delay: int | None = None, open_sensors: dict[str, str] | None = None
+        self,
+        entry_delay: int | None = None,
+        open_sensors: dict[str, str] | None = None,
+        silent: bool = False,
     ):
         """Trigger request. Can be called multiple times for timer shortening or immediate triggers."""  # noqa: E501
+        if self._state in (
+            AlarmControlPanelState.PENDING,
+            AlarmControlPanelState.TRIGGERED,
+        ):
+            # a sensor that is not silent makes the whole alarm audible
+            self._silent = self._silent and silent
+        else:
+            self._silent = silent
         if not self.arm_mode:
             effective_entry_delay = 0
         else:
@@ -1726,11 +1749,14 @@ class AlarmoMasterEntity(AlarmoBaseEntity):
         self,
         entry_delay: int | None = None,
         open_sensors: dict[str, str] | None = None,
+        silent: bool = False,
     ):
         """Handle triggering via service call."""
         for item in self.hass.data[const.DOMAIN]["areas"].values():
             if item.state != self._revert_state:
-                item.async_trigger(entry_delay=entry_delay, open_sensors=open_sensors)
+                item.async_trigger(
+                    entry_delay=entry_delay, open_sensors=open_sensors, silent=silent
+                )
 
     def update_ready_to_arm_modes(self):
         """Set arm modes which are ready for arming (no blocking sensors)."""

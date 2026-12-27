@@ -139,6 +139,10 @@
           "confirm": "Importer la configuration d'Alarmo et supprimer l'entrée Alarmo d'origine ? Votre configuration Alarmo Plus actuelle sera remplacée.",
           "done": "Import terminé : {areas} zone(s), {sensors} capteur(s). Redémarrez Home Assistant maintenant, puis désinstallez les fichiers de l'Alarmo d'origine.",
           "failed": "L'import a échoué."
+        },
+        "panel_access": {
+          "title": "Accès au panneau",
+          "description": "Les administrateurs ont toujours accès. Donnez accès au panneau Alarmo à ces autres utilisateurs de Home Assistant :"
         }
       },
       "dialogs": {
@@ -274,6 +278,10 @@
             "trigger_unavailable": {
               "heading": "Déclenchement lorsqu'il n'est pas disponible",
               "description": "Lorsque l'état du capteur devient `` indisponible '', cela activera l'alarme."
+            },
+            "silent": {
+              "heading": "Déclenchement silencieux",
+              "description": "Quand ce capteur déclenche l'alarme, elle est silencieuse : les actions réglées sur « alarmes normales seulement » ne s'exécutent pas. Utilisez l'option « Alarmes silencieuses » de vos actions pour choisir ce qui se passe."
             }
           },
           "actions": {
@@ -579,6 +587,19 @@
                 "pending": "Mettre {entity} à {state} lors du retour à la maison"
               }
             }
+          }
+        },
+        "filters": {
+          "sensors": {
+            "heading": "Seulement pour ces capteurs",
+            "description": "Facultatif. L'action ne s'exécute que si l'un de ces capteurs est à l'origine de l'évènement. Laissez vide pour tous les capteurs."
+          },
+          "silent": {
+            "heading": "Alarmes silencieuses",
+            "description": "Choisit si l'action s'exécute pour les alarmes normales, silencieuses, ou les deux. Les sirènes doivent être limitées aux alarmes normales.",
+            "any": "Normales et silencieuses",
+            "normal": "Alarmes normales seulement",
+            "silent": "Alarmes silencieuses seulement"
           }
         }
       }

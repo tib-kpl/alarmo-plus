@@ -87,6 +87,7 @@ class Config:
     ignore_blocking_sensors_after_trigger = attr.ib(type=bool, default=False)
     master = attr.ib(type=MasterConfig, default=MasterConfig())
     mqtt = attr.ib(type=MqttConfig, default=MqttConfig())
+    panel_users = attr.ib(type=list, default=[])
 
 
 @attr.s(slots=True, frozen=True)
@@ -108,6 +109,7 @@ class SensorEntry:
     enabled = attr.ib(type=bool, default=True)
     entry_delay = attr.ib(type=int, default=None)
     delay_on = attr.ib(type=int, default=None)
+    silent = attr.ib(type=bool, default=False)
 
 
 @attr.s(slots=True, frozen=True)
@@ -133,6 +135,10 @@ class AlarmoTriggerEntry:
     event = attr.ib(type=str, default="")
     area = attr.ib(type=str, default=None)
     modes = attr.ib(type=list, default=[])
+    # only for triggered/pending/arm_failure: limit to these sensors (empty = all)
+    sensors = attr.ib(type=list, default=[])
+    # only for triggered/pending: "any", "normal" or "silent"
+    silent = attr.ib(type=str, default="any")
 
 
 @attr.s(slots=True, frozen=True)
@@ -180,7 +186,7 @@ def parse_automation_entry(data: dict):
 
     def create_trigger_entity(config: dict):
         if "event" in config:
-            return AlarmoTriggerEntry(**config)
+            return AlarmoTriggerEntry(**_known_fields(AlarmoTriggerEntry, config))
         else:
             return EntityTriggerEntry(**config)
 
@@ -365,6 +371,7 @@ class AlarmoStorage:
                 ignore_blocking_sensors_after_trigger=data["config"].get(
                     "ignore_blocking_sensors_after_trigger", False
                 ),
+                panel_users=list(data["config"].get("panel_users", [])),
             )
 
             if "mqtt" in data["config"]:

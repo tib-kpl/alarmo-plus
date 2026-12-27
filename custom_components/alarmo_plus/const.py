@@ -23,6 +23,9 @@ MANUFACTURER = "@nielsfaber"
 DOMAIN = "alarmo_plus"
 
 MIN_CODE_LENGTH = 4
+ATTR_PANEL_USERS = "panel_users"
+ATTR_SILENT = "silent"
+ATTR_SENSORS = "sensors"
 
 CUSTOM_COMPONENTS = "custom_components"
 INTEGRATION_FOLDER = DOMAIN
@@ -229,6 +232,7 @@ SERVICE_SKIP_DELAY_SCHEMA = cv.make_entity_service_schema(
 )
 
 SERVICE_BYPASS = "bypass"
+SERVICE_TRIGGER = "trigger"
 SERVICE_PRESENCE_START = "presence_start"
 SERVICE_PRESENCE_STOP = "presence_stop"
 SERVICE_PRESENCE_TOGGLE = "presence_toggle"

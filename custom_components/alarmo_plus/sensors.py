@@ -766,6 +766,13 @@ class SensorHandler:
         )
         return True
 
+    def _is_silent(self, open_sensors: dict) -> bool:
+        """A trigger is silent when every sensor that caused it is silent."""
+        sensors = [e for e in open_sensors if e in self._config]
+        return bool(sensors) and all(
+            self._config[e].get(const.ATTR_SILENT, False) for e in sensors
+        )
+
     def _execute_sensor_trigger(self, entity: str, new_state: str):
         """Execute sensor trigger logic (called directly or after trigger delay)."""
         sensor_config = self._config[entity]
@@ -784,7 +791,11 @@ class SensorHandler:
                 "Alarm is triggered due to an always-on sensor: %s",
                 entity,
             )
-            alarm_entity.async_trigger(entry_delay=0, open_sensors=open_sensors)
+            alarm_entity.async_trigger(
+                entry_delay=0,
+                open_sensors=open_sensors,
+                silent=self._is_silent(open_sensors),
+            )
 
         elif alarm_state == AlarmControlPanelState.ARMING:
             # sensor triggered while arming, abort arming
@@ -807,11 +818,17 @@ class SensorHandler:
             open_sensors.pop(ATTR_GROUP_ID, None)
             if entry_delay == 0:
                 # immediate trigger (no entry delay)
-                alarm_entity.async_trigger(entry_delay=0, open_sensors=open_sensors)
+                alarm_entity.async_trigger(
+                    entry_delay=0,
+                    open_sensors=open_sensors,
+                    silent=self._is_silent(open_sensors),
+                )
             else:
                 # use calculated delay (could be None for area default)
                 alarm_entity.async_trigger(
-                    entry_delay=entry_delay, open_sensors=open_sensors
+                    entry_delay=entry_delay,
+                    open_sensors=open_sensors,
+                    silent=self._is_silent(open_sensors),
                 )
 
         elif alarm_state == AlarmControlPanelState.PENDING:
@@ -829,11 +846,17 @@ class SensorHandler:
 
             if entry_delay == 0:
                 # immediate trigger
-                alarm_entity.async_trigger(entry_delay=0, open_sensors=open_sensors)
+                alarm_entity.async_trigger(
+                    entry_delay=0,
+                    open_sensors=open_sensors,
+                    silent=self._is_silent(open_sensors),
+                )
             else:
                 # use calculated delay for possible timer shortening
                 alarm_entity.async_trigger(
-                    entry_delay=entry_delay, open_sensors=open_sensors
+                    entry_delay=entry_delay,
+                    open_sensors=open_sensors,
+                    silent=self._is_silent(open_sensors),
                 )
 
         self.update_ready_to_arm_status(sensor_config["area"])

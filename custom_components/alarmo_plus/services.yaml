@@ -257,3 +257,17 @@ bypass:
       required: false
       selector:
         boolean:
+trigger:
+  fields:
+    entity_id:
+      example: "alarm_control_panel.alarmo"
+      required: true
+      selector:
+        entity:
+          integration: alarmo_plus
+          domain: alarm_control_panel
+    silent:
+      default: false
+      required: false
+      selector:
+        boolean:

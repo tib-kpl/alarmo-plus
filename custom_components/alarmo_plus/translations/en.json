@@ -211,6 +211,20 @@
           "description": "End the bypass as soon as the sensor was opened and closed again."
         }
       }
+    },
+    "trigger": {
+      "name": "Trigger alarm",
+      "description": "Trigger the alarm immediately, optionally in silent mode (actions set for normal alarms are not run).",
+      "fields": {
+        "entity_id": {
+          "name": "Entity ID",
+          "description": "Alarm entity to trigger."
+        },
+        "silent": {
+          "name": "Silent",
+          "description": "Trigger silently."
+        }
+      }
     }
   },
   "selector": {

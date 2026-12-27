@@ -74,6 +74,28 @@ def validate_trigger(trigger, to_state, from_state=None):
         return False
 
 
+def validate_sensors(trigger, open_sensors):
+    """Check the optional sensor filter of a trigger."""
+    wanted = trigger.get(const.ATTR_SENSORS) or []
+    if not wanted:
+        return True
+    return any(sensor in (open_sensors or {}) for sensor in wanted)
+
+
+def validate_silent(trigger, silent):
+    """Check the optional silent/normal filter of a trigger."""
+    mode = trigger.get(const.ATTR_SILENT) or "any"
+    if mode == "silent":
+        return bool(silent)
+    if mode == "normal":
+        return not silent
+    return True
+
+
+SENSOR_EVENTS = ("triggered", "pending", EVENT_ARM_FAILURE)
+SILENT_EVENTS = ("triggered", "pending")
+
+
 class AutomationHandler:
     """Handle automations."""
 
@@ -136,6 +158,14 @@ class AutomationHandler:
                         validate_area(trigger, area_id, self.hass)
                         and validate_modes(trigger, alarm_entity._arm_mode)
                         and validate_trigger(trigger, new_state, old_state)
+                        and (
+                            trigger.get(const.ATTR_EVENT) not in SENSOR_EVENTS
+                            or validate_sensors(trigger, alarm_entity.open_sensors)
+                        )
+                        and (
+                            trigger.get(const.ATTR_EVENT) not in SILENT_EVENTS
+                            or validate_silent(trigger, alarm_entity.silent)
+                        )
                     ):
                         await self.async_execute_automation(automation_id, alarm_entity)
 
@@ -167,6 +197,7 @@ class AutomationHandler:
                         validate_area(trigger, area_id, self.hass)
                         and validate_modes(trigger, alarm_entity._arm_mode)
                         and validate_trigger(trigger, EVENT_ARM_FAILURE)
+                        and validate_sensors(trigger, args.get("open_sensors"))
                     ):
                         await self.async_execute_automation(automation_id, alarm_entity)
 

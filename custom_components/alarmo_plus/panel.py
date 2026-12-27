@@ -21,6 +21,8 @@ from .const import (
 
 _LOGGER = logging.getLogger(__name__)
 
+STATIC_FLAG = f"{DOMAIN}_static_registered"
+
 
 async def async_register_panel(hass):
     """Register the panel."""
@@ -33,8 +35,17 @@ async def async_register_panel(hass):
     except OSError:
         cache_bust = 0
 
-    await hass.http.async_register_static_paths(
-        [StaticPathConfig(PANEL_URL, view_url, cache_headers=False)]
+    if not hass.data.get(STATIC_FLAG):
+        await hass.http.async_register_static_paths(
+            [StaticPathConfig(PANEL_URL, view_url, cache_headers=False)]
+        )
+        hass.data[STATIC_FLAG] = True
+
+    coordinator = hass.data.get(DOMAIN, {}).get("coordinator")
+    panel_users = (
+        coordinator.store.async_get_config().get("panel_users", [])
+        if coordinator
+        else []
     )
 
     await panel_custom.async_register_panel(
@@ -44,7 +55,9 @@ async def async_register_panel(hass):
         module_url=f"{PANEL_URL}?v={VERSION}&m={cache_bust}",
         sidebar_title=PANEL_TITLE,
         sidebar_icon=PANEL_ICON,
-        require_admin=True,
+        # the API enforces who may really use it; the sidebar entry is only shown
+        # to everybody when non-admin users were granted access
+        require_admin=not panel_users,
         config={},
         config_panel_domain=DOMAIN,
     )

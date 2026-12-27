@@ -96,6 +96,7 @@ export type AlarmoConfig = {
   ignore_blocking_sensors_after_trigger: boolean;
   mqtt: MqttConfig;
   master: MasterConfig;
+  panel_users?: string[];
 };
 
 export type AlarmoSensor = {
@@ -116,6 +117,7 @@ export type AlarmoSensor = {
   new_entity_id?: string;
   entry_delay: number | null;
   delay_on: number | null;
+  silent?: boolean;
 };
 
 export type AlarmoUser = {
@@ -136,6 +138,8 @@ export type AutomationTrigger = {
   event?: EAlarmEvent;
   area?: string | number;
   modes?: EArmModes[];
+  sensors?: string[];
+  silent?: 'any' | 'normal' | 'silent';
 };
 
 export type AutomationAction = {

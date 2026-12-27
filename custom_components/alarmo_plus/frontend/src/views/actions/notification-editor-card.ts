@@ -14,6 +14,7 @@ import {
 
 import { handleError, omit, showErrorDialog, isDefined, computeName, computeDomain, navigate, prettyPrint } from '../../helpers';
 import { saveAutomation, fetchAreas, fetchConfig, deleteAutomation } from '../../data/websockets';
+import { AlarmoTriggerFilters } from '../../components/alarmo-trigger-filters';
 import { localize } from '../../../localize/localize';
 import {
   computeEventDisplay,
@@ -38,6 +39,7 @@ import { exportPath } from '../../common/navigation';
 import { loadHaYamlEditor } from '../../load-ha-elements';
 
 import '../../components/alarmo-selector';
+import '../../components/alarmo-trigger-filters';
 import '../../components/alarmo-select';
 import '../../components/alarmo-chip-set';
 
@@ -160,7 +162,7 @@ export class NotificationEditorCard extends LitElement {
               `
         : ''}
 
-          <alarmo-settings-row .narrow=${this.narrow} .large=${true} last>
+          <alarmo-settings-row .narrow=${this.narrow} .large=${true} ?last=${!AlarmoTriggerFilters.applies(this.config.triggers[0].event)}>
             <span slot="heading">
               ${localize('panels.actions.cards.new_notification.fields.mode.heading', this.hass.language)}
             </span>
@@ -179,6 +181,13 @@ export class NotificationEditorCard extends LitElement {
               ?invalid=${this.errors.modes}
             ></alarmo-selector>
           </alarmo-settings-row>
+
+          <alarmo-trigger-filters
+            .hass=${this.hass}
+            .narrow=${this.narrow}
+            .trigger=${this.config.triggers[0]}
+            @filters-changed=${this._setFilters}
+          ></alarmo-trigger-filters>
         </div>
       </ha-card>
 
@@ -497,6 +506,13 @@ export class NotificationEditorCard extends LitElement {
 
     this.config = { ...this.config, triggers: triggerConfig };
     if (Object.keys(this.errors).includes('area')) this._validateConfig();
+  }
+
+  private _setFilters(ev: CustomEvent) {
+    ev.stopPropagation();
+    const triggerConfig = this.config.triggers;
+    Object.assign(triggerConfig, { [0]: { ...triggerConfig[0], ...ev.detail } });
+    this.config = { ...this.config, triggers: triggerConfig };
   }
 
   private _setModes(ev: CustomEvent) {

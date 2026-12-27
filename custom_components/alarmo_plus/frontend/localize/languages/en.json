@@ -139,6 +139,10 @@
           "confirm": "Import the Alarmo configuration and remove the original Alarmo entry? Your current Alarmo Plus configuration will be replaced.",
           "done": "Import done: {areas} area(s), {sensors} sensor(s). Please restart Home Assistant now, then uninstall the original Alarmo files.",
           "failed": "The import failed."
+        },
+        "panel_access": {
+          "title": "Panel access",
+          "description": "Administrators always have access. Grant access to the Alarmo panel to these other Home Assistant users:"
         }
       },
       "dialogs": {
@@ -274,6 +278,10 @@
             "trigger_unavailable": {
               "heading": "Trigger when unavailable",
               "description": "When the sensor state becomes 'unavailable', this will activate the sensor."
+            },
+            "silent": {
+              "heading": "Silent trigger",
+              "description": "When this sensor triggers the alarm, the alarm is silent: actions set to \"only normal alarms\" are not run. Use the \"Silent alarms\" option of your actions to choose what happens."
             }
           },
           "actions": {
@@ -579,6 +587,19 @@
                 "pending": "Set {entity} to {state} when arriving"
               }
             }
+          }
+        },
+        "filters": {
+          "sensors": {
+            "heading": "Only for these sensors",
+            "description": "Optional. The action only runs when one of these sensors caused the event. Leave empty for any sensor."
+          },
+          "silent": {
+            "heading": "Silent alarms",
+            "description": "Choose whether the action runs for normal alarms, silent alarms, or both. Sirens should be limited to normal alarms.",
+            "any": "Normal and silent",
+            "normal": "Only normal alarms",
+            "silent": "Only silent alarms"
           }
         }
       }

@@ -211,6 +211,20 @@
           "description": "Termine le contournement dès que le capteur a été ouvert puis refermé."
         }
       }
+    },
+    "trigger": {
+      "name": "Déclencher l'alarme",
+      "description": "Déclenche l'alarme immédiatement, au choix en mode silencieux (les actions prévues pour une alarme normale ne s'exécutent pas).",
+      "fields": {
+        "entity_id": {
+          "name": "Entité",
+          "description": "Entité d'alarme à déclencher."
+        },
+        "silent": {
+          "name": "Silencieux",
+          "description": "Déclenche sans bruit."
+        }
+      }
     }
   },
   "selector": {

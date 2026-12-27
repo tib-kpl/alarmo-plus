@@ -208,6 +208,10 @@ class AlarmoCoordinator(DataUpdateCoordinator):
 
         self.store.async_update_config(data)
         async_dispatcher_send(self.hass, "alarmo_plus_config_updated")
+        if const.ATTR_PANEL_USERS in data:
+            # who sees the sidebar entry changed
+            async_unregister_panel(self.hass)
+            await async_register_panel(self.hass)
 
     async def async_update_area_config(
         self,
@@ -693,6 +697,30 @@ def register_presence_services(hass):
                     vol.Coerce(int), vol.Range(min=1, max=3600)
                 ),
                 vol.Optional("until_closed", default=True): cv.boolean,
+            }
+        ),
+    )
+
+    async def async_srv_trigger(call):
+        data = hass.data[const.DOMAIN]
+        entities = list(data["areas"].values())
+        if data["master"]:
+            entities.append(data["master"])
+        for entity in entities:
+            if entity.entity_id == call.data["entity_id"]:
+                entity.async_trigger(entry_delay=0, silent=call.data["silent"])
+                return
+        _LOGGER.error("Alarm entity %s not found", call.data["entity_id"])
+
+    async_register_admin_service(
+        hass,
+        const.DOMAIN,
+        const.SERVICE_TRIGGER,
+        async_srv_trigger,
+        schema=vol.Schema(
+            {
+                vol.Required("entity_id"): cv.entity_id,
+                vol.Optional("silent", default=False): cv.boolean,
             }
         ),
     )

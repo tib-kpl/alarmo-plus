@@ -1252,7 +1252,7 @@ var e=function(a,t){return e=Object.setPrototypeOf||{__proto__:[]}instanceof Arr
     div.table-row {
       display: flex;
       width: 100%;
-      height: 52px;
+      min-height: 52px;
       border-top: 1px solid var(--divider-color);
       flex-direction: row;
       position: relative;
@@ -1265,7 +1265,7 @@ var e=function(a,t){return e=Object.setPrototypeOf||{__proto__:[]}instanceof Arr
       box-sizing: border-box;
     }
     div.table-cell.text {
-      padding: 4px 16px;
+      padding: 8px 16px;
     }
     div.table-cell.grow {
       flex-grow: 1;

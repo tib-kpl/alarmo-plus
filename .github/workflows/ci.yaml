@@ -1,0 +1,113 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  lint:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/ruff-action@v3
+
+  tests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+        with:
+          version: latest
+      - run: uv run pytest tests
+
+  hassfest:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: home-assistant/actions/hassfest@master
+
+  hacs:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: hacs/action@main
+        with:
+          category: integration
+
+  frontend:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Install, lint and build
+        working-directory: custom_components/alarmo/frontend
+        run: |
+          npm install
+          npm run lint:check
+          npm run build
+      - uses: actions/upload-artifact@v4
+        with:
+          name: frontend-dist
+          path: custom_components/alarmo/frontend/dist/alarm-panel.js
+
+  release:
+    # one release per commit on main, once every check above has passed
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    needs: [lint, tests, hassfest, hacs, frontend]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/download-artifact@v4
+        with:
+          name: frontend-dist
+          path: custom_components/alarmo/frontend/dist
+
+      - name: Compute version
+        id: version
+        run: |
+          base=$(python3 -c "import json;print(json.load(open('custom_components/alarmo/manifest.json'))['version'].split('-')[0])")
+          version="${base}-plus.${GITHUB_RUN_NUMBER}"
+          echo "version=${version}" >> "$GITHUB_OUTPUT"
+          echo "tag=v${version}" >> "$GITHUB_OUTPUT"
+
+      - name: Patch version
+        run: |
+          python3 - "${{ steps.version.outputs.version }}" <<'PY'
+          import json, re, sys
+          v = sys.argv[1]
+          p = 'custom_components/alarmo/manifest.json'
+          m = json.load(open(p))
+          m['version'] = v
+          json.dump(m, open(p, 'w'), indent=2)
+          p = 'custom_components/alarmo/const.py'
+          s = open(p).read()
+          open(p, 'w').write(re.sub(r'^VERSION = ".*"$', f'VERSION = "{v}"', s, flags=re.M))
+          PY
+
+      - name: Zip integration
+        run: |
+          cd custom_components/alarmo
+          zip -r ../../alarmo.zip . -x '*__pycache__*' 'frontend/node_modules/*' 'frontend/src/*' 'frontend/localize/*' 'frontend/package*.json' 'frontend/tsconfig.json' 'frontend/rollup.config.js' 'frontend/eslint.config.js' 'frontend/.*'
+          unzip -l ../../alarmo.zip | grep -q 'frontend/dist/alarm-panel.js'
+
+      - name: Publish release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          gh release create "${{ steps.version.outputs.tag }}" alarmo.zip \
+            --target "$GITHUB_SHA" \
+            --title "Alarmo Plus ${{ steps.version.outputs.version }}" \
+            --generate-notes \
+            --latest

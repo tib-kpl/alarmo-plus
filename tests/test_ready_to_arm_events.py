@@ -102,7 +102,7 @@ async def test_ready_to_arm_modes_changed_event_on_sensor_state_change(
 
     with patch_alarmo_integration_dependencies(storage):
         # Connect to backend dispatcher events BEFORE setup
-        async_dispatcher_connect(hass, "alarmo_event", capture_backend_event)
+        async_dispatcher_connect(hass, "alarmo_plus_event", capture_backend_event)
 
         await hass.config_entries.async_setup(entry.entry_id)
         await hass.async_block_till_done()
@@ -220,7 +220,7 @@ async def test_ready_to_arm_modes_changed_event_with_door_sensor_multiple_modes(
 
     with patch_alarmo_integration_dependencies(storage):
         # Connect to backend dispatcher events BEFORE setup
-        async_dispatcher_connect(hass, "alarmo_event", capture_backend_event)
+        async_dispatcher_connect(hass, "alarmo_plus_event", capture_backend_event)
 
         await hass.config_entries.async_setup(entry.entry_id)
         await hass.async_block_till_done()
@@ -360,7 +360,7 @@ async def test_motion_sensor_not_monitored_when_disarmed(  # noqa PLR0915
 
     with patch_alarmo_integration_dependencies(storage):
         # Connect to backend dispatcher events BEFORE setup
-        async_dispatcher_connect(hass, "alarmo_event", capture_backend_event)
+        async_dispatcher_connect(hass, "alarmo_plus_event", capture_backend_event)
 
         await hass.config_entries.async_setup(entry.entry_id)
         await hass.async_block_till_done()
@@ -525,7 +525,7 @@ async def test_ready_to_arm_with_multiple_sensors_same_mode(
     )
 
     with patch_alarmo_integration_dependencies(storage):
-        async_dispatcher_connect(hass, "alarmo_event", capture_backend_event)
+        async_dispatcher_connect(hass, "alarmo_plus_event", capture_backend_event)
 
         await hass.config_entries.async_setup(entry.entry_id)
         await hass.async_block_till_done()
@@ -615,7 +615,7 @@ async def test_ready_to_arm_with_bypass_sensors(
     )
 
     with patch_alarmo_integration_dependencies(storage):
-        async_dispatcher_connect(hass, "alarmo_event", capture_backend_event)
+        async_dispatcher_connect(hass, "alarmo_plus_event", capture_backend_event)
 
         await hass.config_entries.async_setup(entry.entry_id)
         await hass.async_block_till_done()
@@ -694,7 +694,7 @@ async def test_ready_to_arm_with_allow_open_sensors(
     )
 
     with patch_alarmo_integration_dependencies(storage):
-        async_dispatcher_connect(hass, "alarmo_event", capture_backend_event)
+        async_dispatcher_connect(hass, "alarmo_plus_event", capture_backend_event)
 
         await hass.config_entries.async_setup(entry.entry_id)
         await hass.async_block_till_done()
@@ -757,7 +757,7 @@ async def test_ready_to_arm_with_always_on_sensors(
     )
 
     with patch_alarmo_integration_dependencies(storage):
-        async_dispatcher_connect(hass, "alarmo_event", capture_backend_event)
+        async_dispatcher_connect(hass, "alarmo_plus_event", capture_backend_event)
 
         await hass.config_entries.async_setup(entry.entry_id)
         await hass.async_block_till_done()
@@ -850,7 +850,7 @@ async def test_ready_to_arm_cross_area_independence(
     )
 
     with patch_alarmo_integration_dependencies(storage):
-        async_dispatcher_connect(hass, "alarmo_event", capture_backend_event)
+        async_dispatcher_connect(hass, "alarmo_plus_event", capture_backend_event)
 
         await hass.config_entries.async_setup(entry.entry_id)
         await hass.async_block_till_done()
@@ -933,7 +933,7 @@ async def test_ready_to_arm_multiple_modes_different_sensors(
     )
 
     with patch_alarmo_integration_dependencies(storage):
-        async_dispatcher_connect(hass, "alarmo_event", capture_backend_event)
+        async_dispatcher_connect(hass, "alarmo_plus_event", capture_backend_event)
 
         await hass.config_entries.async_setup(entry.entry_id)
         await hass.async_block_till_done()

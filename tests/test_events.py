@@ -350,7 +350,7 @@ async def test_backend_arm_event_dispatched_on_arming(
         await hass.async_block_till_done()
 
         # Connect to backend dispatcher events
-        async_dispatcher_connect(hass, "alarmo_event", capture_backend_event)
+        async_dispatcher_connect(hass, "alarmo_plus_event", capture_backend_event)
 
         hass.states.async_set(ALARM_ENTITY, "disarmed")
         hass.states.async_set("binary_sensor.front_door", "off")
@@ -434,7 +434,7 @@ async def test_backend_disarm_event_dispatched_on_disarming(
         await hass.config_entries.async_setup(entry.entry_id)
         await hass.async_block_till_done()
 
-        async_dispatcher_connect(hass, "alarmo_event", capture_backend_event)
+        async_dispatcher_connect(hass, "alarmo_plus_event", capture_backend_event)
 
         hass.states.async_set(ALARM_ENTITY, "disarmed")
         hass.states.async_set("binary_sensor.front_door", "off")
@@ -527,7 +527,7 @@ async def test_backend_trigger_event_dispatched_on_triggering(
         await hass.config_entries.async_setup(entry.entry_id)
         await hass.async_block_till_done()
 
-        async_dispatcher_connect(hass, "alarmo_event", capture_backend_event)
+        async_dispatcher_connect(hass, "alarmo_plus_event", capture_backend_event)
 
         hass.states.async_set(ALARM_ENTITY, "disarmed")
         hass.states.async_set("binary_sensor.front_door", "off")

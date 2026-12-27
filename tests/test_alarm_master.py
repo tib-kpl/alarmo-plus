@@ -148,7 +148,7 @@ async def test_alarm_master_propagates_commands(
             """Capture backend dispatcher events."""
             backend_events.append((event_type, area_id))
 
-        async_dispatcher_connect(hass, "alarmo_event", capture_backend_event)
+        async_dispatcher_connect(hass, "alarmo_plus_event", capture_backend_event)
 
         hass.states.async_set("binary_sensor.area_1_door", "off")
         hass.states.async_set("binary_sensor.area_2_door", "off")

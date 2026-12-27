@@ -51,6 +51,9 @@ export class PresenceEditorCard extends LitElement {
   @property()
   loaded = false;
 
+  @property()
+  activeTab = 'general';
+
   async firstUpdated() {
     if (this.item) {
       const simulations: Dictionary<AlarmoPresence> = await fetchPresence(this.hass);
@@ -61,6 +64,8 @@ export class PresenceEditorCard extends LitElement {
     } catch (_e) {
       this.labels = [];
     }
+    // an existing simulation opens on its status, a new one on its settings
+    this.activeTab = this.item && this.stateObj ? 'status' : 'general';
     this.loaded = true;
   }
 
@@ -404,20 +409,32 @@ export class PresenceEditorCard extends LitElement {
         <div class="card-content">${t('description')}</div>
       </ha-card>
 
-      ${this.renderStatus()}
-      ${section('general', this.renderGeneral())}
-      ${section('automatic', this.renderModes())}
-      ${section(
-      'behavior',
-      html`
-          ${this.numberField('delta')} ${this.numberField('random')} ${this.numberField('brightness')}
-          ${this.numberField('interval')} ${this.switchField('variety')}
-          ${this.data.variety ? this.switchField('same_day_type') : ''}
-          ${this.switchField('restore_states')} ${this.switchField('unavailable_as_off')}
-        `
+      <ha-tab-group @wa-tab-show=${this.handleTabShow}>
+        ${this.tabs().map(
+      key => html`
+            <ha-tab-group-tab slot="nav" panel="${key}" .active=${this.activeTab === key}>
+              ${t(`tabs.${key}`)}
+            </ha-tab-group-tab>
+          `
     )}
-      ${section('night', this.renderKeepOn())}
-      ${section('shutters', this.renderShutters())}
+      </ha-tab-group>
+
+      ${this.activeTab == 'status' ? this.renderStatus() : ''}
+      ${this.activeTab == 'general' ? section('general', this.renderGeneral()) : ''}
+      ${this.activeTab == 'automatic' ? section('automatic', this.renderModes()) : ''}
+      ${this.activeTab == 'behavior'
+        ? section(
+          'behavior',
+          html`
+              ${this.numberField('delta')} ${this.numberField('random')} ${this.numberField('brightness')}
+              ${this.numberField('interval')} ${this.switchField('variety')}
+              ${this.data.variety ? this.switchField('same_day_type') : ''}
+              ${this.switchField('restore_states')} ${this.switchField('unavailable_as_off')}
+            `
+        )
+        : ''}
+      ${this.activeTab == 'night' ? section('night', this.renderKeepOn()) : ''}
+      ${this.activeTab == 'shutters' ? section('shutters', this.renderShutters()) : ''}
 
       <ha-card>
         <div class="card-actions">
@@ -437,6 +454,15 @@ export class PresenceEditorCard extends LitElement {
         </div>
       </ha-card>
     `;
+  }
+
+  private tabs(): string[] {
+    const tabs = ['general', 'automatic', 'behavior', 'night', 'shutters'];
+    return this.item && this.stateObj ? ['status', ...tabs] : tabs;
+  }
+
+  private handleTabShow(ev: CustomEvent) {
+    this.activeTab = ev.detail.name;
   }
 
   private renderGeneral() {
@@ -571,11 +597,13 @@ export class PresenceEditorCard extends LitElement {
 
   private saveClick(ev: Event) {
     if (!this.data.name?.trim().length) {
+      this.activeTab = 'general';
       showErrorDialog(ev, localize('panels.presence.cards.editor.errors.no_name', this.hass.language));
       return;
     }
     const shuttersOn = this.shutters.enabled && this.shutters.entities.length > 0;
     if (!this.data.entities.length && !this.data.labels.length && !shuttersOn) {
+      this.activeTab = 'general';
       showErrorDialog(ev, localize('panels.presence.cards.editor.errors.no_entities', this.hass.language));
       return;
     }

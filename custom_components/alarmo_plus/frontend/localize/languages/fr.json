@@ -852,6 +852,14 @@
               "heading": "Seuil de température",
               "description": "Baisse au-dessus de cette température."
             }
+          },
+          "tabs": {
+            "status": "État",
+            "general": "Simulation",
+            "automatic": "Démarrage",
+            "behavior": "Comportement",
+            "night": "Lampes de nuit",
+            "shutters": "Volets"
           }
         }
       }

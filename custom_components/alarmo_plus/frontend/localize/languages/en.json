@@ -852,6 +852,14 @@
               "heading": "Temperature threshold",
               "description": "Lowered above this temperature."
             }
+          },
+          "tabs": {
+            "status": "Status",
+            "general": "Simulation",
+            "automatic": "Start",
+            "behavior": "Behaviour",
+            "night": "Night lamps",
+            "shutters": "Shutters"
           }
         }
       }

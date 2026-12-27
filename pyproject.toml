@@ -49,8 +49,8 @@ select = [
     "UP",  # pyupgrade
 ]
 [tool.ruff.lint.per-file-ignores]
-"custom_components/alarmo/presence.py" = ["D102", "D107", "PLC0415", "PLR0912", "PLR0915"]
-"custom_components/alarmo/switch.py" = ["D102", "D107"]
+"custom_components/alarmo_plus/presence.py" = ["D102", "D107", "PLC0415", "PLR0912", "PLR0915"]
+"custom_components/alarmo_plus/switch.py" = ["D102", "D107"]
 
 [tool.ruff.lint.pylint]
 max-args = 10

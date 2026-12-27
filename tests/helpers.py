@@ -76,13 +76,18 @@ def patch_alarmo_integration_dependencies(mock_storage_instance: Any):
 
     patches = [
         patch(
-            "custom_components.alarmo.async_get_registry",
+            "custom_components.alarmo_plus.async_get_registry",
             new=mock_async_get_registry_for_patch,
         ),
-        patch("custom_components.alarmo.panel.async_register_panel", return_value=None),
-        patch("custom_components.alarmo.card.async_register_card", return_value=None),
         patch(
-            "custom_components.alarmo.websockets.async_register_websockets",
+            "custom_components.alarmo_plus.panel.async_register_panel",
+            return_value=None,
+        ),
+        patch(
+            "custom_components.alarmo_plus.card.async_register_card", return_value=None
+        ),
+        patch(
+            "custom_components.alarmo_plus.websockets.async_register_websockets",
             return_value=None,
         ),
         patch(
@@ -110,7 +115,7 @@ def make_alarmo_entry(
 ) -> MockConfigEntry:
     """Create a MockConfigEntry for Alarmo with common defaults."""
     return MockConfigEntry(
-        domain="alarmo",
+        domain="alarmo_plus",
         data={"title": "Alarmo"},
         options=options or {},
         entry_id=entry_id,

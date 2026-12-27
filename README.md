@@ -1,40 +1,57 @@
-# Alarmo
+# Alarmo Plus
 
-> ## About this fork (Alarmo Plus)
->
-> This is a fork of [nielsfaber/alarmo](https://github.com/nielsfaber/alarmo) that adds a **presence simulation** directly inside Alarmo, so the separate [presence_simulation](https://github.com/slashback100/presence_simulation) integration is no longer needed.
->
-> **What it adds**
-> - A **Presence simulation** tab in the Alarmo panel. Each simulation replays the recorded history of the chosen lights, covers, switches... `delta` days later, to make the house look inhabited while you are away.
-> - Settings of the original integration: days of history, polling interval, restore states at the end, random offset, "unavailable means off", fixed light brightness. Groups and labels are supported.
-> - **Automatic start by alarm mode**: pick the Alarmo modes (away, home, night, vacation, custom) in which the simulation runs; it stops when the alarm leaves them.
-> - **Lamps kept on at night**: lamps that are already on while it is dark are not switched off by the simulation. Dark is detected with an optional illuminance sensor and threshold, or by the sun being below the horizon.
-> - One `switch` per simulation, the services `alarmo.presence_start`, `presence_stop`, `presence_toggle`, `presence_capture_snapshot` and the event `alarmo_presence_change`.
-> - An **Import** button that migrates your existing `presence_simulation` entries and keeps their switch entity ids, so your automations keep working.
-> - Small UI fixes: wider tab content, aligned mode headers on the General tab.
->
-> **Releases**: every commit on `main` publishes a GitHub release (`vX.Y.Z-plus.N`) containing `alarmo.zip`, to install by hand (see the migration notes below).
->
->
-> **Migrating from the original Alarmo without losing your configuration**
->
-> Alarmo Plus keeps the same domain (`alarmo`), so it reads the same storage (`.storage/alarmo.storage`: areas, sensors, codes, automations, MQTT...) and the same config entry. Presence simulations are kept in a separate file (`.storage/alarmo.presence`).
->
-> :warning: **Do not uninstall or delete Alarmo** (neither in HACS nor in Settings > Devices & services): Home Assistant then deletes the config entry and your Alarmo configuration with it. HACS also refuses to install this fork over the original ("The alarmo directory belongs to nielsfaber/alarmo"), so install it by hand:
->
-> 1. Make a full Home Assistant backup, and copy `/config/.storage/alarmo.storage` somewhere safe.
-> 2. Download `alarmo.zip` from the [latest release](https://github.com/tib-kpl/alarmo-plus/releases/latest).
-> 3. In `/config/custom_components/alarmo/`, delete the old files and extract the zip there. Keep the `alarmo` folder itself.
-> 4. Restart Home Assistant. Alarmo comes back with your previous configuration and the new **Presence simulation** tab.
-> 5. In that tab, click **Import from presence_simulation** to migrate your existing simulations (their switch entity ids are kept, so your automations keep working).
->
-> HACS keeps listing the original Alarmo as installed: do not update or re-download it, it would put the original files back. To update the fork, repeat steps 2 to 4.
->
-> To go back to the original Alarmo, put its files back the same way; your configuration stays readable (the simulations are simply ignored).
->
-> The rest of this README is the original Alarmo documentation.
+![HACS](https://img.shields.io/badge/HACS-Custom-orange.svg)
+![Home Assistant](https://img.shields.io/badge/Home%20Assistant-2026.5%2B-41BDF5?logo=homeassistant&logoColor=white)
+![Fork](https://img.shields.io/badge/fork%20of-nielsfaber%2Falarmo-blueviolet)
+![Releases](https://img.shields.io/badge/releases-every%20commit-green)
 
-[![hacs_badge](https://img.shields.io/badge/HACS-Default-orange.svg)](https://github.com/hacs/integration)
+> [!NOTE]
+> **Fork d'[Alarmo](https://github.com/nielsfaber/alarmo) avec simulation de présence intégrée.**
+> - Un onglet **Simulation de présence** dans le panneau Alarmo : il rejoue l'historique de vos lumières, volets, interrupteurs... quelques jours plus tard pour que la maison paraisse habitée. Il remplace l'intégration [presence_simulation](https://github.com/slashback100/presence_simulation).
+> - Réglages repris : jours d'historique, intervalle, restauration des états, décalage aléatoire, « indisponible = éteint », luminosité des lampes. Groupes et étiquettes acceptés.
+> - **Démarrage automatique selon le mode de l'alarme** (absence, présence, nuit, vacances, personnalisé) ; arrêt quand l'alarme en sort.
+> - **Lampes qui restent allumées la nuit** : une lampe déjà allumée quand il fait nuit n'est pas éteinte par la simulation (capteur de luminosité + seuil, ou soleil sous l'horizon).
+> - Un `switch` par simulation, les services `alarmo_plus.presence_start / stop / toggle / capture_snapshot` et l'évènement `alarmo_plus_presence_change`.
+> - Un bouton **Importer depuis Alarmo** (onglet Généraux) et un bouton **Importer depuis presence_simulation** (onglet Simulation de présence).
+> - Une **release GitHub à chaque commit** sur `main`, installable avec HACS.
+>
+> **Fork of [Alarmo](https://github.com/nielsfaber/alarmo) with a built-in presence simulation.**
+> A **Presence simulation** tab replays the recorded history of your lights, covers, switches... days later, replacing the [presence_simulation](https://github.com/slashback100/presence_simulation) integration. It supports days of history, polling interval, restore states, random offset, "unavailable = off" and light brightness, can **start automatically depending on the alarm mode**, and can **keep chosen lamps on when it is dark** (illuminance sensor + threshold, or sun below the horizon). It creates one `switch` per simulation and the services `alarmo_plus.presence_start / stop / toggle / capture_snapshot`. **Import buttons** migrate your existing Alarmo and presence_simulation configurations. Every commit on `main` publishes a GitHub release that HACS can install.
+
+> [!IMPORTANT]
+> **Installation (HACS)** : HACS > menu ⋮ > *Dépôts personnalisés* / *Custom repositories* > `https://github.com/tib-kpl/alarmo-plus` (type **Intégration**) > télécharger **Alarmo Plus** > redémarrer Home Assistant > *Paramètres > Appareils et services > Ajouter une intégration > **Alarmo Plus***.
+>
+> Alarmo Plus utilise son propre domaine (`alarmo_plus`) : il s'installe **à côté** de l'Alarmo d'origine sans conflit de dossier.
+
+> [!TIP]
+> **Migrer depuis l'Alarmo d'origine sans perdre sa configuration / Migrating without losing your configuration**
+>
+> 1. Faites une sauvegarde complète de Home Assistant.
+> 2. Installez et ajoutez **Alarmo Plus** comme ci-dessus (l'Alarmo d'origine reste en place pour l'instant).
+> 3. Ouvrez le panneau **Alarmo Plus > Généraux** : une carte **Importer depuis Alarmo** apparaît. Cliquez sur le bouton et confirmez.
+> 4. L'import copie zones, capteurs, codes, automatisations et réglages (une copie est gardée dans `.storage/alarmo_plus.import_backup`), supprime l'entrée Alarmo d'origine pour que Alarmo Plus reprenne ses entités (`alarm_control_panel.alarmo`...), puis recharge l'intégration.
+> 5. **Redémarrez Home Assistant**, puis désinstallez l'Alarmo d'origine dans HACS.
+> 6. (Facultatif) Onglet **Simulation de présence > Importer depuis presence_simulation**.
+>
+> *English:* back up, install and add Alarmo Plus, open **Alarmo Plus > General** and use the **Import from Alarmo** card, restart Home Assistant, then uninstall the original Alarmo from HACS.
+
+> [!WARNING]
+> Ne supprimez pas l'Alarmo d'origine (dans *Appareils et services*) **avant** l'import : cela efface sa configuration. / Do not delete the original Alarmo integration **before** importing: it erases its configuration.
+>
+> Pendant la migration, évitez d'ouvrir les deux panneaux Alarmo dans la même session du navigateur (rechargez la page entre les deux).
+
+> [!NOTE]
+> **Compatibilité conservée / Kept compatible**
+> - Les services `alarmo.arm`, `alarmo.disarm`, `alarmo.skip_delay`, `alarmo.enable_user` et `alarmo.disable_user` continuent de fonctionner (redirigés vers `alarmo_plus.*`) une fois l'Alarmo d'origine retiré. Pensez tout de même à passer vos automatisations sur `alarmo_plus.*`.
+> - Les évènements (`alarmo_failed_to_arm`, `alarmo_command_success`...), les sujets MQTT (`alarmo/state`...) et les identifiants d'entités sont inchangés.
+> - La carte Lovelace [alarmo-card](https://github.com/nielsfaber/alarmo-card) continue de fonctionner.
+> - Les URL du panneau changent : `/alarmo_plus/...`.
+
+---
+
+## Alarmo
+
+> Documentation d'origine d'Alarmo / original Alarmo documentation.
 
 This is an alarm system integration for Home Assistant. It provides a user interface for setting up your own alarm system completely from the browser.
 

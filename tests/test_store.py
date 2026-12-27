@@ -5,7 +5,7 @@ from unittest.mock import AsyncMock, patch
 
 import pytest
 
-from custom_components.alarmo.store import AlarmoStorage
+from custom_components.alarmo_plus.store import AlarmoStorage
 
 
 @pytest.mark.asyncio

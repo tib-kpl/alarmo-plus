@@ -1,0 +1,96 @@
+"""Compatibility with, and migration from, the original Alarmo integration."""
+
+import logging
+
+from homeassistant.core import HomeAssistant, callback
+from homeassistant.helpers.storage import Store
+
+from . import const
+from .store import STORAGE_VERSION_MAJOR, STORAGE_VERSION_MINOR, MigratableStore
+
+_LOGGER = logging.getLogger(__name__)
+
+LEGACY_DOMAIN = "alarmo"
+LEGACY_STORAGE_KEY = "alarmo.storage"
+BACKUP_STORAGE_KEY = f"{const.DOMAIN}.import_backup"
+LEGACY_SERVICES = (
+    const.SERVICE_ARM,
+    const.SERVICE_DISARM,
+    const.SERVICE_SKIP_DELAY,
+    const.SERVICE_ENABLE_USER,
+    const.SERVICE_DISABLE_USER,
+)
+
+
+@callback
+def async_register_legacy_services(hass: HomeAssistant) -> None:
+    """Keep `alarmo.arm`, `alarmo.disarm`... working by forwarding them.
+
+    Existing automations and scripts call the services of the original domain.
+    The aliases are only created while the original integration does not provide
+    them itself.
+    """
+
+    def _forwarder(name: str):
+        async def _forward(call):
+            await hass.services.async_call(
+                const.DOMAIN, name, dict(call.data), blocking=True, context=call.context
+            )
+
+        return _forward
+
+    for name in LEGACY_SERVICES:
+        if not hass.services.has_service(LEGACY_DOMAIN, name):
+            hass.services.async_register(LEGACY_DOMAIN, name, _forwarder(name))
+
+
+async def _async_load_legacy_data(hass: HomeAssistant) -> dict | None:
+    store = MigratableStore(
+        hass,
+        STORAGE_VERSION_MAJOR,
+        LEGACY_STORAGE_KEY,
+        minor_version=STORAGE_VERSION_MINOR,
+    )
+    data = await store.async_load()
+    return data if isinstance(data, dict) and data.get("areas") else None
+
+
+async def async_legacy_available(hass: HomeAssistant) -> bool:
+    """Whether there is an original Alarmo configuration to import."""
+    if hass.config_entries.async_entries(LEGACY_DOMAIN):
+        return True
+    return await _async_load_legacy_data(hass) is not None
+
+
+async def async_import_alarmo(hass: HomeAssistant, remove_old: bool = True) -> dict:
+    """Copy the original Alarmo configuration into Alarmo Plus.
+
+    The original entry is removed afterwards (so that its entity ids can be
+    reused) and a copy of the imported data is kept in
+    `.storage/alarmo_plus.import_backup`.
+    """
+    data = await _async_load_legacy_data(hass)
+    if data is None:
+        return {"success": False, "error": "No Alarmo configuration found."}
+
+    await Store(hass, 1, BACKUP_STORAGE_KEY).async_save(data)
+
+    coordinator = hass.data[const.DOMAIN]["coordinator"]
+    await coordinator.store.async_import(data)
+
+    removed = 0
+    if remove_old:
+        for entry in hass.config_entries.async_entries(LEGACY_DOMAIN):
+            await hass.config_entries.async_remove(entry.entry_id)
+            removed += 1
+
+    # reload so that the entities are rebuilt from the imported areas
+    hass.async_create_task(hass.config_entries.async_reload(coordinator.entry.entry_id))
+    return {
+        "success": True,
+        "areas": len(data.get("areas", [])),
+        "sensors": len(data.get("sensors", [])),
+        "users": len(data.get("users", [])),
+        "automations": len(data.get("automations", [])),
+        "removed": removed,
+    }

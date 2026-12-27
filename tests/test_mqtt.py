@@ -6,8 +6,8 @@ from unittest.mock import AsyncMock, MagicMock
 
 import pytest
 
-from custom_components.alarmo import const
-from custom_components.alarmo.mqtt import ATTR_MQTT, MqttHandler
+from custom_components.alarmo_plus import const
+from custom_components.alarmo_plus.mqtt import ATTR_MQTT, MqttHandler
 
 
 @pytest.mark.asyncio

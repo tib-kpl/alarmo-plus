@@ -10,9 +10,9 @@ from homeassistant.const import ATTR_SERVICE, CONF_SERVICE_DATA
 from homeassistant.helpers.dispatcher import async_dispatcher_send
 from pytest_homeassistant_custom_component.common import async_mock_service
 
-from custom_components.alarmo import const
-from custom_components.alarmo.sensors import STATE_OPEN
-from custom_components.alarmo.automations import (
+from custom_components.alarmo_plus import const
+from custom_components.alarmo_plus.sensors import STATE_OPEN
+from custom_components.alarmo_plus.automations import (
     AutomationHandler,
     validate_area,
     validate_modes,

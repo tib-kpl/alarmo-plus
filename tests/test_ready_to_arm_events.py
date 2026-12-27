@@ -46,7 +46,7 @@ from tests.helpers import (
     patch_alarmo_integration_dependencies,
 )
 from tests.factories import AreaFactory, SensorFactory
-from custom_components.alarmo import const
+from custom_components.alarmo_plus import const
 
 AREA_ID = "area_1"
 ALARM_ENTITY = "alarm_control_panel.test_area_1"

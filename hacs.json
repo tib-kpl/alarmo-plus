@@ -2,7 +2,7 @@
   "name": "Alarmo Plus",
   "render_readme": true,
   "zip_release": true,
-  "filename": "alarmo.zip",
+  "filename": "alarmo_plus.zip",
   "hide_default_branch": true,
   "homeassistant": "2026.5.0"
 }

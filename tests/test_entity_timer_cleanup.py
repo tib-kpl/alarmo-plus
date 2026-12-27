@@ -9,7 +9,7 @@ from tests.helpers import (
     patch_alarmo_integration_dependencies,
 )
 from tests.factories import AreaFactory
-from custom_components.alarmo import const
+from custom_components.alarmo_plus import const
 
 
 @pytest.mark.asyncio

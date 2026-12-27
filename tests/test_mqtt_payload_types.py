@@ -2,7 +2,7 @@
 
 import pytest
 
-from custom_components.alarmo.mqtt import _parse_bool, _parse_code
+from custom_components.alarmo_plus.mqtt import _parse_bool, _parse_code
 
 
 @pytest.mark.parametrize(

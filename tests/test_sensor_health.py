@@ -17,8 +17,9 @@ from custom_components.alarmo_plus.automations import validate_health_area
 
 
 def _monitor(states: dict):
-    hass = SimpleNamespace(states=SimpleNamespace(get=states.get))
-    return SensorHealthMonitor(hass)
+    monitor = SensorHealthMonitor.__new__(SensorHealthMonitor)
+    monitor.hass = SimpleNamespace(states=SimpleNamespace(get=states.get))
+    return monitor
 
 
 def _state(value, device_class=None, changed_ago=None):

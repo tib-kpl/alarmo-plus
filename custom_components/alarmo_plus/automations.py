@@ -224,8 +224,10 @@ class AutomationHandler:
             if was_problem == is_problem:
                 return
             event = EVENT_SENSOR_PROBLEM if is_problem else EVENT_SENSOR_OK
-            sensor = self.hass.data[const.DOMAIN]["coordinator"].store.async_get_sensor(
-                entity_id
+            sensor = (
+                self.hass.data[const.DOMAIN]["coordinator"]
+                .store.async_get_sensors()
+                .get(entity_id)
             )
             if not sensor:
                 return

@@ -170,7 +170,7 @@ export class AlarmViewIndicators extends SubscribeMixin(LitElement) {
       state => html`
             <alarmo-settings-row .narrow=${this.narrow}>
               <span slot="heading">${this.t(`states.names.${state}`)}</span>
-              <div class="state-controls">
+              <div class="state-controls ${this.narrow ? 'narrow' : ''}">
                 <ha-input
                   class="blinks"
                   type="number"
@@ -233,11 +233,19 @@ export class AlarmViewIndicators extends SubscribeMixin(LitElement) {
       .state-controls {
         display: flex;
         align-items: center;
+        flex-wrap: wrap;
         gap: 12px;
         justify-content: flex-end;
+        min-width: 0;
+      }
+      .state-controls.narrow {
+        justify-content: flex-start;
       }
       ha-input.blinks {
+        flex: 1 1 90px;
         width: 110px;
+        min-width: 90px;
+        max-width: 160px;
       }
       /* iOS draws no swatch in a restyled colour input: the colour is painted by
          the wrapper and the (invisible) input on top of it opens the picker. */

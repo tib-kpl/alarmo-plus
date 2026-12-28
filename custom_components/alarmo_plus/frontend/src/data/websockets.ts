@@ -129,6 +129,8 @@ export const importAlarmo = (hass: HomeAssistant): Promise<ImportAlarmoResult> =
 export interface SensorHealth {
   entity_id: string;
   name: string;
+  device_id?: string | null;
+  device_name?: string | null;
   status: 'ok' | 'learning' | 'watch' | 'check' | 'failed';
   reason: string;
   battery: number | null;

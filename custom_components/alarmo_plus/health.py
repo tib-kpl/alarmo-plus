@@ -12,6 +12,7 @@ from datetime import timedelta
 
 from homeassistant.core import HomeAssistant, callback
 from homeassistant.util import dt as dt_util
+from homeassistant.helpers import device_registry as dr
 from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers.event import async_track_time_interval
 from homeassistant.helpers.dispatcher import (
@@ -160,10 +161,25 @@ class SensorHealthMonitor:
         }
 
     @property
+    def devices(self) -> list[dict]:
+        """One result per device (or per entity without device): the worst of its sensors."""
+        worst: dict[str, dict] = {}
+        for entity_id, result in self.results.items():
+            key = result.get("device_id") or entity_id
+            if key not in worst or STATUS_RANK[result["status"]] > STATUS_RANK[
+                worst[key]["status"]
+            ]:
+                worst[key] = result
+        return [
+            {**result, "name": result.get("device_name") or result["name"]}
+            for result in worst.values()
+        ]
+
+    @property
     def problems(self) -> list[dict]:
-        """Sensors that need attention (check or failed)."""
+        """Devices that need attention (check or failed)."""
         return sorted(
-            (r for r in self.results.values() if r["status"] in PROBLEM_STATUSES),
+            (r for r in self.devices if r["status"] in PROBLEM_STATUSES),
             key=lambda r: -STATUS_RANK[r["status"]],
         )
 
@@ -223,10 +239,14 @@ class SensorHealthMonitor:
         if result is None:
             result = {"status": STATUS_OK, "reason": "", "source": "alarmo"}
         key = device_id or entity_id
+        device = (
+            dr.async_get(self.hass).async_get(device_id) if device_id else None
+        )
         return {
             "entity_id": entity_id,
             "name": name,
             "device_id": device_id,
+            "device_name": (device.name_by_user or device.name) if device else None,
             "battery": battery["level"] if battery else None,
             "last_seen": self.rhythm.last_seen(key),
             "typical_gap": self.rhythm.typical_gap(key),

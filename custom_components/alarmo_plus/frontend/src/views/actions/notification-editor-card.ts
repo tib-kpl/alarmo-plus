@@ -14,7 +14,7 @@ import {
 
 import { handleError, omit, showErrorDialog, isDefined, computeName, computeDomain, navigate, prettyPrint } from '../../helpers';
 import { fetchSensors, fetchSensorHealth, SensorHealth } from '../../data/websockets';
-import { healthReason } from '../../common/health';
+import { byDevice, healthReason } from '../../common/health';
 import { saveAutomation, fetchAreas, fetchConfig, deleteAutomation } from '../../data/websockets';
 import { AlarmoTriggerFilters } from '../../components/alarmo-trigger-filters';
 import { localize } from '../../../localize/localize';
@@ -966,7 +966,7 @@ export class NotificationEditorCard extends LitElement {
     try {
       const ids = Object.keys(await fetchSensors(this.hass));
       names = ids.map(id => this.hass.states[id]?.attributes.friendly_name || id);
-      health = Object.values(await fetchSensorHealth(this.hass));
+      health = byDevice(await fetchSensorHealth(this.hass));
     } catch (_e) {
       // fall back on generic examples
     }

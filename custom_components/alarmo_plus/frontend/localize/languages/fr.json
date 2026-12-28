@@ -183,9 +183,12 @@
           },
           "activity": {
             "title": "Activité",
-            "hint_day": "Une barre par heure · rouge : au moins un déclenchement",
-            "hint_week": "Une barre par jour · rouge : au moins un déclenchement",
-            "now": "maintenant"
+            "hint_day": "Une barre par heure · rouge : au moins un déclenchement · touchez une barre pour le détail",
+            "hint_week": "Une barre par jour · rouge : au moins un déclenchement · touchez une barre pour le détail",
+            "now": "maintenant",
+            "last_day": "24 dernières heures",
+            "last_week": "7 derniers jours",
+            "detail": "{events, plural, =0 {Aucun événement} one {# événement} other {# événements}} · {triggers, plural, =0 {aucun déclenchement} one {# déclenchement} other {# déclenchements}}"
           },
           "filter": {
             "all": "Tout",

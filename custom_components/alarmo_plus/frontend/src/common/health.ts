@@ -24,3 +24,15 @@ export const healthReason = (item: Pick<SensorHealth, 'reason' | 'silent_for' | 
   if (item.battery !== null && item.battery !== undefined) text = text ? `${text} (${Math.round(item.battery)}%)` : `${Math.round(item.battery)}%`;
   return text;
 };
+
+const RANK = { ok: 0, learning: 0, watch: 1, check: 2, failed: 3 };
+
+/** One result per device (the worst of its sensors), named after the device. */
+export const byDevice = (health: Record<string, SensorHealth>): SensorHealth[] => {
+  const worst: Record<string, SensorHealth> = {};
+  for (const item of Object.values(health)) {
+    const key = item.device_id || item.entity_id;
+    if (!worst[key] || RANK[item.status] > RANK[worst[key].status]) worst[key] = item;
+  }
+  return Object.values(worst).map(item => ({ ...item, name: item.device_name || item.name }));
+};

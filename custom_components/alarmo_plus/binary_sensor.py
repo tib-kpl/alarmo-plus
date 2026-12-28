@@ -50,7 +50,7 @@ class SensorProblemsBinarySensor(BinarySensorEntity):
         problems = monitor.problems if monitor else []
         watch = [
             r
-            for r in (monitor.results.values() if monitor else [])
+            for r in (monitor.devices if monitor else [])
             if r["status"] == "watch"
         ]
         return {

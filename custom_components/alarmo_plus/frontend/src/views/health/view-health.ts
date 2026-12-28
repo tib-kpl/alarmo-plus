@@ -12,6 +12,7 @@ import { localize } from '../../../localize/localize';
 import { SubscribeMixin } from '../../subscribe-mixin';
 import { handleError, sortAlphabetically } from '../../helpers';
 import { AlarmoConfig, Dictionary, HomeAssistant } from '../../types';
+import { byDevice } from '../../common/health';
 import { Path } from '../../common/navigation';
 import { TableColumn, TableData } from '../../components/alarmo-table';
 import {
@@ -89,7 +90,7 @@ export class AlarmViewHealth extends SubscribeMixin(LitElement) {
   render() {
     if (!this.hass || !this.health || !this.config || !this.notifications) return html``;
 
-    const items = Object.values(this.health).sort((a, b) => RANK[a.status] - RANK[b.status] || sortAlphabetically(a.name, b.name));
+    const items = byDevice(this.health).sort((a, b) => RANK[a.status] - RANK[b.status] || sortAlphabetically(a.name, b.name));
     const count = (statuses: string[]) => items.filter(e => statuses.includes(e.status)).length;
 
     const tabs = ['status', 'notifications', 'settings', 'how'];

@@ -1,6 +1,7 @@
 import { UnsubscribeFunc } from 'home-assistant-js-websocket';
 import { css, html, LitElement, nothing, PropertyValues, TemplateResult } from 'lit';
 import { customElement, property } from 'lit/decorators.js';
+import { byDevice } from '../../common/health';
 
 import { localize } from '../../../localize/localize';
 import { TableColumn, TableData, TableFilterConfig } from '../../components/alarmo-table';
@@ -168,7 +169,7 @@ export class SensorsOverviewCard extends SubscribeMixin(LitElement) {
   }
 
   private renderHealthAlert() {
-    const problems = Object.values(this.health).filter(e => ['check', 'failed'].includes(e.status));
+    const problems = byDevice(this.health).filter(e => ['check', 'failed'].includes(e.status));
     if (!problems.length) return nothing;
     const t = (k: string) => localize(`panels.sensors.cards.sensors.health.${k}`, this.hass.language);
     return html`

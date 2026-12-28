@@ -199,7 +199,8 @@ class HealthNotifier:
     def async_start(self) -> None:
         """Start following the health of the sensors."""
         # what is wrong at startup was announced before the restart
-        for entity_id, result in self.monitor.results.items():
+        for result in self.monitor.devices:
+            entity_id = result["entity_id"]
             if (
                 result["status"] in PROBLEM_STATUSES
                 and self.settings["levels"][kind_of(result)] == LEVEL_NOW
@@ -253,7 +254,7 @@ class HealthNotifier:
         if self.settings["repairs"]:
             wanted = {
                 r["entity_id"]: r
-                for r in self.monitor.results.values()
+                for r in self.monitor.devices
                 if r["status"] == STATUS_FAILED
             }
         for entity_id, result in wanted.items():
@@ -360,7 +361,7 @@ class HealthNotifier:
         return True
 
     async def _async_send_weekly(self) -> None:
-        results = list(self.monitor.results.values())
+        results = self.monitor.devices
         problems = self.monitor.problems
         total = len(results)
         if not total:

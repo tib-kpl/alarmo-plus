@@ -2,6 +2,7 @@ import { css, html, LitElement, nothing, PropertyValues } from 'lit';
 import { customElement, property, state } from 'lit/decorators.js';
 import { localize } from '../../../localize/localize';
 import { fetchSensorHealth, fetchSensors, SensorHealth } from '../../data/websockets';
+import { byDevice } from '../../common/health';
 import { alarmStyle, tint } from '../../common/alarm-style';
 import { commonStyle } from '../../styles';
 import { Dictionary, HomeAssistant } from '../../types';
@@ -48,6 +49,7 @@ export class AlarmHomeCard extends LitElement {
   @state() private health: Dictionary<SensorHealth> = {};
   @state() private sensorCount = 0;
   @state() private highlight?: number;
+  @state() private picked?: number;
 
   private signature = '';
 
@@ -109,6 +111,7 @@ export class AlarmHomeCard extends LitElement {
 
   private setRange(range: 'day' | 'week') {
     this.range = range;
+    this.picked = undefined;
     this.limit = PAGE;
     this.load();
   }
@@ -215,7 +218,7 @@ export class AlarmHomeCard extends LitElement {
     const ids = this.alarmEntities();
     const triggeredNow = ids.filter(id => this.hass.states[id].state == 'triggered');
     const lastTrigger = items.find(e => e.kind == 'trigger');
-    const problems = Object.values(this.health).filter(e => ['watch', 'check', 'failed'].includes(e.status));
+    const problems = byDevice(this.health).filter(e => ['watch', 'check', 'failed'].includes(e.status));
     const zones = ids
       .map(id => `${this.hass.states[id].attributes.friendly_name || id} : ${this.stateLabel(this.hass.states[id].state)}`)
       .join(' · ');
@@ -264,7 +267,7 @@ export class AlarmHomeCard extends LitElement {
 
   private renderTiles() {
     const ids = this.alarmEntities();
-    const watch = Object.values(this.health).filter(e => ['watch', 'check', 'failed'].includes(e.status));
+    const watch = byDevice(this.health).filter(e => ['watch', 'check', 'failed'].includes(e.status));
     const open = ids.reduce((all: string[], id) => all.concat(Object.keys(this.hass.states[id].attributes.open_sensors || {})), []);
     const tiles = [
       ...ids.map(id => {
@@ -311,14 +314,25 @@ export class AlarmHomeCard extends LitElement {
     const count = day ? 24 : 7;
     const step = day ? HOUR : 24 * HOUR;
     const end = Date.now();
-    const buckets = Array.from({ length: count }, () => ({ n: 0, trigger: false }));
+    const buckets = Array.from({ length: count }, () => ({ n: 0, triggers: 0 }));
     for (const e of items) {
       const index = count - 1 - Math.floor((end - e.when) / step);
       if (index < 0 || index >= count) continue;
       buckets[index].n++;
-      if (e.kind == 'trigger') buckets[index].trigger = true;
+      if (e.kind == 'trigger') buckets[index].triggers++;
     }
     const max = Math.max(1, ...buckets.map(b => b.n));
+    const picked = this.picked !== undefined && this.picked < count ? this.picked : undefined;
+    const sum = (key: 'n' | 'triggers') => buckets.reduce((all, b) => all + b[key], 0);
+    const periodAt = (index: number) => {
+      const from = new Date(end - (count - index) * step);
+      const to = new Date(end - (count - 1 - index) * step);
+      const fmt = (options: Intl.DateTimeFormatOptions, at: Date) => new Intl.DateTimeFormat(this.hass.language, options).format(at);
+      return day
+        ? `${fmt({ hour: '2-digit', minute: '2-digit' }, from)} – ${fmt({ hour: '2-digit', minute: '2-digit' }, to)}`
+        : fmt({ weekday: 'long', day: 'numeric', month: 'long' }, to);
+    };
+    const detail = (n: number, triggers: number) => this.t('activity.detail', '{events}', n, '{triggers}', triggers);
     const labelAt = (index: number) => {
       const at = new Date(end - (count - 1 - index) * step);
       return day
@@ -343,16 +357,29 @@ export class AlarmHomeCard extends LitElement {
             )}
           </div>
         </div>
-        <div class="chart">
-          ${buckets.map(
-            b => html`
-              <div
-                class="bar"
-                title="${b.n}"
-                style="height: ${b.n ? 8 + Math.round(((b.n / max) * 80)) : 4}px; background: ${b.trigger ? RED : b.n ? 'var(--primary-color)' : 'var(--divider-color)'}"
-              ></div>
-            `
-          )}
+        <div class="summary">
+          <b>${picked !== undefined ? periodAt(picked) : this.t(day ? 'activity.last_day' : 'activity.last_week')}</b>
+          · ${picked !== undefined ? detail(buckets[picked].n, buckets[picked].triggers) : detail(sum('n'), sum('triggers'))}
+        </div>
+        <div class="plot">
+          <div class="scale"><span>${max}</span><span>0</span></div>
+          <div class="chart">
+            ${buckets.map(
+              (b, i) => html`
+                <div
+                  class="slot ${picked == i ? 'on' : ''}"
+                  title="${periodAt(i)} · ${detail(b.n, b.triggers)}"
+                  @click=${() => (this.picked = picked == i ? undefined : i)}
+                >
+                  <span class="count">${!day && b.n ? b.n : ''}</span>
+                  <div
+                    class="bar"
+                    style="height: ${b.n ? 8 + Math.round((b.n / max) * 72) : 4}px; background: ${b.triggers ? RED : b.n ? 'var(--primary-color)' : 'var(--divider-color)'}"
+                  ></div>
+                </div>
+              `
+            )}
+          </div>
         </div>
         <div class="axis ${day ? '' : 'even'}">${labels.map(l => html`<span>${l}</span>`)}</div>
       </ha-card>
@@ -550,18 +577,62 @@ export class AlarmHomeCard extends LitElement {
         background: var(--primary-color);
         color: var(--text-primary-color, #fff);
       }
+      .summary {
+        margin-bottom: 8px;
+        font-size: 0.9em;
+        color: var(--secondary-text-color);
+      }
+      .summary b {
+        color: var(--primary-text-color);
+        font-weight: 500;
+      }
+      .plot {
+        display: flex;
+        gap: 8px;
+      }
+      .scale {
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+        font-size: 0.75em;
+        color: var(--secondary-text-color);
+        text-align: right;
+        min-width: 16px;
+      }
       .chart {
+        flex: 1;
         display: flex;
         align-items: flex-end;
         gap: 6px;
-        height: 92px;
+        height: 110px;
         border-bottom: 1px solid var(--divider-color);
+        background: linear-gradient(var(--divider-color), var(--divider-color)) 0 0 / 100% 1px no-repeat;
+      }
+      .slot {
+        flex: 1;
+        display: flex;
+        flex-direction: column;
+        justify-content: flex-end;
+        align-items: stretch;
+        height: 100%;
+        cursor: pointer;
+        border-radius: 4px;
+      }
+      .slot:hover,
+      .slot.on {
+        background: var(--secondary-background-color);
+      }
+      .count {
+        text-align: center;
+        font-size: 0.75em;
+        min-height: 1.2em;
+        color: var(--secondary-text-color);
       }
       .bar {
-        flex: 1;
         border-radius: 4px 4px 0 0;
       }
       .axis {
+        margin-left: 24px;
         display: flex;
         justify-content: space-between;
         margin-top: 6px;

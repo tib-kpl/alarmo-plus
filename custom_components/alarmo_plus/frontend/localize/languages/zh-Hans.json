@@ -149,6 +149,17 @@
         "panel_access": {
           "title": "面板访问权限",
           "description": "管理员始终拥有访问权限。请将 Alarmo 面板的访问权限授予以下其他 Home Assistant 用户："
+        },
+        "history": {
+          "title": "警报历史",
+          "description": "警报的最新事件：布防、撤防、触发和故障。",
+          "range": {
+            "day": "24 小时",
+            "week": "7 天"
+          },
+          "refresh": "刷新",
+          "empty": "此期间没有事件。",
+          "error": "无法读取 Home Assistant 的历史记录。"
         }
       },
       "dialogs": {
@@ -173,6 +184,12 @@
           "title": "禁用主控?",
           "description": "你确定你要删除警报器主控吗? 当前区域包含 {automations} 自动化, 也会一起删除。"
         }
+      },
+      "tabs": {
+        "home": "主页",
+        "general": "常规",
+        "modes": "模式",
+        "areas": "区域"
       }
     },
     "sensors": {

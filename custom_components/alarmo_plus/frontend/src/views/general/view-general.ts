@@ -22,6 +22,7 @@ import { exportPath, Path } from '../../common/navigation';
 import './alarm-mode-card';
 import './mqtt-config-card.ts';
 import './area-config-card.ts';
+import './history-card.ts';
 import '../../components/alarmo-settings-row';
 import '../../dialogs/edit-master-dialog.ts';
 import '../../dialogs/confirm-delete-dialog.ts';
@@ -34,6 +35,8 @@ export class AlarmViewGeneral extends SubscribeMixin(LitElement) {
   @property() path!: Path;
 
   @property() data?: Partial<AlarmoConfig>;
+
+  @property() activeTab = 'home';
 
   @property() legacyAvailable = false;
   @property() haUsers: { id: string; name: string; is_owner: boolean; group_ids: string[]; system_generated: boolean }[] = [];
@@ -151,19 +154,40 @@ export class AlarmViewGeneral extends SubscribeMixin(LitElement) {
         ></area-editor-card>
       `;
     } else {
+      const tabs = ['home', 'general', 'modes', 'areas'];
       return html`
+        <ha-tab-group @wa-tab-show=${(ev: CustomEvent) => (this.activeTab = ev.detail.name)}>
+          ${tabs.map(
+            key => html`
+              <ha-tab-group-tab slot="nav" panel="${key}" .active=${this.activeTab === key}>
+                ${localize(`panels.general.tabs.${key}`, this.hass!.language)}
+              </ha-tab-group-tab>
+            `
+          )}
+        </ha-tab-group>
+
+        ${this.activeTab == 'home' ? html`<alarm-history-card .hass=${this.hass}></alarm-history-card>` : ''}
+        ${this.activeTab == 'general' ? this.renderGeneralTab() : ''}
+        ${this.activeTab == 'modes' ? html`<alarm-mode-card .hass=${this.hass} .narrow=${this.narrow}></alarm-mode-card>` : ''}
+        ${this.activeTab == 'areas' ? html`<area-config-card .hass=${this.hass} .narrow=${this.narrow}></area-config-card>` : ''}
+      `;
+    }
+  }
+
+  private renderGeneralTab() {
+    return html`
         ${this.renderImportCard()} ${this.renderAccessCard()}
-        <ha-card header="${localize('panels.general.title', this.hass.language)}">
+        <ha-card header="${localize('panels.general.title', this.hass!.language)}">
           <div class="card-content">
-            ${localize('panels.general.cards.general.description', this.hass.language)}
+            ${localize('panels.general.cards.general.description', this.hass!.language)}
           </div>
 
           <alarmo-settings-row .narrow=${this.narrow}>
             <span slot="heading">
-              ${localize('panels.general.cards.general.fields.disarm_after_trigger.heading', this.hass.language)}
+              ${localize('panels.general.cards.general.fields.disarm_after_trigger.heading', this.hass!.language)}
             </span>
             <span slot="description">
-              ${localize('panels.general.cards.general.fields.disarm_after_trigger.description', this.hass.language)}
+              ${localize('panels.general.cards.general.fields.disarm_after_trigger.description', this.hass!.language)}
             </span>
             <ha-switch
               ?checked=${this.data!.disarm_after_trigger}
@@ -177,10 +201,10 @@ export class AlarmViewGeneral extends SubscribeMixin(LitElement) {
           ? html`
           <alarmo-settings-row .narrow=${this.narrow} nested>
             <span slot="heading">
-              ${localize('panels.general.cards.general.fields.ignore_blocking_sensors_after_trigger.heading', this.hass.language)}
+              ${localize('panels.general.cards.general.fields.ignore_blocking_sensors_after_trigger.heading', this.hass!.language)}
             </span>
             <span slot="description">
-              ${localize('panels.general.cards.general.fields.ignore_blocking_sensors_after_trigger.description', this.hass.language)}
+              ${localize('panels.general.cards.general.fields.ignore_blocking_sensors_after_trigger.description', this.hass!.language)}
             </span>
             <ha-switch
               ?checked=${this.data!.ignore_blocking_sensors_after_trigger}
@@ -193,10 +217,10 @@ export class AlarmViewGeneral extends SubscribeMixin(LitElement) {
 
           <alarmo-settings-row .narrow=${this.narrow}>
             <span slot="heading">
-              ${localize('panels.general.cards.general.fields.enable_mqtt.heading', this.hass.language)}
+              ${localize('panels.general.cards.general.fields.enable_mqtt.heading', this.hass!.language)}
             </span>
             <span slot="description">
-              ${localize('panels.general.cards.general.fields.enable_mqtt.description', this.hass.language)}
+              ${localize('panels.general.cards.general.fields.enable_mqtt.description', this.hass!.language)}
             </span>
             <ha-switch
               ?checked=${this.data?.mqtt?.enabled}
@@ -213,7 +237,7 @@ export class AlarmViewGeneral extends SubscribeMixin(LitElement) {
                     appearance="filled"
                     @click=${() => navigate(this, exportPath('general', 'mqtt_configuration'), true)}
                   >
-                    ${localize('panels.general.cards.general.actions.setup_mqtt', this.hass.language)}
+                    ${localize('panels.general.cards.general.actions.setup_mqtt', this.hass!.language)}
                     <ha-icon slot="end" icon="mdi:open-in-new"></ha-icon>
                   </ha-button>
                 </div>
@@ -223,10 +247,10 @@ export class AlarmViewGeneral extends SubscribeMixin(LitElement) {
           ? html`
                 <alarmo-settings-row .narrow=${this.narrow}>
                   <span slot="heading">
-                    ${localize('panels.general.cards.general.fields.enable_master.heading', this.hass.language)}
+                    ${localize('panels.general.cards.general.fields.enable_master.heading', this.hass!.language)}
                   </span>
                   <span slot="description">
-                    ${localize('panels.general.cards.general.fields.enable_master.description', this.hass.language)}
+                    ${localize('panels.general.cards.general.fields.enable_master.description', this.hass!.language)}
                   </span>
                   <ha-switch
                     ?checked=${this.data?.master?.enabled && Object.keys(this.areas).length >= 2}
@@ -243,19 +267,14 @@ export class AlarmViewGeneral extends SubscribeMixin(LitElement) {
                     appearance="filled"
                     @click=${this.setupMasterClick}
                   >
-                    ${localize('panels.general.cards.general.actions.setup_master', this.hass.language)}
+                    ${localize('panels.general.cards.general.actions.setup_master', this.hass!.language)}
                     <ha-icon slot="end" icon="mdi:open-in-new"></ha-icon>
                   </ha-button>
                 </div>
               `
           : ''}
         </ha-card>
-
-        <alarm-mode-card .hass=${this.hass} .narrow=${this.narrow}></alarm-mode-card>
-
-        <area-config-card .hass=${this.hass} .narrow=${this.narrow}></area-config-card>
-      `;
-    }
+    `;
   }
 
   setupMasterClick(ev: Event) {

@@ -147,6 +147,17 @@
         "panel_access": {
           "title": "Åtkomst till panelen",
           "description": "Administratörer har alltid åtkomst. Ge dessa andra Home Assistant-användare åtkomst till Alarmo-panelen:"
+        },
+        "history": {
+          "title": "Larmhistorik",
+          "description": "De senaste larmhändelserna: tillkopplingar, avlarmningar, utlösningar och fel.",
+          "range": {
+            "day": "24 timmar",
+            "week": "7 dagar"
+          },
+          "refresh": "Uppdatera",
+          "empty": "Inga händelser under den här perioden.",
+          "error": "Kunde inte läsa historiken från Home Assistant."
         }
       },
       "dialogs": {
@@ -171,6 +182,12 @@
           "title": "Inaktivera master?",
           "description": "Är du säker att du vill ta bort master alarm? Detta område innehåller {automations} automationer, som kommer att tas bort med detta val."
         }
+      },
+      "tabs": {
+        "home": "Hem",
+        "general": "Allmänt",
+        "modes": "Lägen",
+        "areas": "Områden"
       }
     },
     "sensors": {

@@ -147,6 +147,17 @@
         "panel_access": {
           "title": "Accesso al pannello",
           "description": "Gli amministratori hanno sempre accesso. Concedi l'accesso al pannello Alarmo a questi altri utenti di Home Assistant:"
+        },
+        "history": {
+          "title": "Cronologia dell'allarme",
+          "description": "Gli ultimi eventi dell'allarme: attivazioni, disattivazioni, scatti e errori.",
+          "range": {
+            "day": "24 ore",
+            "week": "7 giorni"
+          },
+          "refresh": "Aggiorna",
+          "empty": "Nessun evento in questo periodo.",
+          "error": "Impossibile leggere la cronologia di Home Assistant."
         }
       },
       "dialogs": {
@@ -171,6 +182,12 @@
           "title": "Disabilita Master?",
           "description": "Sei sicuro che vuoi rimuovere l'allarme master? Questa area contiene {automations} automazioni, che verranno eliminate con questa azione."
         }
+      },
+      "tabs": {
+        "home": "Home",
+        "general": "Generale",
+        "modes": "Modalità",
+        "areas": "Aree"
       }
     },
     "sensors": {

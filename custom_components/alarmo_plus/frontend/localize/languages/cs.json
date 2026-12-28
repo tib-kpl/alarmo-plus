@@ -147,6 +147,17 @@
         "panel_access": {
           "title": "Přístup k panelu",
           "description": "Správci mají přístup vždy. Udělte přístup k panelu Alarmo těmto dalším uživatelům Home Assistantu:"
+        },
+        "history": {
+          "title": "Historie alarmu",
+          "description": "Poslední události alarmu: zajištění, odjištění, spuštění a selhání.",
+          "range": {
+            "day": "24 hodin",
+            "week": "7 dní"
+          },
+          "refresh": "Obnovit",
+          "empty": "V tomto období nejsou žádné události.",
+          "error": "Nelze načíst historii Home Assistantu."
         }
       },
       "dialogs": {
@@ -171,6 +182,12 @@
           "title": "Zakázat centrální ovládání?",
           "description": "Jste si jistí?  Tato zóna obsahuje {sensors} senzory a {automations} automatizace, které budou odstraněny také."
         }
+      },
+      "tabs": {
+        "home": "Domů",
+        "general": "Obecné",
+        "modes": "Režimy",
+        "areas": "Oblasti"
       }
     },
     "sensors": {

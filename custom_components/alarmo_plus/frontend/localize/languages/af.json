@@ -147,6 +147,17 @@
         "panel_access": {
           "title": "Paneeltoegang",
           "description": "Administrateurs het altyd toegang. Gee toegang tot die Alarmo-paneel aan hierdie ander Home Assistant-gebruikers:"
+        },
+        "history": {
+          "title": "Alarmgeskiedenis",
+          "description": "Die jongste alarmgebeure: bewapening, ontwapening, afsettings en foute.",
+          "range": {
+            "day": "24 uur",
+            "week": "7 dae"
+          },
+          "refresh": "Verfris",
+          "empty": "Geen gebeure in hierdie tydperk nie.",
+          "error": "Kon nie die Home Assistant-geskiedenis lees nie."
         }
       },
       "dialogs": {
@@ -171,6 +182,12 @@
           "title": "Sit meester af?",
           "description": "Is jy seker jy wil meester verwyder? Hierdie area bevat {automations} automations, wat ook verwyder gaan word."
         }
+      },
+      "tabs": {
+        "home": "Tuis",
+        "general": "Algemeen",
+        "modes": "Modusse",
+        "areas": "Areas"
       }
     },
     "sensors": {

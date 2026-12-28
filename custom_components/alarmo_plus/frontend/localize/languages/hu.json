@@ -147,6 +147,17 @@
         "panel_access": {
           "title": "Panel-hozzáférés",
           "description": "A rendszergazdák mindig hozzáférnek. Adjon hozzáférést az Alarmo panelhez ezeknek a további Home Assistant-felhasználóknak:"
+        },
+        "history": {
+          "title": "Riasztási előzmények",
+          "description": "A riasztó legutóbbi eseményei: élesítések, kikapcsolások, kiváltások és hibák.",
+          "range": {
+            "day": "24 óra",
+            "week": "7 nap"
+          },
+          "refresh": "Frissítés",
+          "empty": "Ebben az időszakban nincs esemény.",
+          "error": "A Home Assistant előzményei nem olvashatók."
         }
       },
       "dialogs": {
@@ -171,6 +182,12 @@
           "title": "Főriasztó letiltása?",
           "description": "Biztosan le szeretnéd tiltani a főriasztót? Ez a zóna {automations} automatizálást tartalmaz, amelyek szintén törlésre kerülnek ezzel a művelettel."
         }
+      },
+      "tabs": {
+        "home": "Kezdőlap",
+        "general": "Általános",
+        "modes": "Módok",
+        "areas": "Területek"
       }
     },
     "sensors": {

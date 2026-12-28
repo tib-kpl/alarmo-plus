@@ -147,6 +147,17 @@
         "panel_access": {
           "title": "Prístup k panelu",
           "description": "Správcovia majú prístup vždy. Udeľte prístup k panelu Alarmo týmto ďalším používateľom Home Assistanta:"
+        },
+        "history": {
+          "title": "História alarmu",
+          "description": "Posledné udalosti alarmu: zabezpečenia, odistenia, spustenia a zlyhania.",
+          "range": {
+            "day": "24 hodín",
+            "week": "7 dní"
+          },
+          "refresh": "Obnoviť",
+          "empty": "V tomto období nie sú žiadne udalosti.",
+          "error": "Nepodarilo sa načítať históriu Home Assistanta."
         }
       },
       "dialogs": {
@@ -171,6 +182,12 @@
           "title": "Zakázať hlavnú?",
           "description": "Naozaj chcete odstrániť hlavný alarm? Táto oblasť obsahuje {automations} automatizácie, ktoré budú touto akciou odstránené."
         }
+      },
+      "tabs": {
+        "home": "Domov",
+        "general": "Všeobecné",
+        "modes": "Režimy",
+        "areas": "Oblasti"
       }
     },
     "sensors": {

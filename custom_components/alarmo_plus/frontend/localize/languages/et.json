@@ -147,6 +147,17 @@
         "panel_access": {
           "title": "Paneeli ligipääs",
           "description": "Administraatoritel on alati ligipääs. Andke Alarmo paneelile ligipääs neile teistele Home Assistanti kasutajatele:"
+        },
+        "history": {
+          "title": "Alarmi ajalugu",
+          "description": "Viimased alarmi sündmused: kaitse peale- ja mahapanekud, käivitused ja tõrked.",
+          "range": {
+            "day": "24 tundi",
+            "week": "7 päeva"
+          },
+          "refresh": "Värskenda",
+          "empty": "Sel perioodil sündmusi pole.",
+          "error": "Home Assistanti ajalugu ei õnnestunud lugeda."
         }
       },
       "dialogs": {
@@ -171,6 +182,12 @@
           "title": "Kas keelata põhiala?",
           "description": "Kas keelata põhiala? Ala kaasab andurid {sensors} ja automatiseeringud {automations} mis samuti eemaldatakse.."
         }
+      },
+      "tabs": {
+        "home": "Avaleht",
+        "general": "Üldine",
+        "modes": "Režiimid",
+        "areas": "Alad"
       }
     },
     "sensors": {

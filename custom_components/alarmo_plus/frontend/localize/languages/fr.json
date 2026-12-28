@@ -147,6 +147,17 @@
         "panel_access": {
           "title": "Accès au panneau",
           "description": "Les administrateurs ont toujours accès. Donnez accès au panneau Alarmo à ces autres utilisateurs de Home Assistant :"
+        },
+        "history": {
+          "title": "Historique de l'alarme",
+          "description": "Les derniers événements de l'alarme : armements, désarmements, déclenchements et échecs.",
+          "range": {
+            "day": "24 heures",
+            "week": "7 jours"
+          },
+          "refresh": "Actualiser",
+          "empty": "Aucun événement sur cette période.",
+          "error": "Impossible de lire l'historique de Home Assistant."
         }
       },
       "dialogs": {
@@ -171,6 +182,12 @@
           "title": "Désactiver la configuration principale ?",
           "description": "Êtes-vous sur de vouloir supprimer la configuration principale ? Cette zone contient {automations} automatisation(s), qui seront également supprimées."
         }
+      },
+      "tabs": {
+        "home": "Accueil",
+        "general": "Général",
+        "modes": "Modes",
+        "areas": "Zones"
       }
     },
     "sensors": {

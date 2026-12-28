@@ -147,6 +147,17 @@
         "panel_access": {
           "title": "Zugriff auf das Panel",
           "description": "Administratoren haben immer Zugriff. Gewähren Sie diesen weiteren Home-Assistant-Benutzern Zugriff auf das Alarmo-Panel:"
+        },
+        "history": {
+          "title": "Alarmverlauf",
+          "description": "Die letzten Alarmereignisse: Aktivierung, Deaktivierung, Auslösungen und Fehler.",
+          "range": {
+            "day": "24 Stunden",
+            "week": "7 Tage"
+          },
+          "refresh": "Aktualisieren",
+          "empty": "Keine Ereignisse in diesem Zeitraum.",
+          "error": "Der Verlauf von Home Assistant konnte nicht gelesen werden."
         }
       },
       "dialogs": {
@@ -171,6 +182,12 @@
           "title": "Master deaktivieren?",
           "description": "Sind Sie sicher, dass Sie den Alarmmaster entfernen möchten? Dieser Bereich enthält {automations} Aktionen, die ebenfalls entfernt werden."
         }
+      },
+      "tabs": {
+        "home": "Start",
+        "general": "Allgemein",
+        "modes": "Modi",
+        "areas": "Bereiche"
       }
     },
     "sensors": {

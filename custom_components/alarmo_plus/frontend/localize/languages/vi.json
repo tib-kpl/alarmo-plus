@@ -147,6 +147,17 @@
         "panel_access": {
           "title": "Quyền truy cập bảng điều khiển",
           "description": "Quản trị viên luôn có quyền truy cập. Cấp quyền truy cập bảng điều khiển Alarmo cho những người dùng Home Assistant khác này:"
+        },
+        "history": {
+          "title": "Lịch sử báo động",
+          "description": "Các sự kiện báo động gần nhất: bật, tắt, kích hoạt và lỗi.",
+          "range": {
+            "day": "24 giờ",
+            "week": "7 ngày"
+          },
+          "refresh": "Làm mới",
+          "empty": "Không có sự kiện nào trong khoảng thời gian này.",
+          "error": "Không thể đọc lịch sử của Home Assistant."
         }
       },
       "dialogs": {
@@ -171,6 +182,12 @@
           "title": "Tắt báo động tổng?",
           "description": "Bạn có chắc chắn muốn xóa báo động tổng không? Khu vực này có {sensors} cảm biến và {automations} tự động hóa, sẽ đều bị xóa theo."
         }
+      },
+      "tabs": {
+        "home": "Trang chủ",
+        "general": "Chung",
+        "modes": "Chế độ",
+        "areas": "Khu vực"
       }
     },
     "sensors": {

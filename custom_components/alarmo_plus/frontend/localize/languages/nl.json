@@ -147,6 +147,17 @@
         "panel_access": {
           "title": "Toegang tot het paneel",
           "description": "Beheerders hebben altijd toegang. Geef deze andere Home Assistant-gebruikers toegang tot het Alarmo-paneel:"
+        },
+        "history": {
+          "title": "Alarmgeschiedenis",
+          "description": "De laatste alarmgebeurtenissen: inschakelen, uitschakelen, activeringen en storingen.",
+          "range": {
+            "day": "24 uur",
+            "week": "7 dagen"
+          },
+          "refresh": "Vernieuwen",
+          "empty": "Geen gebeurtenissen in deze periode.",
+          "error": "De geschiedenis van Home Assistant kon niet worden gelezen."
         }
       },
       "dialogs": {
@@ -171,6 +182,12 @@
           "title": "Master uitschakelen?",
           "description": "Weet u zeker dat u het master alarm wilt verwijderen? Dit gebied bevat {automations} automatiseringen, die met deze actie worden verwijderd."
         }
+      },
+      "tabs": {
+        "home": "Start",
+        "general": "Algemeen",
+        "modes": "Modi",
+        "areas": "Gebieden"
       }
     },
     "sensors": {

@@ -147,6 +147,17 @@
         "panel_access": {
           "title": "Panel access",
           "description": "Administrators always have access. Grant access to the Alarmo panel to these other Home Assistant users:"
+        },
+        "history": {
+          "title": "Alarm history",
+          "description": "The latest alarm events: arming, disarming, triggers and failures.",
+          "range": {
+            "day": "24 hours",
+            "week": "7 days"
+          },
+          "refresh": "Refresh",
+          "empty": "No events in this period.",
+          "error": "Could not read the Home Assistant history."
         }
       },
       "dialogs": {
@@ -171,6 +182,12 @@
           "title": "Disable master?",
           "description": "Are you sure you want to remove the alarm master? This area contains {automations} automations, which will be removed with this action."
         }
+      },
+      "tabs": {
+        "home": "Home",
+        "general": "General",
+        "modes": "Modes",
+        "areas": "Areas"
       }
     },
     "sensors": {

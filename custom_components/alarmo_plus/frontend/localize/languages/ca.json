@@ -147,6 +147,17 @@
         "panel_access": {
           "title": "Accés al tauler",
           "description": "Els administradors sempre hi tenen accés. Concediu accés al tauler d'Alarmo a aquests altres usuaris de Home Assistant:"
+        },
+        "history": {
+          "title": "Historial de l'alarma",
+          "description": "Els últims esdeveniments de l'alarma: armats, desarmats, activacions i errors.",
+          "range": {
+            "day": "24 hores",
+            "week": "7 dies"
+          },
+          "refresh": "Actualitza",
+          "empty": "No hi ha esdeveniments en aquest període.",
+          "error": "No s'ha pogut llegir l'historial de Home Assistant."
         }
       },
       "dialogs": {
@@ -171,6 +182,12 @@
           "title": "Voleu desactivar l'alarma mestra?",
           "description": "Confirmeu que voleu eliminar l'alarma mestra? Aquesta àrea conté automatismes {automatismes}, que s'eliminaran amb aquesta acció."
         }
+      },
+      "tabs": {
+        "home": "Inici",
+        "general": "General",
+        "modes": "Modes",
+        "areas": "Àrees"
       }
     },
     "sensors": {

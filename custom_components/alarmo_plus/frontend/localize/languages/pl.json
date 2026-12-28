@@ -147,6 +147,17 @@
         "panel_access": {
           "title": "Dostęp do panelu",
           "description": "Administratorzy zawsze mają dostęp. Przyznaj dostęp do panelu Alarmo tym innym użytkownikom Home Assistant:"
+        },
+        "history": {
+          "title": "Historia alarmu",
+          "description": "Ostatnie zdarzenia alarmu: uzbrojenia, rozbrojenia, wyzwolenia i błędy.",
+          "range": {
+            "day": "24 godziny",
+            "week": "7 dni"
+          },
+          "refresh": "Odśwież",
+          "empty": "Brak zdarzeń w tym okresie.",
+          "error": "Nie można odczytać historii Home Assistant."
         }
       },
       "dialogs": {
@@ -171,6 +182,12 @@
           "title": "Wyłączyć konfigurację nadrzędną?",
           "description": "Czy na pewno chcesz usunąć alarm nadrzędny? Ten obszar zawiera {automations} automatyzacje, które zostaną usunięte wraz z tą akcją."
         }
+      },
+      "tabs": {
+        "home": "Start",
+        "general": "Ogólne",
+        "modes": "Tryby",
+        "areas": "Strefy"
       }
     },
     "sensors": {

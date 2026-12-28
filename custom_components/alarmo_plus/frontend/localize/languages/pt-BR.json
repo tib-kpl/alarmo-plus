@@ -147,6 +147,17 @@
         "panel_access": {
           "title": "Acesso ao painel",
           "description": "Os administradores têm sempre acesso. Conceda acesso ao painel do Alarmo a estes outros usuários do Home Assistant:"
+        },
+        "history": {
+          "title": "Histórico do alarme",
+          "description": "Os últimos eventos do alarme: armações, desarmes, disparos e falhas.",
+          "range": {
+            "day": "24 horas",
+            "week": "7 dias"
+          },
+          "refresh": "Atualizar",
+          "empty": "Nenhum evento neste período.",
+          "error": "Não foi possível ler o histórico do Home Assistant."
         }
       },
       "dialogs": {
@@ -171,6 +182,12 @@
           "title": "Desativar mestre?",
           "description": "Tem certeza que deseja remover o alarme mestre? Esta área contém {automations} automações, que serão removidas com esta ação."
         }
+      },
+      "tabs": {
+        "home": "Início",
+        "general": "Geral",
+        "modes": "Modos",
+        "areas": "Áreas"
       }
     },
     "sensors": {

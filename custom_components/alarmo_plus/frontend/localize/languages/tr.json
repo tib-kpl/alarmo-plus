@@ -147,6 +147,17 @@
         "panel_access": {
           "title": "Panel erişimi",
           "description": "Yöneticilerin her zaman erişimi vardır. Alarmo paneline erişimi diğer şu Home Assistant kullanıcılarına verin:"
+        },
+        "history": {
+          "title": "Alarm geçmişi",
+          "description": "Alarmın son olayları: kurma, devre dışı bırakma, tetiklenmeler ve hatalar.",
+          "range": {
+            "day": "24 saat",
+            "week": "7 gün"
+          },
+          "refresh": "Yenile",
+          "empty": "Bu dönemde olay yok.",
+          "error": "Home Assistant geçmişi okunamadı."
         }
       },
       "dialogs": {
@@ -171,6 +182,12 @@
           "title": "Ana yapılandırma'yı devre dışı bırakalım mı?",
           "description": "Alarm yöneticisini kaldırmak istediğinizden emin misiniz? Bu alan, bu eylemle kaldırılacak olan {otomasyonlar} otomasyonlarını içerir."
         }
+      },
+      "tabs": {
+        "home": "Ana sayfa",
+        "general": "Genel",
+        "modes": "Modlar",
+        "areas": "Alanlar"
       }
     },
     "sensors": {

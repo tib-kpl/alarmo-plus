@@ -147,6 +147,17 @@
         "panel_access": {
           "title": "Acceso al panel",
           "description": "Los administradores siempre tienen acceso. Conceda acceso al panel de Alarmo a estos otros usuarios de Home Assistant:"
+        },
+        "history": {
+          "title": "Historial de la alarma",
+          "description": "Los últimos eventos de la alarma: armados, desarmados, activaciones y fallos.",
+          "range": {
+            "day": "24 horas",
+            "week": "7 días"
+          },
+          "refresh": "Actualizar",
+          "empty": "No hay eventos en este periodo.",
+          "error": "No se pudo leer el historial de Home Assistant."
         }
       },
       "dialogs": {
@@ -171,6 +182,12 @@
           "title": "¿Deshabilitar maestro?",
           "description": "¿Está seguro de que desea eliminar la alarma maestra? Esta área contiene {sensors} sensores y {automations} automatizaciones que también se eliminarán."
         }
+      },
+      "tabs": {
+        "home": "Inicio",
+        "general": "General",
+        "modes": "Modos",
+        "areas": "Áreas"
       }
     },
     "sensors": {

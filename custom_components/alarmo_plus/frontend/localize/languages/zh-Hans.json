@@ -210,6 +210,12 @@
               "silent": "已静默 {time}"
             },
             "usually": "（通常每 {time}）"
+          },
+          "actions": {
+            "to_silent": "移到静音警报",
+            "to_normal": "移到普通警报",
+            "remove": "从警报中移除",
+            "selected": "已选择 {number} 项"
           }
         },
         "add_sensors": {
@@ -222,7 +228,9 @@
           "actions": {
             "silent_option": "添加为静音警报传感器",
             "add_to_alarm": "添加到报警器",
-            "filter_supported": "隐藏未知类型的项目"
+            "filter_supported": "隐藏未知类型的项目",
+            "add_normal": "添加到普通警报",
+            "add_silent": "添加到静音警报"
           }
         },
         "editor": {

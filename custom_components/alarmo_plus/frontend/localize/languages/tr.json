@@ -208,6 +208,12 @@
               "silent": "{time} süredir sessiz"
             },
             "usually": "(genellikle her {time} bir)"
+          },
+          "actions": {
+            "to_silent": "Sessiz alarma taşı",
+            "to_normal": "Normal alarma taşı",
+            "remove": "Alarmdan kaldır",
+            "selected": "{number} seçildi"
           }
         },
         "add_sensors": {
@@ -220,7 +226,9 @@
           "actions": {
             "silent_option": "Sessiz alarm sensörü olarak ekle",
             "add_to_alarm": "Alarma ekle",
-            "filter_supported": "Türü bilinmeyen öğeleri gizle"
+            "filter_supported": "Türü bilinmeyen öğeleri gizle",
+            "add_normal": "Normal alarma ekle",
+            "add_silent": "Sessiz alarma ekle"
           }
         },
         "editor": {

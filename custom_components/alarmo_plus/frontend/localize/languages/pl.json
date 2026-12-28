@@ -208,6 +208,12 @@
               "silent": "brak aktywności od {time}"
             },
             "usually": "(zwykle co {time})"
+          },
+          "actions": {
+            "to_silent": "Przenieś do alarmu cichego",
+            "to_normal": "Przenieś do alarmu zwykłego",
+            "remove": "Usuń z alarmu",
+            "selected": "Zaznaczono: {number}"
           }
         },
         "add_sensors": {
@@ -220,7 +226,9 @@
           "actions": {
             "silent_option": "Dodaj jako czujnik cichego alarmu",
             "add_to_alarm": "Dodaj do alarmu",
-            "filter_supported": "Ukryj nieznane elementy"
+            "filter_supported": "Ukryj nieznane elementy",
+            "add_normal": "Dodaj do alarmu zwykłego",
+            "add_silent": "Dodaj do alarmu cichego"
           }
         },
         "editor": {

@@ -208,6 +208,12 @@
               "silent": "en silencio desde hace {time}"
             },
             "usually": "(normalmente cada {time})"
+          },
+          "actions": {
+            "to_silent": "Pasar a la alarma silenciosa",
+            "to_normal": "Pasar a la alarma normal",
+            "remove": "Quitar de la alarma",
+            "selected": "{number} seleccionados"
           }
         },
         "add_sensors": {
@@ -220,7 +226,9 @@
           "actions": {
             "silent_option": "Añadir como sensor de alarma silenciosa",
             "add_to_alarm": "Agregar a la alarma",
-            "filter_supported": "Ocultar elementos con tipo desconocido"
+            "filter_supported": "Ocultar elementos con tipo desconocido",
+            "add_normal": "Añadir a la alarma normal",
+            "add_silent": "Añadir a la alarma silenciosa"
           }
         },
         "editor": {

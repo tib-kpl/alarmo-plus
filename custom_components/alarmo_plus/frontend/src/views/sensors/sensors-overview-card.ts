@@ -1,11 +1,11 @@
 import { UnsubscribeFunc } from 'home-assistant-js-websocket';
-import { html, LitElement, nothing, PropertyValues, TemplateResult } from 'lit';
+import { css, html, LitElement, nothing, PropertyValues, TemplateResult } from 'lit';
 import { customElement, property } from 'lit/decorators.js';
 
 import { localize } from '../../../localize/localize';
 import { TableColumn, TableData, TableFilterConfig } from '../../components/alarmo-table';
 import { ESensorIcons, ESensorIconsActive, ESensorTypes } from '../../const';
-import { fetchAreas, fetchSensors, fetchSensorHealth, SensorHealth, saveSensor } from '../../data/websockets';
+import { fetchAreas, fetchSensors, fetchSensorHealth, SensorHealth, saveSensor, deleteSensor } from '../../data/websockets';
 import { computeName, handleError, navigate, sortAlphabetically } from '../../helpers';
 import { commonStyle } from '../../styles';
 import { SubscribeMixin } from '../../subscribe-mixin';
@@ -34,6 +34,9 @@ export class SensorsOverviewCard extends SubscribeMixin(LitElement) {
 
   @property({ type: Boolean })
   silent = false;
+
+  @property()
+  selection: string[] = [];
 
   @property()
   selectedArea?: string;
@@ -69,6 +72,10 @@ export class SensorsOverviewCard extends SubscribeMixin(LitElement) {
     if (this.path && this.path.length == 2 && this.path[0] == 'filter') this.selectedArea = this.path[1];
   }
 
+  willUpdate(changedProps: PropertyValues) {
+    if (changedProps.has('silent')) this.selection = [];
+  }
+
   shouldUpdate(changedProps: PropertyValues) {
     const oldHass = changedProps.get('hass') as HomeAssistant | undefined;
     if (oldHass && changedProps.size == 1 && this.sensors) {
@@ -102,7 +109,36 @@ export class SensorsOverviewCard extends SubscribeMixin(LitElement) {
             : localize('panels.sensors.cards.sensors.table.no_items', this.hass.language)}
         </alarmo-table>
       </ha-card>
+      ${this.selection.length ? this.renderActionBar() : nothing}
     `;
+  }
+
+  private renderActionBar() {
+    const t = (k: string) => localize(`panels.sensors.cards.sensors.actions.${k}`, this.hass.language);
+    return html`
+      <div class="action-bar">
+        <span>${localize('panels.sensors.cards.sensors.actions.selected', this.hass.language, '{number}', this.selection.length)}</span>
+        <ha-button appearance="plain" variant="danger" @click=${this.removeSelected}>${t('remove')}</ha-button>
+        <ha-button appearance="filled" @click=${this.moveSelected}>${t(this.silent ? 'to_normal' : 'to_silent')}</ha-button>
+      </div>
+    `;
+  }
+
+  private toggleSelect(ev: Event, id: string) {
+    const checked = (ev.target as HTMLInputElement).checked;
+    this.selection = checked ? [...this.selection.filter(e => e != id), id] : this.selection.filter(e => e != id);
+  }
+
+  private moveSelected(ev: Event) {
+    const ids = this.selection;
+    this.selection = [];
+    ids.forEach(id => saveSensor(this.hass, { entity_id: id, silent: !this.silent }).catch(e => handleError(e, ev)));
+  }
+
+  private removeSelected(ev: Event) {
+    const ids = this.selection;
+    this.selection = [];
+    ids.forEach(id => deleteSensor(this.hass, id).catch(e => handleError(e, ev)));
   }
 
   private duration(seconds: number): string {
@@ -153,6 +189,16 @@ export class SensorsOverviewCard extends SubscribeMixin(LitElement) {
     const formatId = (...input: string[]) => input.map(e => e.replace(".", "_")).join('_');
 
     return {
+      checkbox: {
+        width: '48px',
+        renderer: (data: AlarmoSensor) => html`
+          <ha-checkbox
+            @click=${(ev: Event) => ev.stopPropagation()}
+            @change=${(ev: Event) => this.toggleSelect(ev, data.entity_id)}
+            ?checked=${this.selection.includes(data.entity_id)}
+          ></ha-checkbox>
+        `,
+      },
       icon: {
         width: '40px',
         renderer: (data: AlarmoSensor) => {
@@ -362,5 +408,31 @@ export class SensorsOverviewCard extends SubscribeMixin(LitElement) {
     return filterConfig;
   }
 
-  static styles = commonStyle;
+  static styles = [
+    commonStyle,
+    css`
+      :host {
+        display: block;
+      }
+      .action-bar {
+        position: sticky;
+        bottom: 16px;
+        z-index: 2;
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: flex-end;
+        gap: 8px 16px;
+        margin-top: 16px;
+        padding: 8px 16px;
+        border-radius: var(--ha-card-border-radius, 12px);
+        background: var(--card-background-color);
+        box-shadow: var(--ha-card-box-shadow, 0 2px 8px rgba(0, 0, 0, 0.3));
+      }
+      .action-bar span {
+        margin-right: auto;
+        font-weight: 500;
+      }
+    `,
+  ];
 }

@@ -208,6 +208,12 @@
               "silent": "im lặng được {time}"
             },
             "usually": "(thường cứ {time} một lần)"
+          },
+          "actions": {
+            "to_silent": "Chuyển sang báo động im lặng",
+            "to_normal": "Chuyển sang báo động thường",
+            "remove": "Gỡ khỏi báo động",
+            "selected": "Đã chọn {number}"
           }
         },
         "add_sensors": {
@@ -220,7 +226,9 @@
           "actions": {
             "silent_option": "Thêm làm cảm biến báo động im lặng",
             "add_to_alarm": "Thêm vào hệ thống",
-            "filter_supported": "Ẩn mục không rõ kiểu"
+            "filter_supported": "Ẩn mục không rõ kiểu",
+            "add_normal": "Thêm vào báo động thường",
+            "add_silent": "Thêm vào báo động im lặng"
           }
         },
         "editor": {

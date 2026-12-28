@@ -208,6 +208,12 @@
               "silent": "vaikinud {time}"
             },
             "usually": "(tavaliselt iga {time} järel)"
+          },
+          "actions": {
+            "to_silent": "Teisalda vaikse alarmi alla",
+            "to_normal": "Teisalda tavalise alarmi alla",
+            "remove": "Eemalda alarmist",
+            "selected": "Valitud: {number}"
           }
         },
         "add_sensors": {
@@ -220,7 +226,9 @@
           "actions": {
             "silent_option": "Lisa vaikse alarmi andurina",
             "add_to_alarm": "Lisa valvesüsteemile",
-            "filter_supported": "Hide items with unknown type"
+            "filter_supported": "Hide items with unknown type",
+            "add_normal": "Lisa tavalisse alarmi",
+            "add_silent": "Lisa vaiksesse alarmi"
           }
         },
         "editor": {

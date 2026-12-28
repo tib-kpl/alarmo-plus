@@ -208,6 +208,12 @@
               "silent": "silent for {time}"
             },
             "usually": "(usually every {time})"
+          },
+          "actions": {
+            "to_silent": "Move to the silent alarm",
+            "to_normal": "Move to the normal alarm",
+            "remove": "Remove from the alarm",
+            "selected": "{number} selected"
           }
         },
         "add_sensors": {
@@ -220,7 +226,9 @@
           "actions": {
             "silent_option": "Add as a silent alarm sensor",
             "add_to_alarm": "Add to alarm",
-            "filter_supported": "Hide items with unknown type"
+            "filter_supported": "Hide items with unknown type",
+            "add_normal": "Add to the normal alarm",
+            "add_silent": "Add to the silent alarm"
           }
         },
         "editor": {

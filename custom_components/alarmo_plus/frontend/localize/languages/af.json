@@ -208,6 +208,12 @@
               "silent": "stil vir {time}"
             },
             "usually": "(gewoonlik elke {time})"
+          },
+          "actions": {
+            "to_silent": "Skuif na stil alarm",
+            "to_normal": "Skuif na normale alarm",
+            "remove": "Verwyder uit die alarm",
+            "selected": "{number} gekies"
           }
         },
         "add_sensors": {
@@ -220,7 +226,9 @@
           "actions": {
             "silent_option": "Voeg by as stil alarm-sensor",
             "add_to_alarm": "Voeg by die alarm",
-            "filter_supported": "Versteek items van onbekende tipes."
+            "filter_supported": "Versteek items van onbekende tipes.",
+            "add_normal": "Voeg by normale alarm",
+            "add_silent": "Voeg by stil alarm"
           }
         },
         "editor": {

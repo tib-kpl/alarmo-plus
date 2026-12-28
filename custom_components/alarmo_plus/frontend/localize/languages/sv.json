@@ -208,6 +208,12 @@
               "silent": "tyst i {time}"
             },
             "usually": "(vanligtvis var {time})"
+          },
+          "actions": {
+            "to_silent": "Flytta till tyst larm",
+            "to_normal": "Flytta till normalt larm",
+            "remove": "Ta bort från larmet",
+            "selected": "{number} valda"
           }
         },
         "add_sensors": {
@@ -220,7 +226,9 @@
           "actions": {
             "silent_option": "Lägg till som sensor för tyst larm",
             "add_to_alarm": "Addera till larmet",
-            "filter_supported": "Dölj sensorer av typen unknown"
+            "filter_supported": "Dölj sensorer av typen unknown",
+            "add_normal": "Lägg till i normalt larm",
+            "add_silent": "Lägg till i tyst larm"
           }
         },
         "editor": {

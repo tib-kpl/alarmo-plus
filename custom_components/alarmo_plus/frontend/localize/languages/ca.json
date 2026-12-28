@@ -208,6 +208,12 @@
               "silent": "en silenci des de fa {time}"
             },
             "usually": "(normalment cada {time})"
+          },
+          "actions": {
+            "to_silent": "Passa a l'alarma silenciosa",
+            "to_normal": "Passa a l'alarma normal",
+            "remove": "Treu de l'alarma",
+            "selected": "{number} seleccionats"
           }
         },
         "add_sensors": {
@@ -221,7 +227,9 @@
             "silent_option": "Afegeix com a sensor d'alarma silenciosa",
             "add_to_alarm": "Afegeix a l'alarma",
             "show_all": "Mostra-ho tot",
-            "filter_supported": "Amaga els elements de tipus desconegut"
+            "filter_supported": "Amaga els elements de tipus desconegut",
+            "add_normal": "Afegeix a l'alarma normal",
+            "add_silent": "Afegeix a l'alarma silenciosa"
           }
         },
         "editor": {

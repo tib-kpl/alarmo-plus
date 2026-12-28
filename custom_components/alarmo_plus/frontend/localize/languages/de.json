@@ -208,6 +208,12 @@
               "silent": "seit {time} still"
             },
             "usually": "(normalerweise alle {time})"
+          },
+          "actions": {
+            "to_silent": "In den stillen Alarm verschieben",
+            "to_normal": "In den normalen Alarm verschieben",
+            "remove": "Aus dem Alarm entfernen",
+            "selected": "{number} ausgewählt"
           }
         },
         "add_sensors": {
@@ -220,7 +226,9 @@
           "actions": {
             "silent_option": "Als Sensor für stillen Alarm hinzufügen",
             "add_to_alarm": "Zum Alarm hinzufügen",
-            "filter_supported": "Elemente mit unbekanntem Typ ausblenden"
+            "filter_supported": "Elemente mit unbekanntem Typ ausblenden",
+            "add_normal": "Zum normalen Alarm hinzufügen",
+            "add_silent": "Zum stillen Alarm hinzufügen"
           }
         },
         "editor": {

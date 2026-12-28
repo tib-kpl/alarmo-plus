@@ -208,6 +208,12 @@
               "silent": "{time} óta hallgat"
             },
             "usually": "(általában {time} időközönként)"
+          },
+          "actions": {
+            "to_silent": "Áthelyezés a néma riasztásba",
+            "to_normal": "Áthelyezés a normál riasztásba",
+            "remove": "Eltávolítás a riasztóból",
+            "selected": "{number} kiválasztva"
           }
         },
         "add_sensors": {
@@ -220,7 +226,9 @@
           "actions": {
             "silent_option": "Hozzáadás néma riasztású érzékelőként",
             "add_to_alarm": "Hozzáadás a riasztóhoz",
-            "filter_supported": "Ismeretlen típusú elemek elrejtése"
+            "filter_supported": "Ismeretlen típusú elemek elrejtése",
+            "add_normal": "Hozzáadás a normál riasztáshoz",
+            "add_silent": "Hozzáadás a néma riasztáshoz"
           }
         },
         "editor": {

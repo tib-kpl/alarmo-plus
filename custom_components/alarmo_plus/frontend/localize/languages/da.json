@@ -208,6 +208,12 @@
               "silent": "tavs i {time}"
             },
             "usually": "(normalt hver {time})"
+          },
+          "actions": {
+            "to_silent": "Flyt til lydløs alarm",
+            "to_normal": "Flyt til normal alarm",
+            "remove": "Fjern fra alarmen",
+            "selected": "{number} valgt"
           }
         },
         "add_sensors": {
@@ -220,7 +226,9 @@
           "actions": {
             "silent_option": "Tilføj som sensor til lydløs alarm",
             "add_to_alarm": "Tilføj til alarm",
-            "filter_supported": "Gem enheder af ukendt type"
+            "filter_supported": "Gem enheder af ukendt type",
+            "add_normal": "Føj til normal alarm",
+            "add_silent": "Føj til lydløs alarm"
           }
         },
         "editor": {

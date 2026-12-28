@@ -208,6 +208,12 @@
               "silent": "stil sinds {time}"
             },
             "usually": "(meestal om de {time})"
+          },
+          "actions": {
+            "to_silent": "Verplaatsen naar stil alarm",
+            "to_normal": "Verplaatsen naar normaal alarm",
+            "remove": "Verwijderen uit het alarm",
+            "selected": "{number} geselecteerd"
           }
         },
         "add_sensors": {
@@ -220,7 +226,9 @@
           "actions": {
             "silent_option": "Toevoegen als sensor voor stil alarm",
             "add_to_alarm": "Voeg aan alarm toe",
-            "filter_supported": "Verberg items met onbekend type"
+            "filter_supported": "Verberg items met onbekend type",
+            "add_normal": "Toevoegen aan normaal alarm",
+            "add_silent": "Toevoegen aan stil alarm"
           }
         },
         "editor": {

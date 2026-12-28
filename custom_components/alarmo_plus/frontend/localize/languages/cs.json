@@ -208,6 +208,12 @@
               "silent": "bez hlášení {time}"
             },
             "usually": "(obvykle každých {time})"
+          },
+          "actions": {
+            "to_silent": "Přesunout do tichého poplachu",
+            "to_normal": "Přesunout do běžného poplachu",
+            "remove": "Odebrat z alarmu",
+            "selected": "Vybráno: {number}"
           }
         },
         "add_sensors": {
@@ -220,7 +226,9 @@
           "actions": {
             "silent_option": "Přidat jako senzor tichého poplachu",
             "add_to_alarm": "Přidat do alarmu",
-            "filter_supported": "Skrýt položky neznámého typu"
+            "filter_supported": "Skrýt položky neznámého typu",
+            "add_normal": "Přidat do běžného poplachu",
+            "add_silent": "Přidat do tichého poplachu"
           }
         },
         "editor": {

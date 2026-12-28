@@ -234,19 +234,6 @@ export class SensorEditorCard extends SubscribeMixin(LitElement) {
           .narrow=${this.narrow}
           header=${localize('panels.sensors.cards.editor.actions.toggle_advanced', this.hass.language)}
         >
-          <alarmo-settings-row .narrow=${this.narrow}>
-            <span slot="heading">
-              ${localize('panels.sensors.cards.editor.fields.silent.heading', this.hass.language)}
-            </span>
-            <span slot="description">
-              ${localize('panels.sensors.cards.editor.fields.silent.description', this.hass.language)}
-            </span>
-
-            <ha-switch
-              ?checked=${this.data.silent}
-              @change=${(ev: Event) => this._SetData({ silent: (ev.target as HTMLInputElement).checked })}
-            ></ha-switch>
-          </alarmo-settings-row>
           ${!this.data.type || [ESensorTypes.Environmental, ESensorTypes.Tamper, ESensorTypes.Other].includes(this.data.type)
         ? html`
                 <alarmo-settings-row .narrow=${this.narrow}>

@@ -1,5 +1,5 @@
 import { LitElement, html } from 'lit';
-import { property, customElement } from 'lit/decorators.js';
+import { property, customElement, state } from 'lit/decorators.js';
 import { loadHaForm } from '../../load-ha-elements';
 
 import './sensor-editor-card.ts';
@@ -7,6 +7,7 @@ import './sensors-overview-card.ts';
 import './add-sensors-card.ts';
 import { EArmModes, HomeAssistant } from '../../types';
 import { Path } from '../../common/navigation';
+import { localize } from '../../../localize/localize';
 
 @customElement('alarm-view-sensors')
 export class AlarmViewSensors extends LitElement {
@@ -18,6 +19,9 @@ export class AlarmViewSensors extends LitElement {
 
   @property()
   path!: Path;
+
+  @state()
+  private activeTab: 'normal' | 'silent' | 'add' = 'normal';
 
   firstUpdated() {
     (async () => await loadHaForm())();
@@ -48,14 +52,29 @@ export class AlarmViewSensors extends LitElement {
       const selectedArea = this.path.filter?.area;
       const selectedMode = this.path.filter?.mode;
 
+      const tabs = ['normal', 'silent', 'add'];
+
       return html`
-        <sensors-overview-card
-          .hass=${this.hass}
-          .narrow=${this.narrow}
-          .selectedArea=${selectedArea}
-          .selectedMode=${selectedMode}
-        ></sensors-overview-card>
-        <add-sensors-card .hass=${this.hass} .narrow=${this.narrow}></add-sensors-card>
+        <ha-tab-group @wa-tab-show=${(ev: CustomEvent) => (this.activeTab = ev.detail.name)}>
+          ${tabs.map(
+            key => html`
+              <ha-tab-group-tab slot="nav" panel="${key}" .active=${this.activeTab === key}>
+                ${localize(`panels.sensors.tabs.${key}`, this.hass!.language)}
+              </ha-tab-group-tab>
+            `
+          )}
+        </ha-tab-group>
+        ${this.activeTab == 'add'
+          ? html`<add-sensors-card .hass=${this.hass} .narrow=${this.narrow}></add-sensors-card>`
+          : html`
+              <sensors-overview-card
+                .hass=${this.hass}
+                .narrow=${this.narrow}
+                .silent=${this.activeTab == 'silent'}
+                .selectedArea=${selectedArea}
+                .selectedMode=${selectedMode}
+              ></sensors-overview-card>
+            `}
       `;
     }
   }

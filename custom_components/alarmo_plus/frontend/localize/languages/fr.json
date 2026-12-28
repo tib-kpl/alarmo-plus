@@ -175,8 +175,14 @@
     },
     "sensors": {
       "title": "Capteurs",
+      "tabs": {
+        "normal": "Alarme normale",
+        "silent": "Alarme silencieuse",
+        "add": "Ajouter un capteur"
+      },
       "cards": {
         "sensors": {
+          "no_silent_items": "Aucun capteur silencieux. Ajoutez-en depuis l'onglet « Ajouter un capteur ».",
           "description": "Capteurs actuellement configurés. Cliquez sur une entité pour apporter des modifications.",
           "table": {
             "no_items": "Il n'y a pas encore de capteur ajouté à l'alarme. Assurez-vous de les ajouter d'abord.",
@@ -212,6 +218,7 @@
             "type": "Type de détection"
           },
           "actions": {
+            "silent_option": "Ajouter comme capteur d'alarme silencieuse",
             "add_to_alarm": "Ajouter à l'alarme",
             "filter_supported": "Masquer les éléments de type inconnu"
           }

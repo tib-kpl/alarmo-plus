@@ -175,8 +175,14 @@
     },
     "sensors": {
       "title": "Sensors",
+      "tabs": {
+        "normal": "Normal alarm",
+        "silent": "Silent alarm",
+        "add": "Add a sensor"
+      },
       "cards": {
         "sensors": {
+          "no_silent_items": "No silent sensors. Add some from the “Add a sensor” tab.",
           "description": "Currently configured sensors. Click on an item to make changes.",
           "table": {
             "no_items": "There are no sensors to be displayed here.",
@@ -212,6 +218,7 @@
             "type": "Detected type"
           },
           "actions": {
+            "silent_option": "Add as a silent alarm sensor",
             "add_to_alarm": "Add to alarm",
             "filter_supported": "Hide items with unknown type"
           }

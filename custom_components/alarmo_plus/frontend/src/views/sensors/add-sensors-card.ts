@@ -1,5 +1,5 @@
 import { UnsubscribeFunc } from 'home-assistant-js-websocket';
-import { html, LitElement } from 'lit';
+import { css, html, LitElement } from 'lit';
 import { customElement, property } from 'lit/decorators.js';
 import { localize } from '../../../localize/localize';
 import { TableColumn, TableData, TableFilterConfig } from '../../components/alarmo-table';
@@ -30,6 +30,9 @@ export class AddSensorsCard extends SubscribeMixin(LitElement) {
 
   @property()
   addSelection: string[] = [];
+
+  @property({ type: Boolean })
+  addSilent = false;
 
   @property()
   areas: Dictionary<AlarmoArea> = {};
@@ -119,6 +122,19 @@ export class AddSensorsCard extends SubscribeMixin(LitElement) {
           ${localize('panels.sensors.cards.add_sensors.description', this.hass.language)}
         </div>
 
+        <div class="add-bar">
+          <ha-formfield .label=${localize('panels.sensors.cards.add_sensors.actions.silent_option', this.hass.language)}>
+            <ha-checkbox
+              ?checked=${this.addSilent}
+              @change=${(ev: Event) => (this.addSilent = (ev.target as HTMLInputElement).checked)}
+            ></ha-checkbox>
+          </ha-formfield>
+          <ha-button appearance="filled" @click=${this.addSelected} ?disabled=${this.addSelection.length == 0}>
+            ${localize('panels.sensors.cards.add_sensors.actions.add_to_alarm', this.hass!.language)}
+            ${this.addSelection.length ? ` (${this.addSelection.length})` : ''}
+          </ha-button>
+        </div>
+
         <alarmo-table
           .hass=${this.hass}
           sortId="add-sensors"
@@ -130,11 +146,6 @@ export class AddSensorsCard extends SubscribeMixin(LitElement) {
           ${localize('panels.sensors.cards.add_sensors.no_items', this.hass.language)}
         </alarmo-table>
 
-        <div class="card-actions">
-          <ha-button appearance="plain" @click=${this.addSelected} ?disabled=${this.addSelection.length == 0}>
-            ${localize('panels.sensors.cards.add_sensors.actions.add_to_alarm', this.hass!.language)}
-          </ha-button>
-        </div>
       </ha-card>
     `;
   }
@@ -169,7 +180,8 @@ export class AddSensorsCard extends SubscribeMixin(LitElement) {
           })
           : e
       )
-      .filter(e => e) as AlarmoSensor[];
+      .filter(e => e)
+      .map(e => (this.addSilent ? { ...e, silent: true } : e)) as AlarmoSensor[];
 
     data.forEach(el => {
       saveSensor(this.hass!, el)
@@ -195,5 +207,17 @@ export class AddSensorsCard extends SubscribeMixin(LitElement) {
     return filterConfig;
   }
 
-  static styles = commonStyle;
+  static styles = [
+    commonStyle,
+    css`
+      .add-bar {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px 16px;
+        padding: 0 16px 8px;
+      }
+    `,
+  ];
 }

@@ -32,6 +32,9 @@ export class SensorsOverviewCard extends SubscribeMixin(LitElement) {
   @property()
   sensors!: Dictionary<AlarmoSensor>;
 
+  @property({ type: Boolean })
+  silent = false;
+
   @property()
   selectedArea?: string;
 
@@ -94,7 +97,9 @@ export class SensorsOverviewCard extends SubscribeMixin(LitElement) {
           .filters=${this.getTableFilterOptions()}
           @row-click=${(ev: CustomEvent) => navigate(this, exportPath('sensors', { params: { edit: ev.detail.id } }), true)}
         >
-          ${localize('panels.sensors.cards.sensors.table.no_items', this.hass.language)}
+          ${this.silent
+            ? localize('panels.sensors.cards.sensors.no_silent_items', this.hass.language)
+            : localize('panels.sensors.cards.sensors.table.no_items', this.hass.language)}
         </alarmo-table>
       </ha-card>
     `;
@@ -265,7 +270,9 @@ export class SensorsOverviewCard extends SubscribeMixin(LitElement) {
   }
 
   private getTableData(): Record<string, any>[] {
-    const sensorsList = Object.keys(this.sensors).map(id => {
+    const sensorsList = Object.keys(this.sensors)
+      .filter(id => !!this.sensors[id].silent == this.silent)
+      .map(id => {
       const stateObj = this.hass!.states[id];
       const config = this.sensors[id];
       const modesList = config.area ? modesByArea(this.areas[config.area]) : getModesList(this.areas);
@@ -312,7 +319,7 @@ export class SensorsOverviewCard extends SubscribeMixin(LitElement) {
       )
       .sort(sortAlphabetically);
 
-    if (Object.values(this.sensors).filter(e => !e.area).length)
+    if (Object.values(this.sensors).filter(e => !!e.silent == this.silent && !e.area).length)
       areaFilterOptions = [
         {
           value: noArea,

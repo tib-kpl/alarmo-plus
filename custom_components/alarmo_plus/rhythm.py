@@ -9,8 +9,11 @@ flagged. Nothing is ever sent to the devices.
 import time
 import logging
 import statistics
+from datetime import timedelta
+from itertools import pairwise
 
 from homeassistant.core import Event, HomeAssistant, callback
+from homeassistant.util import dt as dt_util
 from homeassistant.const import EVENT_STATE_CHANGED, EVENT_STATE_REPORTED
 from homeassistant.helpers.storage import Store
 
@@ -60,6 +63,8 @@ class RhythmTracker:
         # Home Assistant was running, to tell silence from downtime
         self._buckets: dict[str, dict[str, int]] = {}
         self._alive: set[int] = set()
+        # the past days were read from the history of Home Assistant
+        self._backfilled = False
         self._entity_keys: dict[str, str] = {}
         self._started = time.time()
         self._unsubs: list = []
@@ -73,6 +78,7 @@ class RhythmTracker:
             self._since = data.get("since", {})
             self._buckets = data.get("buckets", {})
             self._alive = set(data.get("alive", []))
+            self._backfilled = bool(data.get("backfilled", False))
 
     @callback
     def async_start(self) -> None:
@@ -118,6 +124,7 @@ class RhythmTracker:
             "since": self._since,
             "buckets": self._buckets,
             "alive": sorted(self._alive),
+            "backfilled": self._backfilled,
         }
 
     @callback
@@ -179,6 +186,82 @@ class RhythmTracker:
             else:
                 result.append(0)
         return result
+
+    async def async_backfill(self) -> bool:
+        """Learn the past days from the history (recorder) of Home Assistant.
+
+        Done once: the heartbeat chart and the typical gap are then known right
+        away instead of after days of listening. Returns whether it changed
+        anything.
+        """
+        if self._backfilled or not self._entity_keys:
+            return False
+        if "recorder" not in self.hass.config.components:
+            return False
+        try:
+            from homeassistant.components.recorder import (  # noqa: PLC0415
+                history,
+                get_instance,
+            )
+
+            end = dt_util.utcnow()
+            start = end - timedelta(days=STRIP_DAYS)
+            entity_keys = dict(self._entity_keys)
+            states = await get_instance(self.hass).async_add_executor_job(
+                lambda: history.get_significant_states(
+                    self.hass,
+                    start,
+                    end,
+                    list(entity_keys),
+                    include_start_time_state=False,
+                    significant_changes_only=False,
+                    minimal_response=False,
+                    no_attributes=True,
+                )
+            )
+        except Exception as err:
+            _LOGGER.debug("Could not read the history: %s", err)
+            return False
+
+        reports: dict[str, list[float]] = {}
+        for entity_id, entity_states in states.items():
+            key = entity_keys.get(entity_id)
+            if key is None:
+                continue
+            reports.setdefault(key, []).extend(
+                state.last_updated.timestamp()
+                for state in entity_states
+                if state.state not in ("unavailable", "unknown")
+            )
+        self._merge_history(reports, start.timestamp())
+        self._backfilled = True
+        self._store.async_delay_save(self._data, SAVE_DELAY)
+        return True
+
+    @callback
+    def _merge_history(self, reports: dict[str, list[float]], start: float) -> None:
+        """Add the reports found in the history (before this run) to what is known."""
+        current = int(self._started // BUCKET_SECONDS)
+        for key, stamps in reports.items():
+            kept: list[float] = []
+            for stamp in sorted(stamps):
+                # entities of one device report together: one message
+                if not kept or stamp - kept[-1] >= MIN_GAP_SECONDS:
+                    kept.append(stamp)
+            if not kept:
+                continue
+            self._since[key] = min(self._since.get(key, start), start)
+            buckets = self._buckets.setdefault(key, {})
+            for stamp in kept:
+                bucket = int(stamp // BUCKET_SECONDS)
+                self._alive.add(bucket)  # something was recorded: HA was running
+                if bucket < current:
+                    buckets[str(bucket)] = buckets.get(str(bucket), 0) + 1
+            if len(self._gaps.get(key, [])) < MIN_GAPS:
+                gaps = [round(b - a) for a, b in pairwise(kept)]
+                self._gaps[key] = gaps[-MAX_GAPS:]
+            if kept[-1] > self._last.get(key, 0):
+                self._last[key] = kept[-1]
 
     def last_seen(self, key: str) -> float | None:
         """Timestamp of the last report of the device."""

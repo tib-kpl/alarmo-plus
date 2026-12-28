@@ -92,3 +92,23 @@ def test_strip_before_the_device_was_followed():
     strip = tracker.strip("dev", now)
     assert strip[0] is None
     assert strip[-1] == 0
+
+
+def test_history_fills_strip_and_rhythm():
+    """The past days read from the history give a strip and a typical gap."""
+    now = time.time()
+    tracker = _tracker()
+    tracker._started = now
+    tracker._last = {}
+    tracker._gaps = {}
+    start = now - 7 * 24 * HOUR
+    # a report every 30 min for the last two days, two entities reporting together
+    stamps = [now - 3 * HOUR - i * 1800 for i in range(96)]
+    tracker._merge_history({"dev": stamps + [s + 2 for s in stamps]}, start)
+
+    assert tracker.typical_gap("dev") == 1800
+    assert tracker._since["dev"] == start
+    strip = tracker.strip("dev", now)
+    assert strip[-3] == 4  # four reports in a window of two hours
+    assert strip[0] is None  # nothing recorded that day: no data
+    assert tracker._last["dev"] > now - 4 * HOUR

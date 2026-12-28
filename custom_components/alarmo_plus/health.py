@@ -94,6 +94,7 @@ class SensorHealthMonitor:
         )
         self.rhythm.async_start()
         self._async_refresh()
+        self.hass.async_create_task(self._async_backfill())
 
     @callback
     def async_stop(self) -> None:
@@ -101,6 +102,11 @@ class SensorHealthMonitor:
         self.rhythm.async_stop()
         while self._unsubs:
             self._unsubs.pop()()
+
+    async def _async_backfill(self) -> None:
+        """Learn the past days once, then evaluate again."""
+        if await self.rhythm.async_backfill():
+            self._async_refresh()
 
     @callback
     def _async_tick(self, _now=None) -> None:

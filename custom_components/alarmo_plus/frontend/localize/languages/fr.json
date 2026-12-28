@@ -1012,7 +1012,9 @@
           "6": "Dimanche"
         },
         "send_test": "Envoyer une notification de test",
-        "send_summary": "Envoyer le résumé maintenant"
+        "send_summary": "Envoyer le résumé maintenant",
+        "simulate": "Simuler un problème de capteur",
+        "simulate_help": "Crée un faux problème « capteur qui ne répond plus » : vous recevez la notification sur les destinataires choisis et une réparation apparaît dans Paramètres > Réparations de Home Assistant, qui disparaît toute seule après 2 minutes."
       },
       "tabs": {
         "status": "Capteurs",

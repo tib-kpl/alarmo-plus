@@ -670,6 +670,8 @@ async def websocket_test_health_notifications(hass, connection, msg):
     notifier = hass.data[const.DOMAIN]["health_notifier"]
     if msg["action"] == "summary":
         await notifier.async_send_summary(force=True)
+    elif msg["action"] == "simulate":
+        await notifier.async_simulate_problem()
     else:
         await notifier.async_send_test()
     connection.send_result(msg["id"])
@@ -1040,7 +1042,7 @@ async def async_register_websockets(hass):
         websocket_api.BASE_COMMAND_MESSAGE_SCHEMA.extend(
             {
                 vol.Required("type"): "alarmo_plus/health_notifications_test",
-                vol.Required("action"): vol.In(["test", "summary"]),
+                vol.Required("action"): vol.In(["test", "summary", "simulate"]),
             }
         ),
     )

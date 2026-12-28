@@ -163,5 +163,5 @@ export const fetchHealthNotifications = (hass: HomeAssistant): Promise<HealthNot
 export const saveHealthNotifications = (hass: HomeAssistant, changes: Record<string, any>): Promise<void> =>
   hass.callWS({ type: 'alarmo_plus/health_notifications_set', ...changes });
 
-export const sendHealthNotification = (hass: HomeAssistant, action: 'test' | 'summary'): Promise<void> =>
+export const sendHealthNotification = (hass: HomeAssistant, action: 'test' | 'summary' | 'simulate'): Promise<void> =>
   hass.callWS({ type: 'alarmo_plus/health_notifications_test', action });

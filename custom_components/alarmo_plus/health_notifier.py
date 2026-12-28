@@ -17,7 +17,7 @@ from datetime import timedelta
 from homeassistant.core import HomeAssistant, callback
 from homeassistant.util import dt as dt_util
 from homeassistant.helpers import issue_registry as ir
-from homeassistant.helpers.event import async_track_time_interval
+from homeassistant.helpers.event import async_call_later, async_track_time_interval
 from homeassistant.helpers.storage import Store
 from homeassistant.helpers.dispatcher import (
     async_dispatcher_send,
@@ -45,6 +45,8 @@ SUMMARY_WINDOW = 120  # minutes in which a missed summary is still sent
 MAX_LINES = 4
 PHONE_PREFIX = "mobile_app_"
 ISSUE_PREFIX = "sensor_failed_"
+SIMULATION_ID = ISSUE_PREFIX + "simulation"
+SIMULATION_SECONDS = 120
 TAG_PREFIX = f"{const.DOMAIN}-health"
 
 LEVEL_NOW = "now"
@@ -81,6 +83,7 @@ TEXTS = {
         "weekly": "Weekly overview of the sensors",
         "weekly_ok": "All {total} sensors are in order.",
         "weekly_problems": "{ok} of {total} sensors are in order.",
+        "simulation": "Test sensor",
         "test": "Alarmo test notification",
         "test_message": "The notifications of the sensor health work.",
     },
@@ -98,6 +101,7 @@ TEXTS = {
         "weekly": "Bilan hebdomadaire des capteurs",
         "weekly_ok": "Les {total} capteurs sont en ordre.",
         "weekly_problems": "{ok} capteurs sur {total} sont en ordre.",
+        "simulation": "Capteur de test",
         "test": "Notification de test d'Alarmo",
         "test_message": "Les notifications de santé des capteurs fonctionnent.",
     },
@@ -156,6 +160,7 @@ class HealthNotifier:
         # messages held back by the quiet hours (the newest per key)
         self._held: dict[str, dict] = {}
         self._issues: set[str] = set()
+        self._simulation_end = None
         self._unsubs: list = []
 
     async def async_load(self) -> None:
@@ -223,6 +228,7 @@ class HealthNotifier:
         for entity_id in list(self._issues):
             ir.async_delete_issue(self.hass, const.DOMAIN, ISSUE_PREFIX + entity_id)
         self._issues.clear()
+        self._end_simulation()
 
     # ----------------------------------------------------------------- texts
 
@@ -366,6 +372,51 @@ class HealthNotifier:
         ]
         lines += [self._line(r) for r in problems[:MAX_LINES]]
         await self._deliver("weekly", self._text("weekly"), "\n".join(lines))
+
+    async def async_simulate_problem(self) -> None:
+        """Pretend a sensor does not respond: a repair and the failed message.
+
+        Sent right away (quiet hours or not) to see what a real problem looks
+        like; the repair goes away by itself after a couple of minutes.
+        """
+        result = {
+            "name": self._text("simulation"),
+            "status": STATUS_FAILED,
+            "reason": "unavailable",
+            "battery": None,
+        }
+        ir.async_create_issue(
+            self.hass,
+            const.DOMAIN,
+            SIMULATION_ID,
+            is_fixable=False,
+            is_persistent=False,
+            severity=ir.IssueSeverity.WARNING,
+            translation_key="sensor_failed",
+            translation_placeholders={
+                "name": result["name"],
+                "reason": describe(result, self._language),
+            },
+        )
+        if self._simulation_end is not None:
+            self._simulation_end()
+        self._simulation_end = async_call_later(
+            self.hass, SIMULATION_SECONDS, lambda _now: self._end_simulation()
+        )
+        await self._send(
+            title=self._text("failed", name=result["name"]),
+            message=self._line(result),
+            tag=f"{TAG_PREFIX}-simulation",
+            problem=True,
+            critical=bool(self.settings["critical_alerts"]),
+        )
+
+    @callback
+    def _end_simulation(self) -> None:
+        if self._simulation_end is not None:
+            self._simulation_end()
+            self._simulation_end = None
+        ir.async_delete_issue(self.hass, const.DOMAIN, SIMULATION_ID)
 
     async def async_send_test(self) -> None:
         """Send a test message right away, quiet hours or not."""

@@ -176,7 +176,7 @@ export class AlarmViewHealth extends SubscribeMixin(LitElement) {
     );
   }
 
-  private sendNow(action: 'test' | 'summary') {
+  private sendNow(action: 'test' | 'summary' | 'simulate') {
     sendHealthNotification(this.hass!, action).catch(e =>
       handleError(e, this.shadowRoot!.querySelector('ha-card') as HTMLElement)
     );
@@ -292,7 +292,9 @@ export class AlarmViewHealth extends SubscribeMixin(LitElement) {
       <div class="buttons">
         <ha-button appearance="plain" @click=${() => this.sendNow('test')}>${tn('send_test')}</ha-button>
         <ha-button appearance="plain" @click=${() => this.sendNow('summary')}>${tn('send_summary')}</ha-button>
+        <ha-button appearance="plain" @click=${() => this.sendNow('simulate')}>${tn('simulate')}</ha-button>
       </div>
+      <div class="card-content simulate-help">${tn('simulate_help')}</div>
     `;
   }
 
@@ -441,6 +443,11 @@ export class AlarmViewHealth extends SubscribeMixin(LitElement) {
       }
       input[type='time']:disabled {
         opacity: 0.4;
+      }
+      .simulate-help {
+        padding-top: 0;
+        color: var(--secondary-text-color);
+        font-size: 0.9em;
       }
       .buttons {
         display: flex;

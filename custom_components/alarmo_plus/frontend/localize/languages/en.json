@@ -1012,7 +1012,9 @@
           "6": "Sunday"
         },
         "send_test": "Send a test notification",
-        "send_summary": "Send the summary now"
+        "send_summary": "Send the summary now",
+        "simulate": "Simulate a sensor problem",
+        "simulate_help": "Creates a fake \"sensor not responding\" problem: you get the notification on the chosen recipients and a repair in Settings > Repairs of Home Assistant, which disappears by itself after 2 minutes."
       },
       "tabs": {
         "status": "Sensors",

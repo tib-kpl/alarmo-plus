@@ -182,12 +182,15 @@ export class AlarmViewIndicators extends SubscribeMixin(LitElement) {
             blinks: Math.max(0, Math.min(30, Math.round(Number((ev.target as HTMLInputElement).value) || 0))),
           })}
                 ></ha-input>
-                <input
-                  type="color"
-                  .value=${cfg.states[state].color}
-                  ?disabled=${!cfg.states[state].enabled}
-                  @change=${(ev: Event) => this.saveState(state, { color: (ev.target as HTMLInputElement).value })}
-                />
+                <span class="swatch" style="background: ${cfg.states[state].color}" ?data-disabled=${!cfg.states[state].enabled}>
+                  <input
+                    type="color"
+                    aria-label="${this.t(`states.names.${state}`)}"
+                    .value=${cfg.states[state].color}
+                    ?disabled=${!cfg.states[state].enabled}
+                    @change=${(ev: Event) => this.saveState(state, { color: (ev.target as HTMLInputElement).value })}
+                  />
+                </span>
                 <ha-button appearance="plain" ?disabled=${!cfg.lights.length} @click=${() => this.test(state)}>
                   ${this.t('test')}
                 </ha-button>
@@ -236,17 +239,33 @@ export class AlarmViewIndicators extends SubscribeMixin(LitElement) {
       ha-input.blinks {
         width: 110px;
       }
-      input[type='color'] {
+      /* iOS draws no swatch in a restyled colour input: the colour is painted by
+         the wrapper and the (invisible) input on top of it opens the picker. */
+      .swatch {
+        position: relative;
+        display: inline-block;
+        flex: none;
         width: 44px;
         height: 32px;
-        padding: 0;
         border: 1px solid var(--divider-color);
         border-radius: 6px;
-        background: none;
+        overflow: hidden;
+      }
+      .swatch[data-disabled] {
+        opacity: 0.4;
+      }
+      .swatch input[type='color'] {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        margin: 0;
+        padding: 0;
+        border: none;
+        opacity: 0;
         cursor: pointer;
       }
-      input[type='color']:disabled {
-        opacity: 0.4;
+      .swatch input[type='color']:disabled {
         cursor: default;
       }
     `,

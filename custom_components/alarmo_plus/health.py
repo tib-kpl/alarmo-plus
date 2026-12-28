@@ -143,6 +143,16 @@ class SensorHealthMonitor:
         }:
             async_dispatcher_send(self.hass, "alarmo_plus_update_frontend")
 
+    def results_with_strip(self) -> dict[str, dict]:
+        """The results, with the heartbeat strip (reports per window) of each."""
+        return {
+            entity_id: {
+                **result,
+                "strip": self.rhythm.strip(result["device_id"] or entity_id),
+            }
+            for entity_id, result in self.results.items()
+        }
+
     @property
     def problems(self) -> list[dict]:
         """Sensors that need attention (check or failed)."""

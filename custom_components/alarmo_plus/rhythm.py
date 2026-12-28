@@ -39,6 +39,12 @@ WITHOUT_RHYTHM = {"watch": 2 * DAY, "check": 7 * DAY}
 # a rhythm slower than this is no rhythm: the device only reports on events
 MAX_RHYTHM_GAP = 12 * HOUR
 
+# heartbeat strip: reports counted per window of a few hours over the last days
+STRIP_DAYS = 7
+BUCKET_HOURS = 2
+BUCKET_SECONDS = BUCKET_HOURS * HOUR
+STRIP_BUCKETS = STRIP_DAYS * 24 // BUCKET_HOURS
+
 
 class RhythmTracker:
     """Remember when each device was last heard and how often it talks."""
@@ -50,6 +56,10 @@ class RhythmTracker:
         self._last: dict[str, float] = {}
         self._gaps: dict[str, list[float]] = {}
         self._since: dict[str, float] = {}
+        # reports per window (window number -> count) and the windows in which
+        # Home Assistant was running, to tell silence from downtime
+        self._buckets: dict[str, dict[str, int]] = {}
+        self._alive: set[int] = set()
         self._entity_keys: dict[str, str] = {}
         self._started = time.time()
         self._unsubs: list = []
@@ -61,11 +71,14 @@ class RhythmTracker:
             self._last = data.get("last", {})
             self._gaps = data.get("gaps", {})
             self._since = data.get("since", {})
+            self._buckets = data.get("buckets", {})
+            self._alive = set(data.get("alive", []))
 
     @callback
     def async_start(self) -> None:
         """Listen to the reports of the tracked entities."""
         self._started = time.time()
+        self.mark_alive()
 
         @callback
         def _only_tracked(event_data) -> bool:
@@ -93,13 +106,29 @@ class RhythmTracker:
         now = time.time()
         for key in keys:
             self._since.setdefault(key, now)
-        for table in (self._last, self._gaps, self._since):
+        for table in (self._last, self._gaps, self._since, self._buckets):
             for key in [k for k in table if k not in keys]:
                 del table[key]
 
     @callback
     def _data(self) -> dict:
-        return {"last": self._last, "gaps": self._gaps, "since": self._since}
+        return {
+            "last": self._last,
+            "gaps": self._gaps,
+            "since": self._since,
+            "buckets": self._buckets,
+            "alive": sorted(self._alive),
+        }
+
+    @callback
+    def mark_alive(self) -> None:
+        """Note that Home Assistant is running during the current window."""
+        now_bucket = int(time.time() // BUCKET_SECONDS)
+        oldest = now_bucket - STRIP_BUCKETS
+        self._alive = {b for b in self._alive if b > oldest}
+        if now_bucket not in self._alive:
+            self._alive.add(now_bucket)
+            self._store.async_delay_save(self._data, SAVE_DELAY)
 
     @callback
     def _async_report(self, event: Event) -> None:
@@ -119,7 +148,37 @@ class RhythmTracker:
             gaps.append(round(gap))
             del gaps[:-MAX_GAPS]
         self._last[key] = now
+        self._count(key, now)
         self._store.async_delay_save(self._data, SAVE_DELAY)
+
+    def _count(self, key: str, now: float) -> None:
+        buckets = self._buckets.setdefault(key, {})
+        bucket = int(now // BUCKET_SECONDS)
+        buckets[str(bucket)] = buckets.get(str(bucket), 0) + 1
+        oldest = bucket - STRIP_BUCKETS
+        for name in [b for b in buckets if int(b) <= oldest]:
+            del buckets[name]
+
+    def strip(self, key: str, now: float | None = None) -> list[int | None]:
+        """Reports per window over the last days, oldest first.
+
+        None marks a window without data: before the device was followed, or
+        while Home Assistant was not running (so it is not mistaken for silence).
+        """
+        now = now or time.time()
+        current = int(now // BUCKET_SECONDS)
+        first = int(self._since.get(key, now) // BUCKET_SECONDS)
+        counts = self._buckets.get(key, {})
+        result: list[int | None] = []
+        for bucket in range(current - STRIP_BUCKETS + 1, current + 1):
+            count = counts.get(str(bucket), 0)
+            if count:
+                result.append(count)
+            elif bucket < first or (bucket not in self._alive and bucket != current):
+                result.append(None)
+            else:
+                result.append(0)
+        return result
 
     def last_seen(self, key: str) -> float | None:
         """Timestamp of the last report of the device."""

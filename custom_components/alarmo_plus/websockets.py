@@ -79,6 +79,8 @@ from .presence import (
 from .presence import ATTR_ENTITIES as ATTR_PRESENCE_ENTITIES
 from .indicators import STATES as INDICATOR_STATES
 from .indicators import config_with_defaults
+from .health_notifier import KINDS as HEALTH_KINDS
+from .health_notifier import LEVELS as HEALTH_LEVELS
 
 
 @callback
@@ -105,6 +107,9 @@ async def handle_subscribe_updates(hass, connection, msg):
         hass, "alarmo_plus_update_frontend", async_handle_event
     )
     connection.send_result(msg["id"])
+
+
+TIME_OF_DAY = vol.Match(r"^([01]\d|2[0-3]):[0-5]\d$")
 
 
 def has_panel_access(hass, user) -> bool:
@@ -633,7 +638,41 @@ def websocket_get_legacy_presence(hass, connection, msg):
 @callback
 def websocket_get_sensor_health(hass, connection, msg):
     """Publish the health (battery, communication) of the sensors."""
-    connection.send_result(msg["id"], hass.data[const.DOMAIN]["health"].results)
+    connection.send_result(
+        msg["id"], hass.data[const.DOMAIN]["health"].results_with_strip()
+    )
+
+
+@require_panel_access
+@callback
+def websocket_get_health_notifications(hass, connection, msg):
+    """Publish the notification settings of the sensor health."""
+    notifier = hass.data[const.DOMAIN]["health_notifier"]
+    connection.send_result(
+        msg["id"],
+        {**notifier.settings, "available_targets": notifier.available_targets()},
+    )
+
+
+@require_panel_access
+@callback
+def websocket_set_health_notifications(hass, connection, msg):
+    """Change the notification settings of the sensor health."""
+    changes = {k: v for k, v in msg.items() if k not in ("id", "type")}
+    hass.data[const.DOMAIN]["health_notifier"].async_update_settings(changes)
+    connection.send_result(msg["id"])
+
+
+@require_panel_access
+@websocket_api.async_response
+async def websocket_test_health_notifications(hass, connection, msg):
+    """Send a test message or the summary right away."""
+    notifier = hass.data[const.DOMAIN]["health_notifier"]
+    if msg["action"] == "summary":
+        await notifier.async_send_summary(force=True)
+    else:
+        await notifier.async_send_test()
+    connection.send_result(msg["id"])
 
 
 class AlarmoIndicatorsView(HomeAssistantView):
@@ -957,6 +996,54 @@ async def async_register_websockets(hass):
         websocket_get_sensor_health,
         websocket_api.BASE_COMMAND_MESSAGE_SCHEMA.extend(
             {vol.Required("type"): "alarmo_plus/sensor_health"}
+        ),
+    )
+    async_register_command(
+        hass,
+        "alarmo_plus/health_notifications",
+        websocket_get_health_notifications,
+        websocket_api.BASE_COMMAND_MESSAGE_SCHEMA.extend(
+            {vol.Required("type"): "alarmo_plus/health_notifications"}
+        ),
+    )
+    async_register_command(
+        hass,
+        "alarmo_plus/health_notifications_set",
+        websocket_set_health_notifications,
+        websocket_api.BASE_COMMAND_MESSAGE_SCHEMA.extend(
+            {
+                vol.Required("type"): "alarmo_plus/health_notifications_set",
+                vol.Optional("targets"): vol.All(
+                    cv.ensure_list, vol.Unique(), [cv.string]
+                ),
+                vol.Optional("levels"): {
+                    vol.In(HEALTH_KINDS): vol.In(HEALTH_LEVELS)
+                },
+                vol.Optional("summary_time"): TIME_OF_DAY,
+                vol.Optional("quiet"): {
+                    vol.Optional("enabled"): cv.boolean,
+                    vol.Optional("start"): TIME_OF_DAY,
+                    vol.Optional("end"): TIME_OF_DAY,
+                },
+                vol.Optional("recovered"): cv.boolean,
+                vol.Optional("critical_alerts"): cv.boolean,
+                vol.Optional("repairs"): cv.boolean,
+                vol.Optional("weekly_summary"): cv.boolean,
+                vol.Optional("weekly_day"): vol.All(
+                    vol.Coerce(int), vol.Range(min=0, max=6)
+                ),
+            }
+        ),
+    )
+    async_register_command(
+        hass,
+        "alarmo_plus/health_notifications_test",
+        websocket_test_health_notifications,
+        websocket_api.BASE_COMMAND_MESSAGE_SCHEMA.extend(
+            {
+                vol.Required("type"): "alarmo_plus/health_notifications_test",
+                vol.Required("action"): vol.In(["test", "summary"]),
+            }
         ),
     )
     async_register_command(

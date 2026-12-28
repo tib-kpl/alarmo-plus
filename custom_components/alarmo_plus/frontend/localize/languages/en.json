@@ -912,7 +912,8 @@
       "columns": {
         "status": "Status",
         "battery": "Battery",
-        "last_seen": "Last report"
+        "last_seen": "Last report",
+        "heartbeat": "Heartbeat (7 days)"
       },
       "status": {
         "ok": "In order",
@@ -944,7 +945,75 @@
         "pulse": "If the Pulse integration is installed, its verdict for the device is used as well.",
         "report": "To be notified, create an action or notification in the Actions tab with the event \"A sensor needs attention\". The placeholders {{sensor_name}}, {{sensor_reason}} and {{problem_sensors}} are available."
       },
-      "heading": "Sensor health"
+      "heading": "Sensor health",
+      "heartbeat_label": "Reports of the device over the last 7 days: one bar per 2 hours, red = nothing received, grey = not followed",
+      "notifications": {
+        "title": "Notifications",
+        "description": "Choose when you are told about a sensor that needs attention: right away, in a daily summary or never, for each kind of problem. Messages go to your phones (Companion app) unless you choose other recipients. A sensor that does not respond also appears in Settings > Repairs of Home Assistant.",
+        "phone": "Phone (Companion app)",
+        "targets": {
+          "heading": "Recipients",
+          "description": "Leave empty to notify every phone that has the Companion app. Other notification services only get the title and the text."
+        },
+        "levels": {
+          "now": "Right away",
+          "daily": "In the daily summary",
+          "off": "Never"
+        },
+        "kinds": {
+          "failed": {
+            "heading": "Sensor not responding",
+            "description": "Unavailable for 2 hours, or silent much longer than usual."
+          },
+          "check": {
+            "heading": "Sensor to check",
+            "description": "Unavailable for 20 minutes, or silent for a long time."
+          },
+          "battery": {
+            "heading": "Battery low",
+            "description": "The battery is at 10 % or less, or the device says it is low."
+          }
+        },
+        "summary_time": {
+          "heading": "Time of the daily summary",
+          "description": "One message with every problem that waits for the summary. Nothing is sent when there is nothing to report."
+        },
+        "quiet": {
+          "heading": "Quiet hours",
+          "description": "Messages are held back during these hours and sent afterwards (only the latest per sensor). Critical alerts are not held back.",
+          "to": "to"
+        },
+        "recovered": {
+          "heading": "Tell when it works again",
+          "description": "Send a message when a sensor you were told about is back to normal."
+        },
+        "critical": {
+          "heading": "Critical alert",
+          "description": "A sensor that does not respond is sent as a critical alert on phones (ignores silent mode and quiet hours)."
+        },
+        "repairs": {
+          "heading": "Show in Repairs",
+          "description": "A sensor that does not respond appears in Settings > Repairs of Home Assistant and disappears by itself when it reports again."
+        },
+        "weekly": {
+          "heading": "Weekly overview",
+          "description": "Once a week, at the time of the summary: how many sensors are in order and which ones are not."
+        },
+        "weekly_day": {
+          "heading": "Day of the weekly overview"
+        },
+        "days": {
+          "0": "Monday",
+          "1": "Tuesday",
+          "2": "Wednesday",
+          "3": "Thursday",
+          "4": "Friday",
+          "5": "Saturday",
+          "6": "Sunday"
+        },
+        "send_test": "Send a test notification",
+        "send_summary": "Send the summary now"
+      }
     },
     "indicators": {
       "description": "Colour lamps that show the state of the alarm: when it changes (armed, disarmed, exit delay, triggered...), the lamps take the colour of the new state for a few seconds, then go back exactly as they were (on or off, brightness and colour).",

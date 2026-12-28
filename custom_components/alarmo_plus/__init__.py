@@ -44,6 +44,7 @@ from .panel import (
 )
 from .store import async_get_registry
 from .health import SensorHealthMonitor
+from .health_notifier import HealthNotifier
 from .legacy import async_register_legacy_services
 from .helpers import push_action_needs_code
 from .sensors import (
@@ -109,6 +110,9 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry):
     health = SensorHealthMonitor(hass)
     await health.async_load()
     hass.data[const.DOMAIN]["health"] = health
+    health_notifier = HealthNotifier(hass, health)
+    await health_notifier.async_load()
+    hass.data[const.DOMAIN]["health_notifier"] = health_notifier
 
     await hass.config_entries.async_forward_entry_setups(
         entry, [PLATFORM, SWITCH_PLATFORM, BINARY_SENSOR_PLATFORM]
@@ -118,6 +122,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry):
     @callback
     def _start_health_monitor(_event=None):
         health.async_start()
+        health_notifier.async_start()
 
     if hass.is_running:
         _start_health_monitor()
@@ -156,6 +161,7 @@ async def async_unload_entry(hass, entry):
 
     async_unregister_panel(hass)
     coordinator = hass.data[const.DOMAIN]["coordinator"]
+    hass.data[const.DOMAIN]["health_notifier"].async_stop()
     hass.data[const.DOMAIN]["health"].async_stop()
     await hass.data[const.DOMAIN]["indicators"].async_stop()
     await hass.data[const.DOMAIN]["presence"].async_unload()

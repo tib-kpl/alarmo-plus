@@ -1,9 +1,11 @@
-import { LitElement, html, css, nothing } from 'lit';
+import { LitElement, html, css, nothing, svg } from 'lit';
 import { property, customElement } from 'lit/decorators.js';
 import { UnsubscribeFunc } from 'home-assistant-js-websocket';
 
 import '../../components/alarmo-table.ts';
 import '../../components/alarmo-settings-row';
+import '../../components/alarmo-select';
+import '../../components/alarmo-selector';
 
 import { commonStyle } from '../../styles';
 import { localize } from '../../../localize/localize';
@@ -12,7 +14,17 @@ import { handleError, sortAlphabetically } from '../../helpers';
 import { AlarmoConfig, Dictionary, HomeAssistant } from '../../types';
 import { Path } from '../../common/navigation';
 import { TableColumn, TableData } from '../../components/alarmo-table';
-import { fetchConfig, fetchSensorHealth, saveConfig, SensorHealth } from '../../data/websockets';
+import {
+  fetchConfig,
+  fetchHealthNotifications,
+  fetchSensorHealth,
+  HEALTH_KINDS,
+  HealthNotificationSettings,
+  saveConfig,
+  saveHealthNotifications,
+  sendHealthNotification,
+  SensorHealth,
+} from '../../data/websockets';
 
 const COLORS: Record<string, string> = {
   ok: 'var(--success-color)',
@@ -36,6 +48,8 @@ export class AlarmViewHealth extends SubscribeMixin(LitElement) {
 
   @property() config?: AlarmoConfig;
 
+  @property() notifications?: HealthNotificationSettings;
+
   public hassSubscribe(): Promise<UnsubscribeFunc>[] {
     this._fetchData();
     return [this.hass!.connection.subscribeMessage(() => this._fetchData(), { type: 'alarmo_plus_config_updated' })];
@@ -45,6 +59,7 @@ export class AlarmViewHealth extends SubscribeMixin(LitElement) {
     if (!this.hass) return;
     this.health = await fetchSensorHealth(this.hass);
     this.config = await fetchConfig(this.hass);
+    this.notifications = await fetchHealthNotifications(this.hass);
   }
 
   private t(key: string, ...args: any[]) {
@@ -70,7 +85,7 @@ export class AlarmViewHealth extends SubscribeMixin(LitElement) {
   }
 
   render() {
-    if (!this.hass || !this.health || !this.config) return html``;
+    if (!this.hass || !this.health || !this.config || !this.notifications) return html``;
 
     const items = Object.values(this.health).sort((a, b) => RANK[a.status] - RANK[b.status] || sortAlphabetically(a.name, b.name));
     const count = (statuses: string[]) => items.filter(e => statuses.includes(e.status)).length;
@@ -99,6 +114,11 @@ export class AlarmViewHealth extends SubscribeMixin(LitElement) {
         </alarmo-settings-row>
       </ha-card>
 
+      <ha-card header="${this.t('notifications.title')}">
+        <div class="card-content">${this.t('notifications.description')}</div>
+        ${this.renderNotifications()}
+      </ha-card>
+
       <ha-card header="${this.t('how.title')}">
         <div class="card-content how">
           <p>${this.t('how.intro')}</p>
@@ -114,6 +134,137 @@ export class AlarmViewHealth extends SubscribeMixin(LitElement) {
     `;
   }
 
+  private saveNotifications(changes: Record<string, any>) {
+    const current = this.notifications!;
+    const next: any = { ...current };
+    for (const [key, value] of Object.entries(changes)) {
+      next[key] = value && typeof value == 'object' && !Array.isArray(value) ? { ...(current as any)[key], ...value } : value;
+    }
+    this.notifications = next;
+    saveHealthNotifications(this.hass!, changes).catch(e =>
+      handleError(e, this.shadowRoot!.querySelector('ha-card') as HTMLElement)
+    );
+  }
+
+  private sendNow(action: 'test' | 'summary') {
+    sendHealthNotification(this.hass!, action).catch(e =>
+      handleError(e, this.shadowRoot!.querySelector('ha-card') as HTMLElement)
+    );
+  }
+
+  private renderNotifications() {
+    const n = this.notifications!;
+    const tn = (key: string) => this.t(`notifications.${key}`);
+    const levels = ['now', 'daily', 'off'].map(value => ({ value, name: tn(`levels.${value}`) }));
+    const days = [0, 1, 2, 3, 4, 5, 6].map(value => ({ value: String(value), name: tn(`days.${value}`) }));
+    const targets = n.available_targets.map(e => ({
+      value: e.value,
+      name: e.name,
+      description: e.phone ? tn('phone') : undefined,
+    }));
+    const time = (value: string, disabled: boolean, onChange: (value: string) => void) => html`
+      <input
+        type="time"
+        .value=${value}
+        ?disabled=${disabled}
+        @change=${(ev: Event) => {
+          const picked = (ev.target as HTMLInputElement).value;
+          if (picked) onChange(picked);
+        }}
+      />
+    `;
+    const toggle = (heading: string, checked: boolean, onChange: (value: boolean) => void) => html`
+      <alarmo-settings-row .narrow=${this.narrow}>
+        <span slot="heading">${tn(`${heading}.heading`)}</span>
+        <span slot="description">${tn(`${heading}.description`)}</span>
+        <ha-switch ?checked=${checked} @change=${(ev: Event) => onChange((ev.target as HTMLInputElement).checked)}></ha-switch>
+      </alarmo-settings-row>
+    `;
+
+    return html`
+      <alarmo-settings-row .narrow=${this.narrow}>
+        <span slot="heading">${tn('targets.heading')}</span>
+        <span slot="description">${tn('targets.description')}</span>
+        <alarmo-selector
+          .hass=${this.hass}
+          .items=${targets}
+          .value=${n.targets}
+          label=${tn('targets.heading')}
+          @value-changed=${(ev: CustomEvent) => {
+            ev.stopPropagation();
+            this.saveNotifications({ targets: ev.detail.value as string[] });
+          }}
+        ></alarmo-selector>
+      </alarmo-settings-row>
+
+      ${HEALTH_KINDS.map(
+        kind => html`
+          <alarmo-settings-row .narrow=${this.narrow}>
+            <span slot="heading">${tn(`kinds.${kind}.heading`)}</span>
+            <span slot="description">${tn(`kinds.${kind}.description`)}</span>
+            <alarmo-select
+              .hass=${this.hass}
+              .items=${levels}
+              .value=${n.levels[kind]}
+              label=${tn(`kinds.${kind}.heading`)}
+              @value-changed=${(ev: CustomEvent) => {
+                ev.stopPropagation();
+                this.saveNotifications({ levels: { [kind]: ev.detail.value } });
+              }}
+            ></alarmo-select>
+          </alarmo-settings-row>
+        `
+      )}
+
+      <alarmo-settings-row .narrow=${this.narrow}>
+        <span slot="heading">${tn('summary_time.heading')}</span>
+        <span slot="description">${tn('summary_time.description')}</span>
+        <div class="controls">${time(n.summary_time, false, value => this.saveNotifications({ summary_time: value }))}</div>
+      </alarmo-settings-row>
+
+      <alarmo-settings-row .narrow=${this.narrow}>
+        <span slot="heading">${tn('quiet.heading')}</span>
+        <span slot="description">${tn('quiet.description')}</span>
+        <div class="controls">
+          ${time(n.quiet.start, !n.quiet.enabled, value => this.saveNotifications({ quiet: { start: value } }))}
+          <span>${tn('quiet.to')}</span>
+          ${time(n.quiet.end, !n.quiet.enabled, value => this.saveNotifications({ quiet: { end: value } }))}
+          <ha-switch
+            ?checked=${n.quiet.enabled}
+            @change=${(ev: Event) => this.saveNotifications({ quiet: { enabled: (ev.target as HTMLInputElement).checked } })}
+          ></ha-switch>
+        </div>
+      </alarmo-settings-row>
+
+      ${toggle('recovered', n.recovered, value => this.saveNotifications({ recovered: value }))}
+      ${toggle('critical', n.critical_alerts, value => this.saveNotifications({ critical_alerts: value }))}
+      ${toggle('repairs', n.repairs, value => this.saveNotifications({ repairs: value }))}
+      ${toggle('weekly', n.weekly_summary, value => this.saveNotifications({ weekly_summary: value }))}
+      ${n.weekly_summary
+        ? html`
+            <alarmo-settings-row .narrow=${this.narrow}>
+              <span slot="heading">${tn('weekly_day.heading')}</span>
+              <alarmo-select
+                .hass=${this.hass}
+                .items=${days}
+                .value=${String(n.weekly_day)}
+                label=${tn('weekly_day.heading')}
+                @value-changed=${(ev: CustomEvent) => {
+                  ev.stopPropagation();
+                  this.saveNotifications({ weekly_day: Number(ev.detail.value) });
+                }}
+              ></alarmo-select>
+            </alarmo-settings-row>
+          `
+        : nothing}
+
+      <div class="buttons">
+        <ha-button appearance="plain" @click=${() => this.sendNow('test')}>${tn('send_test')}</ha-button>
+        <ha-button appearance="plain" @click=${() => this.sendNow('summary')}>${tn('send_summary')}</ha-button>
+      </div>
+    `;
+  }
+
   private columns(): Dictionary<TableColumn> {
     return {
       name: {
@@ -124,6 +275,7 @@ export class AlarmViewHealth extends SubscribeMixin(LitElement) {
         renderer: (data: any) => html`
           <span>${data.name}</span>
           <span class="secondary">${data.entity_id}</span>
+          ${this.narrow ? this.sparkline(data.strip, data.status) : nothing}
         `,
       },
       status: {
@@ -134,6 +286,12 @@ export class AlarmViewHealth extends SubscribeMixin(LitElement) {
           <span class="chip" style="--c: ${COLORS[data.status] || COLORS.ok}">${this.t(`status.${data.status}`)}</span>
           ${data.reasonText ? html`<span class="secondary">${data.reasonText}</span>` : nothing}
         `,
+      },
+      strip: {
+        title: this.t('columns.heartbeat'),
+        width: '230px',
+        hide: this.narrow,
+        renderer: (data: any) => html`${this.sparkline(data.strip, data.status)}`,
       },
       battery: {
         title: this.t('columns.battery'),
@@ -155,6 +313,36 @@ export class AlarmViewHealth extends SubscribeMixin(LitElement) {
         `,
       },
     };
+  }
+
+  /** Reports per window of two hours over the last days, as a small heartbeat chart. */
+  private sparkline(strip: (number | null)[] | undefined, status: string) {
+    if (!strip || !strip.length) return nothing;
+    const width = 3;
+    const height = 28;
+    const max = Math.max(1, ...strip.map(v => v || 0));
+    const color = COLORS[status] || COLORS.ok;
+    const bars = strip.map((value, i) => {
+      const x = i * width;
+      if (value === null) return svg`<rect x=${x} y=${height - 1} width=${width - 1} height="1" fill="var(--divider-color)" />`;
+      if (value === 0) {
+        return svg`<rect x=${x} y=${height - 3} width=${width - 1} height="3" fill="var(--error-color)" opacity="0.7" />`;
+      }
+      const h = 4 + ((height - 6) * value) / max;
+      return svg`<rect x=${x} y=${height - h} width=${width - 1} height=${h} rx="0.5" fill=${color} />`;
+    });
+    return html`
+      <svg
+        class="strip"
+        viewBox="0 0 ${strip.length * width} ${height}"
+        preserveAspectRatio="none"
+        role="img"
+        aria-label=${this.t('heartbeat_label')}
+      >
+        <title>${this.t('heartbeat_label')}</title>
+        ${bars}
+      </svg>
+    `;
   }
 
   private rows(items: SensorHealth[]): TableData[] {
@@ -191,6 +379,38 @@ export class AlarmViewHealth extends SubscribeMixin(LitElement) {
       }
       .summary {
         padding-top: 0;
+      }
+      svg.strip {
+        display: block;
+        width: 100%;
+        max-width: 210px;
+        height: 28px;
+        margin-top: 4px;
+      }
+      .controls {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        flex-wrap: wrap;
+        justify-content: flex-end;
+      }
+      input[type='time'] {
+        font: inherit;
+        color: var(--primary-text-color);
+        background: var(--card-background-color);
+        border: 1px solid var(--divider-color);
+        border-radius: 8px;
+        padding: 8px 10px;
+        min-width: 110px;
+      }
+      input[type='time']:disabled {
+        opacity: 0.4;
+      }
+      .buttons {
+        display: flex;
+        gap: 12px;
+        flex-wrap: wrap;
+        padding: 16px;
       }
       .how ul {
         margin: 4px 0 8px;

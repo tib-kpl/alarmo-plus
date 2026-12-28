@@ -247,5 +247,11 @@
         "custom": "Armed Custom Bypass"
       }
     }
+  },
+  "issues": {
+    "sensor_failed": {
+      "title": "{name} isn't responding",
+      "description": "{reason}\n\nThe battery is often empty. Replace it, or check that the device is powered and within reach of its network. This notice disappears by itself as soon as the sensor reports again."
+    }
   }
 }

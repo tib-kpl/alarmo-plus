@@ -912,7 +912,8 @@
       "columns": {
         "status": "État",
         "battery": "Batterie",
-        "last_seen": "Dernier message"
+        "last_seen": "Dernier message",
+        "heartbeat": "Pulsations (7 jours)"
       },
       "status": {
         "ok": "En ordre",
@@ -944,7 +945,75 @@
         "pulse": "Si l'intégration Pulse est installée, son avis sur l'appareil est aussi utilisé.",
         "report": "Pour être prévenu, créez une action ou une notification dans l'onglet Actions avec l'évènement « Un capteur demande votre attention ». Les variables {{sensor_name}}, {{sensor_reason}} et {{problem_sensors}} sont disponibles."
       },
-      "heading": "Santé des capteurs"
+      "heading": "Santé des capteurs",
+      "heartbeat_label": "Messages de l'appareil sur les 7 derniers jours : une barre par tranche de 2 heures, rouge = rien reçu, gris = non suivi",
+      "notifications": {
+        "title": "Notifications",
+        "description": "Choisissez quand être prévenu d'un capteur qui demande de l'attention : tout de suite, dans un résumé quotidien ou jamais, pour chaque type de problème. Les messages vont sur vos téléphones (application Companion) sauf si vous choisissez d'autres destinataires. Un capteur qui ne répond plus apparaît aussi dans Paramètres > Réparations de Home Assistant.",
+        "phone": "Téléphone (application Companion)",
+        "targets": {
+          "heading": "Destinataires",
+          "description": "Laissez vide pour prévenir tous les téléphones ayant l'application Companion. Les autres services de notification reçoivent seulement le titre et le texte."
+        },
+        "levels": {
+          "now": "Tout de suite",
+          "daily": "Dans le résumé quotidien",
+          "off": "Jamais"
+        },
+        "kinds": {
+          "failed": {
+            "heading": "Capteur qui ne répond plus",
+            "description": "Indisponible depuis 2 heures, ou silencieux bien plus longtemps que d'habitude."
+          },
+          "check": {
+            "heading": "Capteur à vérifier",
+            "description": "Indisponible depuis 20 minutes, ou silencieux depuis longtemps."
+          },
+          "battery": {
+            "heading": "Batterie faible",
+            "description": "La batterie est à 10 % ou moins, ou l'appareil indique qu'elle est faible."
+          }
+        },
+        "summary_time": {
+          "heading": "Heure du résumé quotidien",
+          "description": "Un seul message avec tous les problèmes qui attendent le résumé. Rien n'est envoyé s'il n'y a rien à signaler."
+        },
+        "quiet": {
+          "heading": "Heures calmes",
+          "description": "Les messages sont retenus pendant ces heures puis envoyés ensuite (seulement le dernier par capteur). Les alertes critiques ne sont pas retenues.",
+          "to": "à"
+        },
+        "recovered": {
+          "heading": "Prévenir quand ça refonctionne",
+          "description": "Envoyer un message quand un capteur dont vous avez été prévenu est revenu à la normale."
+        },
+        "critical": {
+          "heading": "Alerte critique",
+          "description": "Un capteur qui ne répond plus est envoyé en alerte critique sur les téléphones (ignore le mode silencieux et les heures calmes)."
+        },
+        "repairs": {
+          "heading": "Afficher dans Réparations",
+          "description": "Un capteur qui ne répond plus apparaît dans Paramètres > Réparations de Home Assistant et disparaît tout seul quand il communique à nouveau."
+        },
+        "weekly": {
+          "heading": "Bilan hebdomadaire",
+          "description": "Une fois par semaine, à l'heure du résumé : combien de capteurs sont en ordre et lesquels ne le sont pas."
+        },
+        "weekly_day": {
+          "heading": "Jour du bilan hebdomadaire"
+        },
+        "days": {
+          "0": "Lundi",
+          "1": "Mardi",
+          "2": "Mercredi",
+          "3": "Jeudi",
+          "4": "Vendredi",
+          "5": "Samedi",
+          "6": "Dimanche"
+        },
+        "send_test": "Envoyer une notification de test",
+        "send_summary": "Envoyer le résumé maintenant"
+      }
     },
     "indicators": {
       "description": "Des lampes de couleur qui montrent l'état de l'alarme : quand il change (armée, désarmée, délai de sortie, déclenchée...), les lampes prennent la couleur du nouvel état pendant quelques secondes, puis reviennent exactement comme avant (allumées ou éteintes, luminosité et couleur).",

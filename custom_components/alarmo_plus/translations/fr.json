@@ -247,5 +247,11 @@
         "custom": "Personnalisé"
       }
     }
+  },
+  "issues": {
+    "sensor_failed": {
+      "title": "{name} ne répond plus",
+      "description": "{reason}\n\nLa batterie est souvent vide. Remplacez-la, ou vérifiez que l'appareil est alimenté et à portée de son réseau. Cet avis disparaît tout seul dès que le capteur communique à nouveau."
+    }
   }
 }

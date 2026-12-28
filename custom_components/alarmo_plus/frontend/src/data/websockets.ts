@@ -135,7 +135,33 @@ export interface SensorHealth {
   source: string;
   silent_for?: number;
   typical_gap?: number | null;
+  strip?: (number | null)[];
 }
 
 export const fetchSensorHealth = (hass: HomeAssistant): Promise<Dictionary<SensorHealth>> =>
   hass.callWS({ type: 'alarmo_plus/sensor_health' });
+
+export type HealthLevel = 'now' | 'daily' | 'off';
+export const HEALTH_KINDS = ['failed', 'check', 'battery'] as const;
+
+export interface HealthNotificationSettings {
+  targets: string[];
+  levels: Record<(typeof HEALTH_KINDS)[number], HealthLevel>;
+  summary_time: string;
+  quiet: { enabled: boolean; start: string; end: string };
+  recovered: boolean;
+  critical_alerts: boolean;
+  repairs: boolean;
+  weekly_summary: boolean;
+  weekly_day: number;
+  available_targets: { value: string; name: string; phone: boolean }[];
+}
+
+export const fetchHealthNotifications = (hass: HomeAssistant): Promise<HealthNotificationSettings> =>
+  hass.callWS({ type: 'alarmo_plus/health_notifications' });
+
+export const saveHealthNotifications = (hass: HomeAssistant, changes: Record<string, any>): Promise<void> =>
+  hass.callWS({ type: 'alarmo_plus/health_notifications_set', ...changes });
+
+export const sendHealthNotification = (hass: HomeAssistant, action: 'test' | 'summary'): Promise<void> =>
+  hass.callWS({ type: 'alarmo_plus/health_notifications_test', action });

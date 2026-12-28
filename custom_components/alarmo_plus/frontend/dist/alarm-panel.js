@@ -336,7 +336,7 @@ var e=function(a,t){return e=Object.setPrototypeOf||{__proto__:[]}instanceof Arr
         .getItems=${this._getItems}
         .searchKeys=${Nn}
         @value-changed=${this._pickerChanged}
-        hide-clear-icon
+        ?hide-clear-icon=${!this.clearable}
       >
       </ha-generic-picker>
       ${this.invalid?W`<span class="invalid">Invalid</span>`:X}
@@ -1979,6 +1979,7 @@ var e=function(a,t){return e=Object.setPrototypeOf||{__proto__:[]}instanceof Arr
               label="${Ns("panels.sensors.cards.editor.fields.entity.heading",this.hass.language)}"
               @value-changed=${e=>{this.data=Object.assign(Object.assign({},this.data),{new_entity_id:e.target.value});}}
               ?disabled=${!this.entityIdUnlocked}
+              showSearch
               ?icons=${!0}
               ?invalid=${void 0===this.hass.states[this.data.new_entity_id||this.data.entity_id]}
             ></alarmo-select>
@@ -3261,6 +3262,7 @@ var e=function(a,t){return e=Object.setPrototypeOf||{__proto__:[]}instanceof Arr
                           .value=${(null===(s=this.config.actions[0].data)||void 0===s?void 0:s.media_player_entity_id)||""}
                           @value-changed=${this._setMediaPlayerEntity}
                           .icons=${!0}
+                          showSearch
                           ?invalid=${this.errors.media_player_entity}
                         ></alarmo-select>
                       </alarmo-settings-row>
@@ -3640,6 +3642,7 @@ var e=function(a,t){return e=Object.setPrototypeOf||{__proto__:[]}instanceof Arr
                       .items=${this.weatherOptions()}
                       .value=${a.weather_entity||""}
                       label=${e("weather_entity.heading")}
+                      showSearch
                       clearable
                       @value-changed=${e=>this.setShutters({weather_entity:e.target.value||""})}
                     ></alarmo-select>
@@ -3653,6 +3656,7 @@ var e=function(a,t){return e=Object.setPrototypeOf||{__proto__:[]}instanceof Arr
                       .items=${this.sensorOptions("lux")}
                       .value=${a.lux_entity||""}
                       label=${e("lux_entity.heading")}
+                      showSearch
                       clearable
                       @value-changed=${e=>this.setShutters({lux_entity:e.target.value||""})}
                     ></alarmo-select>
@@ -3666,6 +3670,7 @@ var e=function(a,t){return e=Object.setPrototypeOf||{__proto__:[]}instanceof Arr
                       .items=${this.sensorOptions("temp")}
                       .value=${a.temp_entity||""}
                       label=${e("temp_entity.heading")}
+                      showSearch
                       clearable
                       @value-changed=${e=>this.setShutters({temp_entity:e.target.value||""})}
                     ></alarmo-select>
@@ -3695,6 +3700,7 @@ var e=function(a,t){return e=Object.setPrototypeOf||{__proto__:[]}instanceof Arr
           .items=${this.illuminanceOptions()}
           .value=${this.data.illuminance_entity||""}
           label=${a("fields.illuminance_entity.heading")}
+          showSearch
           clearable
           @value-changed=${e=>this.data=Object.assign(Object.assign({},this.data),{illuminance_entity:e.target.value||""})}
         ></alarmo-select>

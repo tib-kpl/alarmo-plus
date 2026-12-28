@@ -330,6 +330,7 @@ export class NotificationEditorCard extends LitElement {
                           .value=${this.config.actions[0].data?.media_player_entity_id || ''}
                           @value-changed=${this._setMediaPlayerEntity}
                           .icons=${true}
+                          showSearch
                           ?invalid=${this.errors.media_player_entity}
                         ></alarmo-select>
                       </alarmo-settings-row>

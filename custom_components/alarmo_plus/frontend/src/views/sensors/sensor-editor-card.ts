@@ -117,6 +117,7 @@ export class SensorEditorCard extends SubscribeMixin(LitElement) {
               label="${localize('panels.sensors.cards.editor.fields.entity.heading', this.hass.language)}"
               @value-changed=${(ev: Event) => { (this.data = { ...this.data!, new_entity_id: (ev.target as HTMLInputElement).value }) }}
               ?disabled=${!this.entityIdUnlocked}
+              showSearch
               ?icons=${true}
               ?invalid=${this.hass.states[this.data.new_entity_id || this.data.entity_id] === undefined}
             ></alarmo-select>

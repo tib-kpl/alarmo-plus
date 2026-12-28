@@ -323,6 +323,7 @@ export class PresenceEditorCard extends LitElement {
                       .items=${this.weatherOptions()}
                       .value=${cfg.weather_entity || ''}
                       label=${t('weather_entity.heading')}
+                      showSearch
                       clearable
                       @value-changed=${(ev: Event) => this.setShutters({ weather_entity: (ev.target as HTMLInputElement).value || '' })}
                     ></alarmo-select>
@@ -336,6 +337,7 @@ export class PresenceEditorCard extends LitElement {
                       .items=${this.sensorOptions('lux')}
                       .value=${cfg.lux_entity || ''}
                       label=${t('lux_entity.heading')}
+                      showSearch
                       clearable
                       @value-changed=${(ev: Event) => this.setShutters({ lux_entity: (ev.target as HTMLInputElement).value || '' })}
                     ></alarmo-select>
@@ -349,6 +351,7 @@ export class PresenceEditorCard extends LitElement {
                       .items=${this.sensorOptions('temp')}
                       .value=${cfg.temp_entity || ''}
                       label=${t('temp_entity.heading')}
+                      showSearch
                       clearable
                       @value-changed=${(ev: Event) => this.setShutters({ temp_entity: (ev.target as HTMLInputElement).value || '' })}
                     ></alarmo-select>
@@ -389,6 +392,7 @@ export class PresenceEditorCard extends LitElement {
           .items=${this.illuminanceOptions()}
           .value=${this.data.illuminance_entity || ''}
           label=${t('fields.illuminance_entity.heading')}
+          showSearch
           clearable
           @value-changed=${(ev: Event) =>
         (this.data = { ...this.data, illuminance_entity: (ev.target as HTMLInputElement).value || '' })}

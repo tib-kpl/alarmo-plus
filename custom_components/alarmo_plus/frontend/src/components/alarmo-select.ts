@@ -99,7 +99,7 @@ export class AlarmoSelect extends LitElement {
         .getItems=${this._getItems}
         .searchKeys=${SEARCH_KEYS}
         @value-changed=${this._pickerChanged}
-        hide-clear-icon
+        ?hide-clear-icon=${!this.clearable}
       >
       </ha-generic-picker>
       ${this.invalid

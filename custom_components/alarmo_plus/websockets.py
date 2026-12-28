@@ -1016,9 +1016,7 @@ async def async_register_websockets(hass):
                 vol.Optional("targets"): vol.All(
                     cv.ensure_list, vol.Unique(), [cv.string]
                 ),
-                vol.Optional("levels"): {
-                    vol.In(HEALTH_KINDS): vol.In(HEALTH_LEVELS)
-                },
+                vol.Optional("levels"): {vol.In(HEALTH_KINDS): vol.In(HEALTH_LEVELS)},
                 vol.Optional("summary_time"): TIME_OF_DAY,
                 vol.Optional("quiet"): {
                     vol.Optional("enabled"): cv.boolean,

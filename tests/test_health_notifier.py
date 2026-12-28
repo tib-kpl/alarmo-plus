@@ -96,7 +96,7 @@ def test_strip_before_the_device_was_followed():
 
 def test_history_fills_strip_and_rhythm():
     """The past days read from the history give a strip and a typical gap."""
-    # end of a window, so that the window under test is always complete whatever the time of the day
+    # end of a window: the window under test is complete at any time of the day
     now = (int(time.time() // BUCKET_SECONDS) + 1) * BUCKET_SECONDS - 60
     tracker = _tracker()
     tracker._started = now

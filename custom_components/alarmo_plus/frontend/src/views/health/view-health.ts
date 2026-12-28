@@ -220,6 +220,7 @@ export class AlarmViewHealth extends SubscribeMixin(LitElement) {
           .items=${targets}
           .value=${n.targets}
           label=${tn('targets.heading')}
+          showSearch
           @value-changed=${(ev: CustomEvent) => {
             ev.stopPropagation();
             this.saveNotifications({ targets: ev.detail.value as string[] });

@@ -4028,6 +4028,7 @@ var e=function(a,t){return e=Object.setPrototypeOf||{__proto__:[]}instanceof Arr
           .items=${s}
           .value=${e.targets}
           label=${a("targets.heading")}
+          showSearch
           @value-changed=${e=>{e.stopPropagation(),this.saveNotifications({targets:e.detail.value});}}
         ></alarmo-selector>
       </alarmo-settings-row>

@@ -99,7 +99,37 @@ export class AlarmHistoryCard extends LitElement {
       const text = this.hass.localize(`component.alarm_control_panel.entity_component._.state.${e.state}`) || e.state;
       return { icon: STATE_ICONS[e.state] || 'mdi:shield', color: STATE_COLORS[e.state], text };
     }
-    return { icon: 'mdi:text-box-outline', color: undefined, text: e.message || '' };
+    return this.describeMessage(e.message || '');
+  }
+
+  private sensorName(id: string) {
+    const stateObj = this.hass.states[id.trim()];
+    return stateObj?.attributes?.friendly_name || id.trim();
+  }
+
+  // the backend writes its activity messages in English: translate the known ones
+  private describeMessage(message: string) {
+    const m = (key: string, ...args: any[]) => localize(`panels.general.cards.history.messages.${key}`, this.hass.language, ...args);
+    const stateLabel = (state: string) => this.hass.localize(`component.alarm_control_panel.entity_component._.state.${state}`);
+    const parts = (base: string, by?: string, sensors?: string) =>
+      [
+        base,
+        by ? m('by', '{name}', by) : '',
+        sensors ? m('sensors', '{sensors}', sensors.split(',').map(e => this.sensorName(e)).join(', ')) : '',
+      ]
+        .filter(Boolean)
+        .join(' · ');
+    let match;
+    if ((match = message.match(/^armed(?: (\w+))?(?: by (.+))?$/)) && !(match[1] == 'by')) {
+      return { icon: 'mdi:shield-lock', color: undefined, text: parts(match[1] ? stateLabel(`armed_${match[1] == 'custom' ? 'custom_bypass' : match[1]}`) || m('armed') : m('armed'), match[2]) };
+    }
+    if ((match = message.match(/^armed by (.+)$/))) return { icon: 'mdi:shield-lock', color: undefined, text: parts(m('armed'), match[1]) };
+    if ((match = message.match(/^disarmed(?: by (.+))?$/))) return { icon: 'mdi:shield-off-outline', color: undefined, text: parts(m('disarmed'), match[1]) };
+    if ((match = message.match(/^triggered(?: by (.+))?$/))) return { icon: 'mdi:bell-ring', color: 'var(--error-color)', text: parts(m('triggered'), undefined, match[1]) };
+    if ((match = message.match(/^failed to arm(?:, open sensors: (.+))?$/))) return { icon: 'mdi:shield-alert', color: 'var(--warning-color)', text: parts(m('failed_to_arm'), undefined, match[1]) };
+    if (message == 'command not allowed in the current state') return { icon: 'mdi:cancel', color: undefined, text: m('not_allowed') };
+    if (message == 'invalid or missing code') return { icon: 'mdi:key-alert-outline', color: 'var(--warning-color)', text: m('invalid_code') };
+    return { icon: 'mdi:text-box-outline', color: undefined, text: message };
   }
 
   private t(key: string) {

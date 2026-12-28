@@ -157,7 +157,17 @@
           },
           "refresh": "Yenile",
           "empty": "Bu dönemde olay yok.",
-          "error": "Home Assistant geçmişi okunamadı."
+          "error": "Home Assistant geçmişi okunamadı.",
+          "messages": {
+            "armed": "Kuruldu",
+            "disarmed": "Devre dışı bırakıldı",
+            "triggered": "Tetiklendi",
+            "failed_to_arm": "Kurulamadı",
+            "not_allowed": "Komuta mevcut durumda izin verilmiyor",
+            "invalid_code": "Geçersiz veya eksik kod",
+            "by": "{name} tarafından",
+            "sensors": "sensörler: {sensors}"
+          }
         }
       },
       "dialogs": {

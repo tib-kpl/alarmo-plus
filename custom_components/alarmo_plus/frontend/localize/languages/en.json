@@ -157,7 +157,17 @@
           },
           "refresh": "Refresh",
           "empty": "No events in this period.",
-          "error": "Could not read the Home Assistant history."
+          "error": "Could not read the Home Assistant history.",
+          "messages": {
+            "armed": "Armed",
+            "disarmed": "Disarmed",
+            "triggered": "Triggered",
+            "failed_to_arm": "Failed to arm",
+            "not_allowed": "Command not allowed in the current state",
+            "invalid_code": "Invalid or missing code",
+            "by": "by {name}",
+            "sensors": "sensors: {sensors}"
+          }
         }
       },
       "dialogs": {

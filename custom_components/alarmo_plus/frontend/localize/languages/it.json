@@ -157,7 +157,17 @@
           },
           "refresh": "Aggiorna",
           "empty": "Nessun evento in questo periodo.",
-          "error": "Impossibile leggere la cronologia di Home Assistant."
+          "error": "Impossibile leggere la cronologia di Home Assistant.",
+          "messages": {
+            "armed": "Attivato",
+            "disarmed": "Disattivato",
+            "triggered": "Scattato",
+            "failed_to_arm": "Attivazione non riuscita",
+            "not_allowed": "Comando non consentito nello stato attuale",
+            "invalid_code": "Codice non valido o mancante",
+            "by": "da {name}",
+            "sensors": "sensori: {sensors}"
+          }
         }
       },
       "dialogs": {

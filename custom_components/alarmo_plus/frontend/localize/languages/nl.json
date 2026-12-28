@@ -157,7 +157,17 @@
           },
           "refresh": "Vernieuwen",
           "empty": "Geen gebeurtenissen in deze periode.",
-          "error": "De geschiedenis van Home Assistant kon niet worden gelezen."
+          "error": "De geschiedenis van Home Assistant kon niet worden gelezen.",
+          "messages": {
+            "armed": "Ingeschakeld",
+            "disarmed": "Uitgeschakeld",
+            "triggered": "Geactiveerd",
+            "failed_to_arm": "Inschakelen mislukt",
+            "not_allowed": "Opdracht niet toegestaan in de huidige status",
+            "invalid_code": "Ongeldige of ontbrekende code",
+            "by": "door {name}",
+            "sensors": "sensoren: {sensors}"
+          }
         }
       },
       "dialogs": {

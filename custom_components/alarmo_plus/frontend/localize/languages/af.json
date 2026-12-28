@@ -157,7 +157,17 @@
           },
           "refresh": "Verfris",
           "empty": "Geen gebeure in hierdie tydperk nie.",
-          "error": "Kon nie die Home Assistant-geskiedenis lees nie."
+          "error": "Kon nie die Home Assistant-geskiedenis lees nie.",
+          "messages": {
+            "armed": "Bewapen",
+            "disarmed": "Ontwapen",
+            "triggered": "Afgesit",
+            "failed_to_arm": "Bewapening het misluk",
+            "not_allowed": "Opdrag nie in die huidige toestand toegelaat nie",
+            "invalid_code": "Ongeldige of ontbrekende kode",
+            "by": "deur {name}",
+            "sensors": "sensors: {sensors}"
+          }
         }
       },
       "dialogs": {

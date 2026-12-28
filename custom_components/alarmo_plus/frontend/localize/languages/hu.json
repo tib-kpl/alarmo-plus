@@ -157,7 +157,17 @@
           },
           "refresh": "Frissítés",
           "empty": "Ebben az időszakban nincs esemény.",
-          "error": "A Home Assistant előzményei nem olvashatók."
+          "error": "A Home Assistant előzményei nem olvashatók.",
+          "messages": {
+            "armed": "Élesítve",
+            "disarmed": "Kikapcsolva",
+            "triggered": "Kiváltva",
+            "failed_to_arm": "Az élesítés sikertelen",
+            "not_allowed": "A parancs a jelenlegi állapotban nem engedélyezett",
+            "invalid_code": "Érvénytelen vagy hiányzó kód",
+            "by": "{name} által",
+            "sensors": "érzékelők: {sensors}"
+          }
         }
       },
       "dialogs": {

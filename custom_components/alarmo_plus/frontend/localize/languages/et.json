@@ -157,7 +157,17 @@
           },
           "refresh": "Värskenda",
           "empty": "Sel perioodil sündmusi pole.",
-          "error": "Home Assistanti ajalugu ei õnnestunud lugeda."
+          "error": "Home Assistanti ajalugu ei õnnestunud lugeda.",
+          "messages": {
+            "armed": "Kaitse peal",
+            "disarmed": "Kaitse maha",
+            "triggered": "Käivitunud",
+            "failed_to_arm": "Kaitse peale panek ebaõnnestus",
+            "not_allowed": "Käsk pole praeguses olekus lubatud",
+            "invalid_code": "Vale või puuduv kood",
+            "by": "kasutaja {name}",
+            "sensors": "andurid: {sensors}"
+          }
         }
       },
       "dialogs": {

@@ -157,7 +157,17 @@
           },
           "refresh": "Aktualisieren",
           "empty": "Keine Ereignisse in diesem Zeitraum.",
-          "error": "Der Verlauf von Home Assistant konnte nicht gelesen werden."
+          "error": "Der Verlauf von Home Assistant konnte nicht gelesen werden.",
+          "messages": {
+            "armed": "Aktiviert",
+            "disarmed": "Deaktiviert",
+            "triggered": "Ausgelöst",
+            "failed_to_arm": "Aktivierung fehlgeschlagen",
+            "not_allowed": "Befehl im aktuellen Zustand nicht erlaubt",
+            "invalid_code": "Ungültiger oder fehlender Code",
+            "by": "von {name}",
+            "sensors": "Sensoren: {sensors}"
+          }
         }
       },
       "dialogs": {

@@ -157,7 +157,17 @@
           },
           "refresh": "Opdatér",
           "empty": "Ingen hændelser i denne periode.",
-          "error": "Kunne ikke læse historikken fra Home Assistant."
+          "error": "Kunne ikke læse historikken fra Home Assistant.",
+          "messages": {
+            "armed": "Tilkoblet",
+            "disarmed": "Afvæbnet",
+            "triggered": "Udløst",
+            "failed_to_arm": "Tilkobling mislykkedes",
+            "not_allowed": "Kommandoen er ikke tilladt i den aktuelle tilstand",
+            "invalid_code": "Ugyldig eller manglende kode",
+            "by": "af {name}",
+            "sensors": "sensorer: {sensors}"
+          }
         }
       },
       "dialogs": {

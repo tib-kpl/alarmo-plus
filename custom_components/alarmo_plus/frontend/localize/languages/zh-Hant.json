@@ -157,7 +157,17 @@
           },
           "refresh": "重新整理",
           "empty": "此期間沒有事件。",
-          "error": "無法讀取 Home Assistant 的歷史記錄。"
+          "error": "無法讀取 Home Assistant 的歷史記錄。",
+          "messages": {
+            "armed": "已警戒",
+            "disarmed": "已解除警戒",
+            "triggered": "已觸發",
+            "failed_to_arm": "警戒失敗",
+            "not_allowed": "目前狀態下不允許該指令",
+            "invalid_code": "代碼無效或缺少",
+            "by": "由 {name}",
+            "sensors": "感測器：{sensors}"
+          }
         }
       },
       "dialogs": {

@@ -157,7 +157,17 @@
           },
           "refresh": "Actualitza",
           "empty": "No hi ha esdeveniments en aquest període.",
-          "error": "No s'ha pogut llegir l'historial de Home Assistant."
+          "error": "No s'ha pogut llegir l'historial de Home Assistant.",
+          "messages": {
+            "armed": "Armada",
+            "disarmed": "Desarmada",
+            "triggered": "Activada",
+            "failed_to_arm": "Error en armar",
+            "not_allowed": "Ordre no permesa en l'estat actual",
+            "invalid_code": "Codi no vàlid o absent",
+            "by": "per {name}",
+            "sensors": "sensors: {sensors}"
+          }
         }
       },
       "dialogs": {

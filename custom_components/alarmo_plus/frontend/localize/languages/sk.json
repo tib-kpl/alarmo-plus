@@ -157,7 +157,17 @@
           },
           "refresh": "Obnoviť",
           "empty": "V tomto období nie sú žiadne udalosti.",
-          "error": "Nepodarilo sa načítať históriu Home Assistanta."
+          "error": "Nepodarilo sa načítať históriu Home Assistanta.",
+          "messages": {
+            "armed": "Zabezpečené",
+            "disarmed": "Odistené",
+            "triggered": "Spustené",
+            "failed_to_arm": "Zabezpečenie zlyhalo",
+            "not_allowed": "Príkaz nie je v aktuálnom stave povolený",
+            "invalid_code": "Neplatný alebo chýbajúci kód",
+            "by": "používateľ {name}",
+            "sensors": "senzory: {sensors}"
+          }
         }
       },
       "dialogs": {

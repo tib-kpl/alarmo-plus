@@ -157,7 +157,17 @@
           },
           "refresh": "Uppdatera",
           "empty": "Inga händelser under den här perioden.",
-          "error": "Kunde inte läsa historiken från Home Assistant."
+          "error": "Kunde inte läsa historiken från Home Assistant.",
+          "messages": {
+            "armed": "Tillkopplat",
+            "disarmed": "Avlarmat",
+            "triggered": "Utlöst",
+            "failed_to_arm": "Tillkoppling misslyckades",
+            "not_allowed": "Kommandot är inte tillåtet i det aktuella tillståndet",
+            "invalid_code": "Ogiltig eller saknad kod",
+            "by": "av {name}",
+            "sensors": "sensorer: {sensors}"
+          }
         }
       },
       "dialogs": {

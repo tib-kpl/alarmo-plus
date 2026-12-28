@@ -157,7 +157,17 @@
           },
           "refresh": "Obnovit",
           "empty": "V tomto období nejsou žádné události.",
-          "error": "Nelze načíst historii Home Assistantu."
+          "error": "Nelze načíst historii Home Assistantu.",
+          "messages": {
+            "armed": "Zajištěno",
+            "disarmed": "Odjištěno",
+            "triggered": "Spuštěno",
+            "failed_to_arm": "Zajištění se nezdařilo",
+            "not_allowed": "Příkaz není v aktuálním stavu povolen",
+            "invalid_code": "Neplatný nebo chybějící kód",
+            "by": "uživatel {name}",
+            "sensors": "senzory: {sensors}"
+          }
         }
       },
       "dialogs": {

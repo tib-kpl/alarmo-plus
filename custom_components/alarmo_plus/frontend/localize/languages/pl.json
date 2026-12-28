@@ -157,7 +157,17 @@
           },
           "refresh": "Odśwież",
           "empty": "Brak zdarzeń w tym okresie.",
-          "error": "Nie można odczytać historii Home Assistant."
+          "error": "Nie można odczytać historii Home Assistant.",
+          "messages": {
+            "armed": "Uzbrojony",
+            "disarmed": "Rozbrojony",
+            "triggered": "Wyzwolony",
+            "failed_to_arm": "Nie udało się uzbroić",
+            "not_allowed": "Polecenie niedozwolone w bieżącym stanie",
+            "invalid_code": "Nieprawidłowy lub brakujący kod",
+            "by": "przez {name}",
+            "sensors": "czujniki: {sensors}"
+          }
         }
       },
       "dialogs": {

@@ -157,7 +157,17 @@
           },
           "refresh": "Actualiser",
           "empty": "Aucun événement sur cette période.",
-          "error": "Impossible de lire l'historique de Home Assistant."
+          "error": "Impossible de lire l'historique de Home Assistant.",
+          "messages": {
+            "armed": "Armée",
+            "disarmed": "Désarmée",
+            "triggered": "Déclenchée",
+            "failed_to_arm": "Échec de l'armement",
+            "not_allowed": "Commande non autorisée dans l'état actuel",
+            "invalid_code": "Code invalide ou manquant",
+            "by": "par {name}",
+            "sensors": "capteurs : {sensors}"
+          }
         }
       },
       "dialogs": {

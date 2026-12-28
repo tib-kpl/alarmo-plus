@@ -157,7 +157,17 @@
           },
           "refresh": "Làm mới",
           "empty": "Không có sự kiện nào trong khoảng thời gian này.",
-          "error": "Không thể đọc lịch sử của Home Assistant."
+          "error": "Không thể đọc lịch sử của Home Assistant.",
+          "messages": {
+            "armed": "Đã bật",
+            "disarmed": "Đã tắt",
+            "triggered": "Đã kích hoạt",
+            "failed_to_arm": "Bật không thành công",
+            "not_allowed": "Lệnh không được phép ở trạng thái hiện tại",
+            "invalid_code": "Mã không hợp lệ hoặc thiếu",
+            "by": "bởi {name}",
+            "sensors": "cảm biến: {sensors}"
+          }
         }
       },
       "dialogs": {

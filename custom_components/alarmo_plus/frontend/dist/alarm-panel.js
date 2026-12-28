@@ -4111,11 +4111,12 @@ var e=function(a,t){return e=Object.setPrototypeOf||{__proto__:[]}instanceof Arr
       </svg>
     `;}rows(e){return e.map(e=>Object.assign(Object.assign({},e),{id:e.entity_id,reasonText:this.reason(e)}));}toggleRhythm(e){this.config=Object.assign(Object.assign({},this.config),{health_rhythm:e}),Oe(this.hass,{health_rhythm:e}).catch(e=>yn(e,this.shadowRoot.querySelector("ha-card"))).then(()=>this._fetchData());}};go.styles=[Sn,h`
       .chip {
-        display: inline-block;
-        padding: 2px 12px;
-        margin: 0 8px 4px 0;
+        display: inline-flex;
+        align-items: center;
+        padding: 4px 12px;
         border-radius: 12px;
         font-size: 0.9em;
+        line-height: 1.2;
         color: #fff;
         background: var(--c, var(--secondary-text-color));
       }
@@ -4125,7 +4126,11 @@ var e=function(a,t){return e=Object.setPrototypeOf||{__proto__:[]}instanceof Arr
         color: var(--secondary-text-color);
       }
       .summary {
-        padding-top: 0;
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 8px;
+        padding: 16px;
       }
       svg.strip {
         display: block;

@@ -395,11 +395,12 @@ export class AlarmViewHealth extends SubscribeMixin(LitElement) {
     commonStyle,
     css`
       .chip {
-        display: inline-block;
-        padding: 2px 12px;
-        margin: 0 8px 4px 0;
+        display: inline-flex;
+        align-items: center;
+        padding: 4px 12px;
         border-radius: 12px;
         font-size: 0.9em;
+        line-height: 1.2;
         color: #fff;
         background: var(--c, var(--secondary-text-color));
       }
@@ -409,7 +410,11 @@ export class AlarmViewHealth extends SubscribeMixin(LitElement) {
         color: var(--secondary-text-color);
       }
       .summary {
-        padding-top: 0;
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 8px;
+        padding: 16px;
       }
       svg.strip {
         display: block;

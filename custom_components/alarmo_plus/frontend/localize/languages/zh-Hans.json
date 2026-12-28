@@ -170,6 +170,32 @@
             "by": "由 {name}",
             "sensors": "传感器：{sensors}"
           }
+        },
+        "home": {
+          "hero": {
+            "triggered_now": "有警报被触发",
+            "triggered_recent": "警报于{when}被触发",
+            "calm": "一切平静",
+            "see": "查看事件"
+          },
+          "tiles": {
+            "to_watch": "需留意的传感器",
+            "open": "已打开的传感器",
+            "since": "自 {time}"
+          },
+          "activity": {
+            "title": "活动",
+            "hint_day": "每小时一根柱 · 红色：至少触发过一次",
+            "hint_week": "每天一根柱 · 红色：至少触发过一次",
+            "now": "现在"
+          },
+          "filter": {
+            "all": "全部",
+            "trigger": "触发",
+            "arming": "布防",
+            "failure": "故障"
+          },
+          "show_more": "显示更多"
         }
       },
       "dialogs": {

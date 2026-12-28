@@ -168,6 +168,32 @@
             "by": "av {name}",
             "sensors": "sensorer: {sensors}"
           }
+        },
+        "home": {
+          "hero": {
+            "triggered_now": "Ett larm är utlöst",
+            "triggered_recent": "Ett larm utlöstes {when}",
+            "calm": "Allt lugnt",
+            "see": "Visa händelsen"
+          },
+          "tiles": {
+            "to_watch": "Sensorer att bevaka",
+            "open": "Öppna sensorer",
+            "since": "sedan {time}"
+          },
+          "activity": {
+            "title": "Aktivitet",
+            "hint_day": "En stapel per timme · röd: minst en utlösning",
+            "hint_week": "En stapel per dag · röd: minst en utlösning",
+            "now": "nu"
+          },
+          "filter": {
+            "all": "Alla",
+            "trigger": "Utlösningar",
+            "arming": "Tillkopplingar",
+            "failure": "Fel"
+          },
+          "show_more": "Visa mer"
         }
       },
       "dialogs": {

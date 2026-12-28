@@ -168,6 +168,32 @@
             "by": "používateľ {name}",
             "sensors": "senzory: {sensors}"
           }
+        },
+        "home": {
+          "hero": {
+            "triggered_now": "Alarm je spustený",
+            "triggered_recent": "Alarm bol spustený {when}",
+            "calm": "Všetko pokojné",
+            "see": "Zobraziť udalosť"
+          },
+          "tiles": {
+            "to_watch": "Senzory na sledovanie",
+            "open": "Otvorené senzory",
+            "since": "od {time}"
+          },
+          "activity": {
+            "title": "Aktivita",
+            "hint_day": "Jeden stĺpec za hodinu · červená: aspoň jedno spustenie",
+            "hint_week": "Jeden stĺpec za deň · červená: aspoň jedno spustenie",
+            "now": "teraz"
+          },
+          "filter": {
+            "all": "Všetko",
+            "trigger": "Spustenia",
+            "arming": "Zabezpečenia",
+            "failure": "Zlyhania"
+          },
+          "show_more": "Zobraziť viac"
         }
       },
       "dialogs": {

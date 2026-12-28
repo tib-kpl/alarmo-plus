@@ -168,6 +168,32 @@
             "by": "{name} által",
             "sensors": "érzékelők: {sensors}"
           }
+        },
+        "home": {
+          "hero": {
+            "triggered_now": "Riasztás van kiváltva",
+            "triggered_recent": "Riasztás lett kiváltva {when}",
+            "calm": "Minden nyugodt",
+            "see": "Esemény megtekintése"
+          },
+          "tiles": {
+            "to_watch": "Figyelendő érzékelők",
+            "open": "Nyitott érzékelők",
+            "since": "{time} óta"
+          },
+          "activity": {
+            "title": "Aktivitás",
+            "hint_day": "Óránként egy oszlop · piros: legalább egy kiváltás",
+            "hint_week": "Naponta egy oszlop · piros: legalább egy kiváltás",
+            "now": "most"
+          },
+          "filter": {
+            "all": "Mind",
+            "trigger": "Kiváltások",
+            "arming": "Élesítések",
+            "failure": "Hibák"
+          },
+          "show_more": "Továbbiak megjelenítése"
         }
       },
       "dialogs": {

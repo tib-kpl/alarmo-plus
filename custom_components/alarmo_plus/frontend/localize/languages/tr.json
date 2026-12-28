@@ -168,6 +168,32 @@
             "by": "{name} tarafından",
             "sensors": "sensörler: {sensors}"
           }
+        },
+        "home": {
+          "hero": {
+            "triggered_now": "Bir alarm tetiklendi",
+            "triggered_recent": "Bir alarm {when} tetiklendi",
+            "calm": "Her şey sakin",
+            "see": "Olayı gör"
+          },
+          "tiles": {
+            "to_watch": "İzlenecek sensörler",
+            "open": "Açık sensörler",
+            "since": "{time} saatinden beri"
+          },
+          "activity": {
+            "title": "Etkinlik",
+            "hint_day": "Saatte bir çubuk · kırmızı: en az bir tetikleme",
+            "hint_week": "Günde bir çubuk · kırmızı: en az bir tetikleme",
+            "now": "şimdi"
+          },
+          "filter": {
+            "all": "Tümü",
+            "trigger": "Tetiklemeler",
+            "arming": "Kurmalar",
+            "failure": "Hatalar"
+          },
+          "show_more": "Daha fazla göster"
         }
       },
       "dialogs": {

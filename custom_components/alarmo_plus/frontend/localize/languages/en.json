@@ -168,6 +168,32 @@
             "by": "by {name}",
             "sensors": "sensors: {sensors}"
           }
+        },
+        "home": {
+          "hero": {
+            "triggered_now": "An alarm is triggered",
+            "triggered_recent": "An alarm was triggered {when}",
+            "calm": "All quiet",
+            "see": "See the event"
+          },
+          "tiles": {
+            "to_watch": "Sensors to watch",
+            "open": "Open sensors",
+            "since": "since {time}"
+          },
+          "activity": {
+            "title": "Activity",
+            "hint_day": "One bar per hour · red: at least one trigger",
+            "hint_week": "One bar per day · red: at least one trigger",
+            "now": "now"
+          },
+          "filter": {
+            "all": "All",
+            "trigger": "Triggers",
+            "arming": "Arming",
+            "failure": "Failures"
+          },
+          "show_more": "Show more"
         }
       },
       "dialogs": {

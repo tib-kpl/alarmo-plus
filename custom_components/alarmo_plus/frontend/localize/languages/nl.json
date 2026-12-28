@@ -168,6 +168,32 @@
             "by": "door {name}",
             "sensors": "sensoren: {sensors}"
           }
+        },
+        "home": {
+          "hero": {
+            "triggered_now": "Een alarm is geactiveerd",
+            "triggered_recent": "Een alarm werd {when} geactiveerd",
+            "calm": "Alles rustig",
+            "see": "Gebeurtenis bekijken"
+          },
+          "tiles": {
+            "to_watch": "Sensoren om in de gaten te houden",
+            "open": "Open sensoren",
+            "since": "sinds {time}"
+          },
+          "activity": {
+            "title": "Activiteit",
+            "hint_day": "Eén balk per uur · rood: minstens één activering",
+            "hint_week": "Eén balk per dag · rood: minstens één activering",
+            "now": "nu"
+          },
+          "filter": {
+            "all": "Alles",
+            "trigger": "Activeringen",
+            "arming": "Inschakelen",
+            "failure": "Storingen"
+          },
+          "show_more": "Meer tonen"
         }
       },
       "dialogs": {

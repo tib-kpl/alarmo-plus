@@ -168,6 +168,32 @@
             "by": "kasutaja {name}",
             "sensors": "andurid: {sensors}"
           }
+        },
+        "home": {
+          "hero": {
+            "triggered_now": "Alarm on käivitunud",
+            "triggered_recent": "Alarm käivitus {when}",
+            "calm": "Kõik on rahulik",
+            "see": "Vaata sündmust"
+          },
+          "tiles": {
+            "to_watch": "Jälgitavad andurid",
+            "open": "Avatud andurid",
+            "since": "alates {time}"
+          },
+          "activity": {
+            "title": "Aktiivsus",
+            "hint_day": "Üks tulp tunni kohta · punane: vähemalt üks käivitus",
+            "hint_week": "Üks tulp päeva kohta · punane: vähemalt üks käivitus",
+            "now": "praegu"
+          },
+          "filter": {
+            "all": "Kõik",
+            "trigger": "Käivitused",
+            "arming": "Kaitse peale panekud",
+            "failure": "Tõrked"
+          },
+          "show_more": "Näita rohkem"
         }
       },
       "dialogs": {

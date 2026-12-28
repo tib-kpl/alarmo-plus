@@ -168,6 +168,32 @@
             "by": "przez {name}",
             "sensors": "czujniki: {sensors}"
           }
+        },
+        "home": {
+          "hero": {
+            "triggered_now": "Alarm jest wyzwolony",
+            "triggered_recent": "Alarm został wyzwolony {when}",
+            "calm": "Wszystko spokojnie",
+            "see": "Zobacz zdarzenie"
+          },
+          "tiles": {
+            "to_watch": "Czujniki do obserwacji",
+            "open": "Otwarte czujniki",
+            "since": "od {time}"
+          },
+          "activity": {
+            "title": "Aktywność",
+            "hint_day": "Jeden słupek na godzinę · czerwony: co najmniej jedno wyzwolenie",
+            "hint_week": "Jeden słupek na dzień · czerwony: co najmniej jedno wyzwolenie",
+            "now": "teraz"
+          },
+          "filter": {
+            "all": "Wszystko",
+            "trigger": "Wyzwolenia",
+            "arming": "Uzbrojenia",
+            "failure": "Błędy"
+          },
+          "show_more": "Pokaż więcej"
         }
       },
       "dialogs": {

@@ -168,6 +168,32 @@
             "by": "por {name}",
             "sensors": "sensores: {sensors}"
           }
+        },
+        "home": {
+          "hero": {
+            "triggered_now": "Um alarme está disparado",
+            "triggered_recent": "Um alarme disparou {when}",
+            "calm": "Tudo tranquilo",
+            "see": "Ver o evento"
+          },
+          "tiles": {
+            "to_watch": "Sensores para observar",
+            "open": "Sensores abertos",
+            "since": "desde {time}"
+          },
+          "activity": {
+            "title": "Atividade",
+            "hint_day": "Uma barra por hora · vermelho: pelo menos um disparo",
+            "hint_week": "Uma barra por dia · vermelho: pelo menos um disparo",
+            "now": "agora"
+          },
+          "filter": {
+            "all": "Tudo",
+            "trigger": "Disparos",
+            "arming": "Armações",
+            "failure": "Falhas"
+          },
+          "show_more": "Mostrar mais"
         }
       },
       "dialogs": {

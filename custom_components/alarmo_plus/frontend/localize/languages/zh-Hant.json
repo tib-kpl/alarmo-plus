@@ -168,6 +168,32 @@
             "by": "由 {name}",
             "sensors": "感測器：{sensors}"
           }
+        },
+        "home": {
+          "hero": {
+            "triggered_now": "有警報被觸發",
+            "triggered_recent": "警報於{when}被觸發",
+            "calm": "一切平靜",
+            "see": "查看事件"
+          },
+          "tiles": {
+            "to_watch": "需留意的感測器",
+            "open": "已開啟的感測器",
+            "since": "自 {time}"
+          },
+          "activity": {
+            "title": "活動",
+            "hint_day": "每小時一根柱 · 紅色：至少觸發過一次",
+            "hint_week": "每天一根柱 · 紅色：至少觸發過一次",
+            "now": "現在"
+          },
+          "filter": {
+            "all": "全部",
+            "trigger": "觸發",
+            "arming": "警戒",
+            "failure": "故障"
+          },
+          "show_more": "顯示更多"
         }
       },
       "dialogs": {

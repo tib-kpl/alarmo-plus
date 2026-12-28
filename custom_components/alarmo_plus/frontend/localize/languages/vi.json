@@ -168,6 +168,32 @@
             "by": "bởi {name}",
             "sensors": "cảm biến: {sensors}"
           }
+        },
+        "home": {
+          "hero": {
+            "triggered_now": "Báo động đang được kích hoạt",
+            "triggered_recent": "Một báo động đã được kích hoạt {when}",
+            "calm": "Mọi thứ yên tĩnh",
+            "see": "Xem sự kiện"
+          },
+          "tiles": {
+            "to_watch": "Cảm biến cần theo dõi",
+            "open": "Cảm biến đang mở",
+            "since": "từ {time}"
+          },
+          "activity": {
+            "title": "Hoạt động",
+            "hint_day": "Mỗi cột một giờ · đỏ: có ít nhất một lần kích hoạt",
+            "hint_week": "Mỗi cột một ngày · đỏ: có ít nhất một lần kích hoạt",
+            "now": "bây giờ"
+          },
+          "filter": {
+            "all": "Tất cả",
+            "trigger": "Kích hoạt",
+            "arming": "Bật",
+            "failure": "Lỗi"
+          },
+          "show_more": "Hiện thêm"
         }
       },
       "dialogs": {

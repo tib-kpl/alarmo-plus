@@ -1,0 +1,677 @@
+import { css, html, LitElement, nothing, PropertyValues } from 'lit';
+import { customElement, property, state } from 'lit/decorators.js';
+import { localize } from '../../../localize/localize';
+import { fetchSensorHealth, fetchSensors, SensorHealth } from '../../data/websockets';
+import { commonStyle } from '../../styles';
+import { Dictionary, HomeAssistant } from '../../types';
+
+type Kind = 'trigger' | 'arming' | 'failure' | 'other';
+type Filter = 'all' | Kind;
+
+type LogEntry = {
+  when: number;
+  name?: string;
+  state?: string;
+  message?: string;
+  entity_id?: string;
+};
+
+type Item = {
+  when: number;
+  kind: Kind;
+  icon: string;
+  color: string;
+  tint: string;
+  title: string;
+  sub: string;
+  zone: string;
+};
+
+const GREEN = 'var(--success-color, #2e9e4f)';
+const RED = 'var(--error-color, #d93025)';
+const ORANGE = 'var(--warning-color, #e08a00)';
+const GREY = 'var(--secondary-text-color, #727272)';
+
+const TINTS: Record<string, string> = {
+  [GREEN]: 'rgba(46, 158, 79, 0.15)',
+  [RED]: 'rgba(217, 48, 37, 0.15)',
+  [ORANGE]: 'rgba(224, 138, 0, 0.18)',
+  [GREY]: 'rgba(128, 128, 128, 0.15)',
+};
+
+const HOUR = 3600 * 1000;
+const PAGE = 8;
+
+@customElement('alarm-home-card')
+export class AlarmHomeCard extends LitElement {
+  @property({ attribute: false }) hass!: HomeAssistant;
+
+  @state() private range: 'day' | 'week' = 'day';
+  @state() private filter: Filter = 'all';
+  @state() private entries?: LogEntry[];
+  @state() private failed = false;
+  @state() private limit = PAGE;
+  @state() private health: Dictionary<SensorHealth> = {};
+  @state() private sensorCount = 0;
+  @state() private highlight?: number;
+
+  private signature = '';
+
+  private t(key: string, ...args: any[]) {
+    return localize(`panels.general.cards.home.${key}`, this.hass.language, ...args);
+  }
+
+  private alarmEntities(): string[] {
+    return Object.keys(this.hass.states).filter(
+      id => id.startsWith('alarm_control_panel.') && 'bypassed_sensors' in this.hass.states[id].attributes
+    );
+  }
+
+  private async load() {
+    const ids = this.alarmEntities();
+    try {
+      this.health = await fetchSensorHealth(this.hass);
+      this.sensorCount = Object.keys(await fetchSensors(this.hass)).length;
+    } catch (_e) {
+      this.health = {};
+    }
+    if (!ids.length) {
+      this.entries = [];
+      return;
+    }
+    const end = new Date();
+    const start = new Date(end.getTime() - (this.range == 'day' ? 24 * HOUR : 7 * 24 * HOUR));
+    try {
+      const res = (await this.hass.callWS({
+        type: 'logbook/get_events',
+        start_time: start.toISOString(),
+        end_time: end.toISOString(),
+        entity_ids: ids,
+      })) as LogEntry[];
+      this.entries = res
+        .map(e => ({ ...e, when: typeof e.when === 'number' ? e.when * (e.when < 1e11 ? 1000 : 1) : Date.parse(String(e.when)) }))
+        .sort((a, b) => b.when - a.when)
+        .slice(0, 500);
+      this.failed = false;
+    } catch (_e) {
+      this.failed = true;
+      this.entries = [];
+    }
+  }
+
+  firstUpdated() {
+    this.load();
+  }
+
+  protected updated(changed: PropertyValues) {
+    if (!changed.has('hass') || !this.entries) return;
+    // reload when the state of an alarm changes
+    const signature = this.alarmEntities()
+      .map(id => `${id}:${this.hass.states[id].state}:${this.hass.states[id].last_changed}`)
+      .join('|');
+    if (this.signature && signature !== this.signature) this.load();
+    this.signature = signature;
+  }
+
+  private setRange(range: 'day' | 'week') {
+    this.range = range;
+    this.limit = PAGE;
+    this.load();
+  }
+
+  // ---- reading of the log -------------------------------------------------
+
+  private stateLabel(state: string) {
+    return this.hass.localize(`component.alarm_control_panel.entity_component._.state.${state}`) || state;
+  }
+
+  private sensorName(id: string) {
+    const stateObj = this.hass.states[id.trim()];
+    return stateObj?.attributes?.friendly_name || id.trim();
+  }
+
+  private by(name?: string) {
+    return name ? localize('panels.general.cards.history.messages.by', this.hass.language, '{name}', name) : '';
+  }
+
+  private sensorsText(list?: string) {
+    if (!list) return '';
+    const names = list.split(',').map(e => this.sensorName(e)).join(', ');
+    return localize('panels.general.cards.history.messages.sensors', this.hass.language, '{sensors}', names);
+  }
+
+  private toItem(e: LogEntry): Item {
+    const zone = e.name || '';
+    const base = { when: e.when, zone };
+    const make = (kind: Kind, icon: string, color: string, title: string, sub = ''): Item => ({
+      ...base, kind, icon, color, tint: TINTS[color] || TINTS[GREY], title, sub,
+    });
+    const m = (key: string) => localize(`panels.general.cards.history.messages.${key}`, this.hass.language);
+
+    if (e.state) {
+      const label = this.stateLabel(e.state);
+      if (e.state == 'triggered') return make('trigger', 'mdi:bell-ring', RED, label);
+      if (e.state == 'pending' || e.state == 'arming') return make('other', 'mdi:shield-sync', ORANGE, label);
+      if (e.state == 'disarmed') return make('arming', 'mdi:shield-off-outline', GREEN, label);
+      if (e.state.startsWith('armed')) return make('arming', 'mdi:shield-lock', GREEN, label);
+      return make('other', 'mdi:shield', GREY, label);
+    }
+
+    const message = e.message || '';
+    let match;
+    if ((match = message.match(/^armed(?: (\w+))?(?: by (.+))?$/))) {
+      const mode = match[1] ? this.stateLabel(`armed_${match[1] == 'custom' ? 'custom_bypass' : match[1]}`) : m('armed');
+      return make('arming', 'mdi:shield-lock', GREEN, mode, this.by(match[2]));
+    }
+    if ((match = message.match(/^disarmed(?: by (.+))?$/))) return make('arming', 'mdi:shield-off-outline', GREEN, m('disarmed'), this.by(match[1]));
+    if ((match = message.match(/^triggered(?: by (.+))?$/))) return make('trigger', 'mdi:bell-ring', RED, m('triggered'), this.sensorsText(match[1]));
+    if ((match = message.match(/^failed to arm(?:, open sensors: (.+))?$/))) return make('failure', 'mdi:shield-alert', ORANGE, m('failed_to_arm'), this.sensorsText(match[1]));
+    if (message == 'command not allowed in the current state') return make('other', 'mdi:cancel', GREY, m('not_allowed'));
+    if (message == 'invalid or missing code') return make('failure', 'mdi:key-alert-outline', ORANGE, m('invalid_code'));
+    return make('other', 'mdi:text-box-outline', GREY, message);
+  }
+
+  /** the state change and the activity message of one action: keep the message, it tells who did it */
+  private items(): Item[] {
+    const entries = this.entries || [];
+    const messages = entries.filter(e => !e.state);
+    return entries
+      .filter(
+        e =>
+          !e.state ||
+          !['triggered', 'disarmed'].concat(['armed_home', 'armed_away', 'armed_night', 'armed_custom_bypass', 'armed_vacation']).includes(e.state) ||
+          !messages.some(m => m.entity_id == e.entity_id && Math.abs(m.when - e.when) <= 5000)
+      )
+      .map(e => this.toItem(e));
+  }
+
+  // ---- presentation -------------------------------------------------------
+
+  private time(when: number) {
+    return new Intl.DateTimeFormat(this.hass.language, { hour: '2-digit', minute: '2-digit' }).format(new Date(when));
+  }
+
+  private ago(when: number) {
+    const diff = Math.round((when - Date.now()) / 60000);
+    const rtf = new (Intl as any).RelativeTimeFormat(this.hass.language, { numeric: 'auto' });
+    if (Math.abs(diff) < 60) return rtf.format(diff, 'minute');
+    if (Math.abs(diff) < 60 * 24) return rtf.format(Math.round(diff / 60), 'hour');
+    return rtf.format(Math.round(diff / 1440), 'day');
+  }
+
+  private dayLabel(when: number) {
+    const day = new Date(when);
+    const today = new Date();
+    day.setHours(0, 0, 0, 0);
+    today.setHours(0, 0, 0, 0);
+    const diff = Math.round((day.getTime() - today.getTime()) / 86400000);
+    if (diff >= -1 && diff <= 1) {
+      const text = new (Intl as any).RelativeTimeFormat(this.hass.language, { numeric: 'auto' }).format(diff, 'day');
+      return text.charAt(0).toUpperCase() + text.slice(1);
+    }
+    return new Intl.DateTimeFormat(this.hass.language, { weekday: 'long', day: 'numeric', month: 'long' }).format(day);
+  }
+
+  private zoneColor(state: string) {
+    if (state == 'triggered') return RED;
+    if (state == 'pending' || state == 'arming') return ORANGE;
+    if (state.startsWith('armed')) return GREEN;
+    return GREY;
+  }
+
+  // ---- render -------------------------------------------------------------
+
+  private renderHero(items: Item[]) {
+    const ids = this.alarmEntities();
+    const triggeredNow = ids.filter(id => this.hass.states[id].state == 'triggered');
+    const lastTrigger = items.find(e => e.kind == 'trigger');
+    const problems = Object.values(this.health).filter(e => ['watch', 'check', 'failed'].includes(e.status));
+    const zones = ids
+      .map(id => `${this.hass.states[id].attributes.friendly_name || id} : ${this.stateLabel(this.hass.states[id].state)}`)
+      .join(' · ');
+
+    let title: string, detail: string, icon: string, color: string;
+    if (triggeredNow.length) {
+      title = this.t('hero.triggered_now');
+      icon = 'mdi:bell-ring';
+      color = RED;
+      detail = zones;
+    } else if (lastTrigger) {
+      title = this.t('hero.triggered_recent', '{when}', this.ago(lastTrigger.when));
+      icon = 'mdi:bell-alert';
+      color = ORANGE;
+      detail = [lastTrigger.zone, lastTrigger.sub].filter(Boolean).join(' · ') + (zones ? ` — ${zones}` : '');
+    } else {
+      title = this.t('hero.calm');
+      icon = problems.length ? 'mdi:shield-half-full' : 'mdi:shield-check';
+      color = problems.length ? ORANGE : GREEN;
+      detail = zones;
+    }
+
+    return html`
+      <ha-card class="hero" style="--accent: ${color}; --tint: ${TINTS[color]}">
+        <div class="hero-icon"><ha-icon icon="${icon}"></ha-icon></div>
+        <div class="hero-text">
+          <div class="hero-title">${title}</div>
+          <div class="hero-detail">${detail}</div>
+        </div>
+        ${lastTrigger
+          ? html`<ha-button appearance="filled" @click=${() => this.goTo(lastTrigger.when)}>${this.t('hero.see')}</ha-button>`
+          : nothing}
+      </ha-card>
+    `;
+  }
+
+  private async goTo(when: number) {
+    this.filter = 'all';
+    this.limit = 500;
+    this.highlight = when;
+    await this.updateComplete;
+    this.shadowRoot?.getElementById(`ev-${when}`)?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    setTimeout(() => (this.highlight = undefined), 2500);
+  }
+
+  private renderTiles() {
+    const ids = this.alarmEntities();
+    const watch = Object.values(this.health).filter(e => ['watch', 'check', 'failed'].includes(e.status));
+    const open = ids.reduce((all: string[], id) => all.concat(Object.keys(this.hass.states[id].attributes.open_sensors || {})), []);
+    const tiles = [
+      ...ids.map(id => {
+        const s = this.hass.states[id];
+        const since = new Date(s.last_changed).getTime();
+        const by = s.attributes.changed_by ? this.by(String(s.attributes.changed_by)) : '';
+        return {
+          label: String(s.attributes.friendly_name || id),
+          value: this.stateLabel(s.state),
+          sub: [this.t('tiles.since', '{time}', this.time(since)), by].filter(Boolean).join(' · '),
+          color: this.zoneColor(s.state),
+        };
+      }),
+      {
+        label: this.t('tiles.to_watch'),
+        value: String(watch.length),
+        sub: watch.slice(0, 2).map(e => e.name).join(' · '),
+        color: watch.length ? ORANGE : GREEN,
+      },
+      {
+        label: this.t('tiles.open'),
+        value: this.sensorCount ? `${open.length} / ${this.sensorCount}` : String(open.length),
+        sub: open.slice(0, 2).map(e => this.sensorName(e)).join(' · '),
+        color: open.length ? ORANGE : GREY,
+      },
+    ];
+    return html`
+      <div class="tiles">
+        ${tiles.map(
+          t => html`
+            <ha-card class="tile" style="--accent: ${t.color}">
+              <div class="tile-label">${t.label}</div>
+              <div class="tile-value">${t.value}</div>
+              <div class="tile-sub">${t.sub || html`&nbsp;`}</div>
+            </ha-card>
+          `
+        )}
+      </div>
+    `;
+  }
+
+  private renderChart(items: Item[]) {
+    const day = this.range == 'day';
+    const count = day ? 24 : 7;
+    const step = day ? HOUR : 24 * HOUR;
+    const end = Date.now();
+    const buckets = Array.from({ length: count }, () => ({ n: 0, trigger: false }));
+    for (const e of items) {
+      const index = count - 1 - Math.floor((end - e.when) / step);
+      if (index < 0 || index >= count) continue;
+      buckets[index].n++;
+      if (e.kind == 'trigger') buckets[index].trigger = true;
+    }
+    const max = Math.max(1, ...buckets.map(b => b.n));
+    const labelAt = (index: number) => {
+      const at = new Date(end - (count - 1 - index) * step);
+      return day
+        ? new Intl.DateTimeFormat(this.hass.language, { hour: '2-digit' }).format(at)
+        : new Intl.DateTimeFormat(this.hass.language, { weekday: 'short' }).format(at);
+    };
+    const labels = day ? [0, 6, 12, 18].map(labelAt).concat(this.t('activity.now')) : buckets.map((_b, i) => labelAt(i));
+    return html`
+      <ha-card class="panel">
+        <div class="panel-head">
+          <div>
+            <div class="panel-title">${this.t('activity.title')}</div>
+            <div class="secondary">${this.t(day ? 'activity.hint_day' : 'activity.hint_week')}</div>
+          </div>
+          <div class="segmented">
+            ${(['day', 'week'] as const).map(
+              r => html`
+                <button class=${this.range == r ? 'on' : ''} @click=${() => this.setRange(r)}>
+                  ${localize(`panels.general.cards.history.range.${r}`, this.hass.language)}
+                </button>
+              `
+            )}
+          </div>
+        </div>
+        <div class="chart">
+          ${buckets.map(
+            b => html`
+              <div
+                class="bar"
+                title="${b.n}"
+                style="height: ${b.n ? 8 + Math.round(((b.n / max) * 80)) : 4}px; background: ${b.trigger ? RED : b.n ? 'var(--primary-color)' : 'var(--divider-color)'}"
+              ></div>
+            `
+          )}
+        </div>
+        <div class="axis ${day ? '' : 'even'}">${labels.map(l => html`<span>${l}</span>`)}</div>
+      </ha-card>
+    `;
+  }
+
+  private renderHistory(items: Item[]) {
+    const kinds: { key: Filter; icon: string }[] = [
+      { key: 'all', icon: '' },
+      { key: 'trigger', icon: '🚨 ' },
+      { key: 'arming', icon: '🔒 ' },
+      { key: 'failure', icon: '⚠️ ' },
+    ];
+    const visible = items.filter(e => this.filter == 'all' || e.kind == this.filter);
+    const shown = visible.slice(0, this.limit);
+
+    const groups: { label: string; items: Item[] }[] = [];
+    for (const e of shown) {
+      const label = this.dayLabel(e.when);
+      const last = groups[groups.length - 1];
+      if (last && last.label == label) last.items.push(e);
+      else groups.push({ label, items: [e] });
+    }
+
+    return html`
+      <ha-card class="panel">
+        <div class="panel-head">
+          <div class="panel-title">${localize('panels.general.cards.history.title', this.hass.language)}</div>
+          <div class="chips">
+            ${kinds.map(
+              k => html`
+                <button class="chip ${this.filter == k.key ? 'on' : ''}" @click=${() => { this.filter = k.key; this.limit = PAGE; }}>
+                  ${k.icon}${this.t(`filter.${k.key}`)}
+                  · ${k.key == 'all' ? items.length : items.filter(e => e.kind == k.key).length}
+                </button>
+              `
+            )}
+          </div>
+        </div>
+        ${this.failed
+          ? html`<div class="empty">${localize('panels.general.cards.history.error', this.hass.language)}</div>`
+          : !visible.length
+            ? html`<div class="empty">${localize('panels.general.cards.history.empty', this.hass.language)}</div>`
+            : html`
+                <div class="timeline">
+                  ${groups.map(
+                    g => html`
+                      <div class="day">${g.label}</div>
+                      ${g.items.map(
+                        e => html`
+                          <div class="event ${this.highlight == e.when ? 'highlight' : ''}" id="ev-${e.when}">
+                            <div class="rail">
+                              <div class="dot" style="background: ${e.tint}; color: ${e.color}"><ha-icon icon="${e.icon}"></ha-icon></div>
+                              <div class="line"></div>
+                            </div>
+                            <div class="body">
+                              <div class="row">
+                                <span class="what" style="color: ${e.kind == 'trigger' || e.kind == 'failure' ? e.color : 'inherit'}">
+                                  ${e.zone ? `${e.zone} · ` : ''}${e.title}
+                                </span>
+                                <span class="secondary" title="${this.ago(e.when)}">${this.time(e.when)}</span>
+                              </div>
+                              ${e.sub ? html`<div class="secondary">${e.sub}</div>` : nothing}
+                            </div>
+                          </div>
+                        `
+                      )}
+                    `
+                  )}
+                </div>
+                ${visible.length > this.limit
+                  ? html`
+                      <div class="more">
+                        <ha-button appearance="plain" @click=${() => (this.limit += PAGE * 2)}>${this.t('show_more')}</ha-button>
+                      </div>
+                    `
+                  : nothing}
+              `}
+      </ha-card>
+    `;
+  }
+
+  render() {
+    if (!this.hass) return nothing;
+    if (!this.entries) return html`<ha-card><div class="card-content">…</div></ha-card>`;
+    const items = this.items();
+    return html`
+      ${this.renderHero(items)} ${this.renderTiles()} ${this.renderChart(items)} ${this.renderHistory(items)}
+    `;
+  }
+
+  static styles = [
+    commonStyle,
+    css`
+      :host {
+        display: block;
+      }
+      ha-card {
+        margin-bottom: 16px;
+      }
+      .secondary {
+        color: var(--secondary-text-color);
+        font-size: 0.9em;
+      }
+      .hero {
+        flex-direction: row;
+        align-items: center;
+        gap: 20px;
+        padding: 24px 28px;
+        background: linear-gradient(135deg, var(--tint), var(--card-background-color) 60%);
+      }
+      .hero-icon {
+        width: 64px;
+        height: 64px;
+        border-radius: 50%;
+        background: var(--tint);
+        color: var(--accent);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        flex: none;
+        --mdc-icon-size: 34px;
+      }
+      .hero-text {
+        flex: 1;
+        min-width: 0;
+      }
+      .hero-title {
+        font-size: 1.6em;
+        font-weight: 500;
+        line-height: 1.2;
+      }
+      .hero-detail {
+        margin-top: 6px;
+        color: var(--secondary-text-color);
+        overflow-wrap: anywhere;
+      }
+      .tiles {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+        gap: 16px;
+        margin-bottom: 16px;
+      }
+      .tile {
+        margin: 0;
+        padding: 14px 16px;
+        border-top: 4px solid var(--accent);
+      }
+      .tile-label {
+        font-size: 0.8em;
+        text-transform: uppercase;
+        letter-spacing: 0.5px;
+        color: var(--secondary-text-color);
+      }
+      .tile-value {
+        font-size: 1.3em;
+        font-weight: 500;
+        color: var(--accent);
+        margin: 2px 0;
+      }
+      .tile-sub {
+        font-size: 0.85em;
+        color: var(--secondary-text-color);
+      }
+      .panel {
+        padding: 20px 24px;
+      }
+      .panel-head {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        margin-bottom: 14px;
+      }
+      .panel-title {
+        font-size: 1.2em;
+        font-weight: 500;
+      }
+      .segmented {
+        display: flex;
+        border: 1px solid var(--divider-color);
+        border-radius: 20px;
+        overflow: hidden;
+      }
+      .segmented button {
+        border: 0;
+        background: none;
+        color: var(--primary-text-color);
+        padding: 6px 16px;
+        font: inherit;
+        cursor: pointer;
+      }
+      .segmented button.on {
+        background: var(--primary-color);
+        color: var(--text-primary-color, #fff);
+      }
+      .chart {
+        display: flex;
+        align-items: flex-end;
+        gap: 6px;
+        height: 92px;
+        border-bottom: 1px solid var(--divider-color);
+      }
+      .bar {
+        flex: 1;
+        border-radius: 4px 4px 0 0;
+      }
+      .axis {
+        display: flex;
+        justify-content: space-between;
+        margin-top: 6px;
+        font-size: 0.8em;
+        color: var(--secondary-text-color);
+      }
+      .axis.even span {
+        flex: 1;
+        text-align: center;
+      }
+      .chips {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+      }
+      .chip {
+        border: 0;
+        border-radius: 16px;
+        padding: 5px 12px;
+        font: inherit;
+        font-size: 0.9em;
+        cursor: pointer;
+        background: var(--secondary-background-color);
+        color: var(--primary-text-color);
+      }
+      .chip.on {
+        background: var(--primary-color);
+        color: var(--text-primary-color, #fff);
+      }
+      .day {
+        font-size: 0.8em;
+        font-weight: 500;
+        text-transform: uppercase;
+        letter-spacing: 0.6px;
+        color: var(--secondary-text-color);
+        padding: 12px 0 8px;
+      }
+      .event {
+        display: flex;
+        gap: 14px;
+        border-radius: 8px;
+        transition: background 0.4s;
+      }
+      .event.highlight {
+        background: var(--secondary-background-color);
+      }
+      .rail {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        width: 40px;
+        flex: none;
+      }
+      .dot {
+        width: 36px;
+        height: 36px;
+        border-radius: 50%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        flex: none;
+        --mdc-icon-size: 20px;
+      }
+      .line {
+        flex: 1;
+        width: 2px;
+        min-height: 10px;
+        background: var(--divider-color);
+      }
+      .body {
+        flex: 1;
+        min-width: 0;
+        padding-bottom: 12px;
+      }
+      .row {
+        display: flex;
+        justify-content: space-between;
+        gap: 12px;
+      }
+      .what {
+        font-weight: 500;
+        overflow-wrap: anywhere;
+      }
+      .empty {
+        padding: 12px 0;
+        color: var(--secondary-text-color);
+      }
+      .more {
+        display: flex;
+        justify-content: center;
+        margin-top: 8px;
+      }
+      @media (max-width: 600px) {
+        .hero {
+          flex-wrap: wrap;
+          padding: 20px;
+        }
+        .panel {
+          padding: 16px;
+        }
+      }
+    `,
+  ];
+}

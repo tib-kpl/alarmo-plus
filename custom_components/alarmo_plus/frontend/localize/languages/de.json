@@ -168,6 +168,32 @@
             "by": "von {name}",
             "sensors": "Sensoren: {sensors}"
           }
+        },
+        "home": {
+          "hero": {
+            "triggered_now": "Ein Alarm ist ausgelöst",
+            "triggered_recent": "Ein Alarm wurde {when} ausgelöst",
+            "calm": "Alles ruhig",
+            "see": "Ereignis ansehen"
+          },
+          "tiles": {
+            "to_watch": "Zu beobachtende Sensoren",
+            "open": "Offene Sensoren",
+            "since": "seit {time}"
+          },
+          "activity": {
+            "title": "Aktivität",
+            "hint_day": "Ein Balken pro Stunde · rot: mindestens eine Auslösung",
+            "hint_week": "Ein Balken pro Tag · rot: mindestens eine Auslösung",
+            "now": "jetzt"
+          },
+          "filter": {
+            "all": "Alle",
+            "trigger": "Auslösungen",
+            "arming": "Aktivierungen",
+            "failure": "Fehler"
+          },
+          "show_more": "Mehr anzeigen"
         }
       },
       "dialogs": {

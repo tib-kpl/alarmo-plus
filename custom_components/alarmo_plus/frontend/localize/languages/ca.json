@@ -168,6 +168,32 @@
             "by": "per {name}",
             "sensors": "sensors: {sensors}"
           }
+        },
+        "home": {
+          "hero": {
+            "triggered_now": "Hi ha una alarma activada",
+            "triggered_recent": "S'ha activat una alarma {when}",
+            "calm": "Tot tranquil",
+            "see": "Veure l'esdeveniment"
+          },
+          "tiles": {
+            "to_watch": "Sensors a vigilar",
+            "open": "Sensors oberts",
+            "since": "des de {time}"
+          },
+          "activity": {
+            "title": "Activitat",
+            "hint_day": "Una barra per hora · vermell: almenys una activació",
+            "hint_week": "Una barra per dia · vermell: almenys una activació",
+            "now": "ara"
+          },
+          "filter": {
+            "all": "Tot",
+            "trigger": "Activacions",
+            "arming": "Armats",
+            "failure": "Errors"
+          },
+          "show_more": "Mostra'n més"
         }
       },
       "dialogs": {

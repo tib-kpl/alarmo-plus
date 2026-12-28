@@ -168,6 +168,32 @@
             "by": "par {name}",
             "sensors": "capteurs : {sensors}"
           }
+        },
+        "home": {
+          "hero": {
+            "triggered_now": "Une alarme est déclenchée",
+            "triggered_recent": "Une alarme a été déclenchée {when}",
+            "calm": "Tout est calme",
+            "see": "Voir l'événement"
+          },
+          "tiles": {
+            "to_watch": "Capteurs à surveiller",
+            "open": "Capteurs ouverts",
+            "since": "depuis {time}"
+          },
+          "activity": {
+            "title": "Activité",
+            "hint_day": "Une barre par heure · rouge : au moins un déclenchement",
+            "hint_week": "Une barre par jour · rouge : au moins un déclenchement",
+            "now": "maintenant"
+          },
+          "filter": {
+            "all": "Tout",
+            "trigger": "Déclenchements",
+            "arming": "Armements",
+            "failure": "Échecs"
+          },
+          "show_more": "Afficher plus"
         }
       },
       "dialogs": {

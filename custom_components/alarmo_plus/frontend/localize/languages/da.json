@@ -168,6 +168,32 @@
             "by": "af {name}",
             "sensors": "sensorer: {sensors}"
           }
+        },
+        "home": {
+          "hero": {
+            "triggered_now": "En alarm er udløst",
+            "triggered_recent": "En alarm blev udløst {when}",
+            "calm": "Alt er roligt",
+            "see": "Se hændelsen"
+          },
+          "tiles": {
+            "to_watch": "Sensorer at holde øje med",
+            "open": "Åbne sensorer",
+            "since": "siden {time}"
+          },
+          "activity": {
+            "title": "Aktivitet",
+            "hint_day": "Én søjle pr. time · rød: mindst én udløsning",
+            "hint_week": "Én søjle pr. dag · rød: mindst én udløsning",
+            "now": "nu"
+          },
+          "filter": {
+            "all": "Alle",
+            "trigger": "Udløsninger",
+            "arming": "Tilkoblinger",
+            "failure": "Fejl"
+          },
+          "show_more": "Vis mere"
         }
       },
       "dialogs": {

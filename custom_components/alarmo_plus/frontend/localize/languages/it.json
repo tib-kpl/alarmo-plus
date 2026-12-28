@@ -168,6 +168,32 @@
             "by": "da {name}",
             "sensors": "sensori: {sensors}"
           }
+        },
+        "home": {
+          "hero": {
+            "triggered_now": "Un allarme è scattato",
+            "triggered_recent": "Un allarme è scattato {when}",
+            "calm": "Tutto tranquillo",
+            "see": "Vedi l'evento"
+          },
+          "tiles": {
+            "to_watch": "Sensori da osservare",
+            "open": "Sensori aperti",
+            "since": "dalle {time}"
+          },
+          "activity": {
+            "title": "Attività",
+            "hint_day": "Una barra per ora · rosso: almeno uno scatto",
+            "hint_week": "Una barra per giorno · rosso: almeno uno scatto",
+            "now": "adesso"
+          },
+          "filter": {
+            "all": "Tutto",
+            "trigger": "Scatti",
+            "arming": "Attivazioni",
+            "failure": "Errori"
+          },
+          "show_more": "Mostra altro"
         }
       },
       "dialogs": {

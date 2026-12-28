@@ -168,6 +168,32 @@
             "by": "deur {name}",
             "sensors": "sensors: {sensors}"
           }
+        },
+        "home": {
+          "hero": {
+            "triggered_now": "'n Alarm is afgesit",
+            "triggered_recent": "'n Alarm is {when} afgesit",
+            "calm": "Alles is rustig",
+            "see": "Sien die gebeurtenis"
+          },
+          "tiles": {
+            "to_watch": "Sensors om dop te hou",
+            "open": "Oop sensors",
+            "since": "sedert {time}"
+          },
+          "activity": {
+            "title": "Aktiwiteit",
+            "hint_day": "Een balk per uur · rooi: ten minste een afsetting",
+            "hint_week": "Een balk per dag · rooi: ten minste een afsetting",
+            "now": "nou"
+          },
+          "filter": {
+            "all": "Alles",
+            "trigger": "Afsettings",
+            "arming": "Bewapenings",
+            "failure": "Foute"
+          },
+          "show_more": "Wys meer"
         }
       },
       "dialogs": {

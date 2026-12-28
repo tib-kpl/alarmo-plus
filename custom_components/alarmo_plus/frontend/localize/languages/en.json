@@ -1013,6 +1013,12 @@
         },
         "send_test": "Send a test notification",
         "send_summary": "Send the summary now"
+      },
+      "tabs": {
+        "status": "Sensors",
+        "notifications": "Notifications",
+        "settings": "Settings",
+        "how": "How it works"
       }
     },
     "indicators": {

@@ -1013,6 +1013,12 @@
         },
         "send_test": "Envoyer une notification de test",
         "send_summary": "Envoyer le résumé maintenant"
+      },
+      "tabs": {
+        "status": "Capteurs",
+        "notifications": "Notifications",
+        "settings": "Réglages",
+        "how": "Fonctionnement"
       }
     },
     "indicators": {

@@ -50,6 +50,8 @@ export class AlarmViewHealth extends SubscribeMixin(LitElement) {
 
   @property() notifications?: HealthNotificationSettings;
 
+  @property() activeTab = 'status';
+
   public hassSubscribe(): Promise<UnsubscribeFunc>[] {
     this._fetchData();
     return [this.hass!.connection.subscribeMessage(() => this._fetchData(), { type: 'alarmo_plus_config_updated' })];
@@ -90,47 +92,75 @@ export class AlarmViewHealth extends SubscribeMixin(LitElement) {
     const items = Object.values(this.health).sort((a, b) => RANK[a.status] - RANK[b.status] || sortAlphabetically(a.name, b.name));
     const count = (statuses: string[]) => items.filter(e => statuses.includes(e.status)).length;
 
+    const tabs = ['status', 'notifications', 'settings', 'how'];
+
     return html`
       <ha-card header="${this.t('heading')}">
         <div class="card-content">${this.t('description')}</div>
-        <div class="card-content summary">
-          <span class="chip" style="--c: ${COLORS.ok}">${this.t('summary.ok', '{number}', count(['ok', 'learning']))}</span>
-          <span class="chip" style="--c: ${COLORS.watch}">${this.t('summary.watch', '{number}', count(['watch']))}</span>
-          <span class="chip" style="--c: ${COLORS.check}">${this.t('summary.problem', '{number}', count(['check', 'failed']))}</span>
-        </div>
-        <alarmo-table .columns=${this.columns()} .data=${this.rows(items)}>
-          ${this.t('no_items')}
-        </alarmo-table>
       </ha-card>
 
-      <ha-card header="${this.t('settings.title')}">
-        <alarmo-settings-row .narrow=${this.narrow}>
-          <span slot="heading">${this.t('settings.rhythm.heading')}</span>
-          <span slot="description">${this.t('settings.rhythm.description')}</span>
-          <ha-switch
-            ?checked=${this.config.health_rhythm !== false}
-            @change=${(ev: Event) => this.toggleRhythm((ev.target as HTMLInputElement).checked)}
-          ></ha-switch>
-        </alarmo-settings-row>
-      </ha-card>
+      <ha-tab-group @wa-tab-show=${(ev: CustomEvent) => (this.activeTab = ev.detail.name)}>
+        ${tabs.map(
+          key => html`
+            <ha-tab-group-tab slot="nav" panel="${key}" .active=${this.activeTab === key}>
+              ${this.t(`tabs.${key}`)}
+            </ha-tab-group-tab>
+          `
+        )}
+      </ha-tab-group>
 
-      <ha-card header="${this.t('notifications.title')}">
-        <div class="card-content">${this.t('notifications.description')}</div>
-        ${this.renderNotifications()}
-      </ha-card>
-
-      <ha-card header="${this.t('how.title')}">
-        <div class="card-content how">
-          <p>${this.t('how.intro')}</p>
-          <ul>
-            <li>${this.t('how.battery')}</li>
-            <li>${this.t('how.unavailable')}</li>
-            <li>${this.t('how.rhythm')}</li>
-            <li>${this.t('how.pulse')}</li>
-          </ul>
-          <p>${this.t('how.report')}</p>
-        </div>
-      </ha-card>
+      ${this.activeTab == 'status'
+        ? html`
+            <ha-card>
+              <div class="card-content summary">
+                <span class="chip" style="--c: ${COLORS.ok}">${this.t('summary.ok', '{number}', count(['ok', 'learning']))}</span>
+                <span class="chip" style="--c: ${COLORS.watch}">${this.t('summary.watch', '{number}', count(['watch']))}</span>
+                <span class="chip" style="--c: ${COLORS.check}">${this.t('summary.problem', '{number}', count(['check', 'failed']))}</span>
+              </div>
+              <alarmo-table .columns=${this.columns()} .data=${this.rows(items)}>
+                ${this.t('no_items')}
+              </alarmo-table>
+            </ha-card>
+          `
+        : nothing}
+      ${this.activeTab == 'notifications'
+        ? html`
+            <ha-card header="${this.t('notifications.title')}">
+              <div class="card-content">${this.t('notifications.description')}</div>
+              ${this.renderNotifications()}
+            </ha-card>
+          `
+        : nothing}
+      ${this.activeTab == 'settings'
+        ? html`
+            <ha-card header="${this.t('settings.title')}">
+              <alarmo-settings-row .narrow=${this.narrow}>
+                <span slot="heading">${this.t('settings.rhythm.heading')}</span>
+                <span slot="description">${this.t('settings.rhythm.description')}</span>
+                <ha-switch
+                  ?checked=${this.config.health_rhythm !== false}
+                  @change=${(ev: Event) => this.toggleRhythm((ev.target as HTMLInputElement).checked)}
+                ></ha-switch>
+              </alarmo-settings-row>
+            </ha-card>
+          `
+        : nothing}
+      ${this.activeTab == 'how'
+        ? html`
+            <ha-card header="${this.t('how.title')}">
+              <div class="card-content how">
+                <p>${this.t('how.intro')}</p>
+                <ul>
+                  <li>${this.t('how.battery')}</li>
+                  <li>${this.t('how.unavailable')}</li>
+                  <li>${this.t('how.rhythm')}</li>
+                  <li>${this.t('how.pulse')}</li>
+                </ul>
+                <p>${this.t('how.report')}</p>
+              </div>
+            </ha-card>
+          `
+        : nothing}
     `;
   }
 

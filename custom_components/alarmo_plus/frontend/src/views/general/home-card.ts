@@ -2,6 +2,7 @@ import { css, html, LitElement, nothing, PropertyValues } from 'lit';
 import { customElement, property, state } from 'lit/decorators.js';
 import { localize } from '../../../localize/localize';
 import { fetchSensorHealth, fetchSensors, SensorHealth } from '../../data/websockets';
+import { alarmStyle, tint } from '../../common/alarm-style';
 import { commonStyle } from '../../styles';
 import { Dictionary, HomeAssistant } from '../../types';
 
@@ -31,13 +32,6 @@ const GREEN = 'var(--success-color, #2e9e4f)';
 const RED = 'var(--error-color, #d93025)';
 const ORANGE = 'var(--warning-color, #e08a00)';
 const GREY = 'var(--secondary-text-color, #727272)';
-
-const TINTS: Record<string, string> = {
-  [GREEN]: 'rgba(46, 158, 79, 0.15)',
-  [RED]: 'rgba(217, 48, 37, 0.15)',
-  [ORANGE]: 'rgba(224, 138, 0, 0.18)',
-  [GREY]: 'rgba(128, 128, 128, 0.15)',
-};
 
 const HOUR = 3600 * 1000;
 const PAGE = 8;
@@ -144,27 +138,26 @@ export class AlarmHomeCard extends LitElement {
     const zone = e.name || '';
     const base = { when: e.when, zone };
     const make = (kind: Kind, icon: string, color: string, title: string, sub = ''): Item => ({
-      ...base, kind, icon, color, tint: TINTS[color] || TINTS[GREY], title, sub,
+      ...base, kind, icon, color, tint: tint(color), title, sub,
     });
     const m = (key: string) => localize(`panels.general.cards.history.messages.${key}`, this.hass.language);
 
     if (e.state) {
       const label = this.stateLabel(e.state);
-      if (e.state == 'triggered') return make('trigger', 'mdi:bell-ring', RED, label);
-      if (e.state == 'pending' || e.state == 'arming') return make('other', 'mdi:shield-sync', ORANGE, label);
-      if (e.state == 'disarmed') return make('arming', 'mdi:shield-off-outline', GREEN, label);
-      if (e.state.startsWith('armed')) return make('arming', 'mdi:shield-lock', GREEN, label);
-      return make('other', 'mdi:shield', GREY, label);
+      const style = alarmStyle(e.state);
+      const kind: Kind = e.state == 'triggered' ? 'trigger' : e.state.startsWith('armed') || e.state == 'disarmed' ? 'arming' : 'other';
+      return make(kind, style.icon, style.color, label);
     }
 
     const message = e.message || '';
     let match;
     if ((match = message.match(/^armed(?: (\w+))?(?: by (.+))?$/))) {
-      const mode = match[1] ? this.stateLabel(`armed_${match[1] == 'custom' ? 'custom_bypass' : match[1]}`) : m('armed');
-      return make('arming', 'mdi:shield-lock', GREEN, mode, this.by(match[2]));
+      const state = match[1] ? `armed_${match[1] == 'custom' ? 'custom_bypass' : match[1]}` : 'armed_away';
+      const style = alarmStyle(state);
+      return make('arming', style.icon, style.color, match[1] ? this.stateLabel(state) : m('armed'), this.by(match[2]));
     }
-    if ((match = message.match(/^disarmed(?: by (.+))?$/))) return make('arming', 'mdi:shield-off-outline', GREEN, m('disarmed'), this.by(match[1]));
-    if ((match = message.match(/^triggered(?: by (.+))?$/))) return make('trigger', 'mdi:bell-ring', RED, m('triggered'), this.sensorsText(match[1]));
+    if ((match = message.match(/^disarmed(?: by (.+))?$/))) return make('arming', alarmStyle('disarmed').icon, alarmStyle('disarmed').color, m('disarmed'), this.by(match[1]));
+    if ((match = message.match(/^triggered(?: by (.+))?$/))) return make('trigger', alarmStyle('triggered').icon, alarmStyle('triggered').color, m('triggered'), this.sensorsText(match[1]));
     if ((match = message.match(/^failed to arm(?:, open sensors: (.+))?$/))) return make('failure', 'mdi:shield-alert', ORANGE, m('failed_to_arm'), this.sensorsText(match[1]));
     if (message == 'command not allowed in the current state') return make('other', 'mdi:cancel', GREY, m('not_allowed'));
     if (message == 'invalid or missing code') return make('failure', 'mdi:key-alert-outline', ORANGE, m('invalid_code'));
@@ -213,10 +206,7 @@ export class AlarmHomeCard extends LitElement {
   }
 
   private zoneColor(state: string) {
-    if (state == 'triggered') return RED;
-    if (state == 'pending' || state == 'arming') return ORANGE;
-    if (state.startsWith('armed')) return GREEN;
-    return GREY;
+    return alarmStyle(state).color;
   }
 
   // ---- render -------------------------------------------------------------
@@ -233,8 +223,8 @@ export class AlarmHomeCard extends LitElement {
     let title: string, detail: string, icon: string, color: string;
     if (triggeredNow.length) {
       title = this.t('hero.triggered_now');
-      icon = 'mdi:bell-ring';
-      color = RED;
+      icon = alarmStyle('triggered').icon;
+      color = alarmStyle('triggered').color;
       detail = zones;
     } else if (lastTrigger) {
       title = this.t('hero.triggered_recent', '{when}', this.ago(lastTrigger.when));
@@ -243,13 +233,14 @@ export class AlarmHomeCard extends LitElement {
       detail = [lastTrigger.zone, lastTrigger.sub].filter(Boolean).join(' · ') + (zones ? ` — ${zones}` : '');
     } else {
       title = this.t('hero.calm');
-      icon = problems.length ? 'mdi:shield-half-full' : 'mdi:shield-check';
-      color = problems.length ? ORANGE : GREEN;
+      const first = ids.length ? alarmStyle(this.hass.states[ids[0]].state) : alarmStyle('disarmed');
+      icon = problems.length ? 'mdi:shield-half-full' : first.icon;
+      color = problems.length ? ORANGE : first.color;
       detail = zones;
     }
 
     return html`
-      <ha-card class="hero" style="--accent: ${color}; --tint: ${TINTS[color]}">
+      <ha-card class="hero" style="--accent: ${color}; --tint: ${tint(color)}">
         <div class="hero-icon"><ha-icon icon="${icon}"></ha-icon></div>
         <div class="hero-text">
           <div class="hero-title">${title}</div>

@@ -56,6 +56,22 @@
 > - Les URL du panneau changent : `/alarmo_plus/...`.
 > - Les nouvelles options (alarme silencieuse, filtres, accès non admin, santé des capteurs) sont **désactivées ou neutres par défaut** : sans réglage de votre part, rien ne change.
 
+### Captures d'écran / Screenshots
+
+Page d'accueil (résumé, état des zones, activité et historique, une couleur par mode) / Home page (summary, zones, activity and history, one colour per mode):
+
+![Accueil](screenshots/alarmo-plus-accueil.png)
+
+Capteurs : alarme normale, alarme silencieuse, avec sélection pour déplacer ou retirer / Sensors: normal and silent alarm, with multi-select to move or remove:
+
+![Capteurs](screenshots/alarmo-plus-capteurs.png)
+
+Ajouter un capteur à l'alarme normale ou silencieuse / Add a sensor to the normal or silent alarm:
+
+![Ajouter un capteur](screenshots/alarmo-plus-ajouter-capteur.png)
+
+*Rendu du panneau avec des données d'exemple. / The panel rendered with example data.*
+
 ---
 
 ## Alarmo

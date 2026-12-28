@@ -6,7 +6,7 @@ import { AlarmEntity, AlarmoAutomation, Dictionary, AlarmoArea, AlarmoConfig, Ho
 import { SubscribeMixin } from '../../subscribe-mixin';
 import { UnsubscribeFunc } from 'home-assistant-js-websocket';
 
-import { commonStyle } from '../../styles';
+import { actionBarStyle, commonStyle } from '../../styles';
 import { fetchAutomations, saveAutomation, fetchAreas, fetchConfig } from '../../data/websockets';
 import { TableColumn, TableFilterConfig } from '../../components/alarmo-table';
 import { handleError, Unique, isDefined, flatten, sortAlphabetically, navigate } from '../../helpers';
@@ -18,7 +18,7 @@ import '../../components/alarmo-settings-row';
 import { EAutomationTypes } from '../../const';
 import { getAreaOptions, computeAreaDisplay } from '../../data/actions';
 import { exportPath, Path } from '../../common/navigation';
-import { automationColumns, automationRow } from './automation-table';
+import { automationColumns, automationRow, selectionBar } from './automation-table';
 
 const noArea = 'no_area';
 
@@ -47,6 +47,9 @@ export class AlarmViewNotifications extends SubscribeMixin(LitElement) {
 
   @property()
   selectedArea?: string;
+
+  @property()
+  selection: string[] = [];
 
   public hassSubscribe(): Promise<UnsubscribeFunc>[] {
     this._fetchData();
@@ -123,6 +126,7 @@ export class AlarmViewNotifications extends SubscribeMixin(LitElement) {
             </ha-button>
           </div>
         </ha-card>
+        ${selectionBar(this)}
       `;
     }
   }
@@ -183,5 +187,5 @@ export class AlarmViewNotifications extends SubscribeMixin(LitElement) {
     navigate(this, exportPath('notifications', 'new_notification'), true);
   }
 
-  static styles = commonStyle;
+  static styles = [commonStyle, actionBarStyle];
 }

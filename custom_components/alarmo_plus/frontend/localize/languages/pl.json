@@ -724,6 +724,12 @@
       "table": {
         "event": "Zdarzenie",
         "area": "Strefa"
+      },
+      "selection": {
+        "delete": "Usuń",
+        "disable": "Wyłącz",
+        "enable": "Włącz",
+        "confirm_delete": "Usunąć elementy: {number}?"
       }
     },
     "presence": {

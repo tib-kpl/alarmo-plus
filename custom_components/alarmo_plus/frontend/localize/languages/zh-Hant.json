@@ -724,6 +724,12 @@
       "table": {
         "event": "事件",
         "area": "區域"
+      },
+      "selection": {
+        "delete": "刪除",
+        "disable": "停用",
+        "enable": "啟用",
+        "confirm_delete": "刪除 {number} 項？"
       }
     },
     "presence": {

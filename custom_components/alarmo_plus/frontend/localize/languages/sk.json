@@ -724,6 +724,12 @@
       "table": {
         "event": "Udalosť",
         "area": "Oblasť"
+      },
+      "selection": {
+        "delete": "Zmazať",
+        "disable": "Zakázať",
+        "enable": "Povoliť",
+        "confirm_delete": "Zmazať položky ({number})?"
       }
     },
     "presence": {

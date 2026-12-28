@@ -724,6 +724,12 @@
       "table": {
         "event": "Olay",
         "area": "Alan"
+      },
+      "selection": {
+        "delete": "Sil",
+        "disable": "Devre dışı bırak",
+        "enable": "Etkinleştir",
+        "confirm_delete": "{number} öğe silinsin mi?"
       }
     },
     "presence": {

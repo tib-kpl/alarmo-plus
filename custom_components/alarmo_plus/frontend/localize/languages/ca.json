@@ -725,6 +725,12 @@
       "table": {
         "event": "Esdeveniment",
         "area": "Àrea"
+      },
+      "selection": {
+        "delete": "Suprimeix",
+        "disable": "Desactiva",
+        "enable": "Activa",
+        "confirm_delete": "Voleu suprimir {number} element(s)?"
       }
     },
     "presence": {

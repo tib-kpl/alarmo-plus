@@ -724,6 +724,12 @@
       "table": {
         "event": "Sự kiện",
         "area": "Khu vực"
+      },
+      "selection": {
+        "delete": "Xóa",
+        "disable": "Tắt",
+        "enable": "Bật",
+        "confirm_delete": "Xóa {number} mục?"
       }
     },
     "presence": {

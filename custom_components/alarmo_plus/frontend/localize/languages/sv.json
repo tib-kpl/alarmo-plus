@@ -724,6 +724,12 @@
       "table": {
         "event": "Händelse",
         "area": "Område"
+      },
+      "selection": {
+        "delete": "Ta bort",
+        "disable": "Inaktivera",
+        "enable": "Aktivera",
+        "confirm_delete": "Ta bort {number} objekt?"
       }
     },
     "presence": {

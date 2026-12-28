@@ -724,6 +724,12 @@
       "table": {
         "event": "Evento",
         "area": "Área"
+      },
+      "selection": {
+        "delete": "Excluir",
+        "disable": "Desativar",
+        "enable": "Ativar",
+        "confirm_delete": "Excluir {number} item(ns)?"
       }
     },
     "presence": {

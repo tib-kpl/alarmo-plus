@@ -724,6 +724,12 @@
       "table": {
         "event": "Gebeurtenis",
         "area": "Area"
+      },
+      "selection": {
+        "delete": "Verwyder",
+        "disable": "Deaktiveer",
+        "enable": "Aktiveer",
+        "confirm_delete": "Verwyder {number} item(s)?"
       }
     },
     "presence": {

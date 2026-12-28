@@ -30,7 +30,7 @@ type Item = {
 
 const GREEN = 'var(--success-color, #2e9e4f)';
 const RED = 'var(--error-color, #d93025)';
-const ORANGE = 'var(--warning-color, #e08a00)';
+const ORANGE = '#ef6c00';
 const GREY = 'var(--secondary-text-color, #727272)';
 
 const HOUR = 3600 * 1000;

@@ -724,6 +724,12 @@
       "table": {
         "event": "Hændelse",
         "area": "Område"
+      },
+      "selection": {
+        "delete": "Slet",
+        "disable": "Deaktivér",
+        "enable": "Aktivér",
+        "confirm_delete": "Slet {number} element(er)?"
       }
     },
     "presence": {

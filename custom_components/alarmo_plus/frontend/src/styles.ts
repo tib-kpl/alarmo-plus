@@ -122,3 +122,29 @@ export const dialogStyle = css`
     margin-bottom: 10px;
   }
 `;
+
+/** the bar with the actions on the selected rows, kept visible at the bottom while scrolling */
+export const actionBarStyle = css`
+  :host {
+    display: block;
+  }
+  .action-bar {
+    position: sticky;
+    bottom: 16px;
+    z-index: 2;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 8px 16px;
+    margin-top: 16px;
+    padding: 8px 16px;
+    border-radius: var(--ha-card-border-radius, 12px);
+    background: var(--card-background-color);
+    box-shadow: var(--ha-card-box-shadow, 0 2px 8px rgba(0, 0, 0, 0.3));
+  }
+  .action-bar span {
+    margin-right: auto;
+    font-weight: 500;
+  }
+`;

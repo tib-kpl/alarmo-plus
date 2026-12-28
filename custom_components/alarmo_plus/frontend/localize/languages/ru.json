@@ -724,6 +724,12 @@
       "table": {
         "event": "Событие",
         "area": "Зона"
+      },
+      "selection": {
+        "delete": "Удалить",
+        "disable": "Отключить",
+        "enable": "Включить",
+        "confirm_delete": "Удалить элементы ({number})?"
       }
     },
     "presence": {

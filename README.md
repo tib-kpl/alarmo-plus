@@ -70,6 +70,10 @@ Ajouter un capteur à l'alarme normale ou silencieuse / Add a sensor to the norm
 
 ![Ajouter un capteur](screenshots/alarmo-plus-ajouter-capteur.png)
 
+Actions et notifications : cases à cocher pour activer, désactiver ou supprimer plusieurs lignes / Actions and notifications: checkboxes to enable, disable or delete several rows:
+
+![Actions](screenshots/alarmo-plus-actions.png)
+
 *Rendu du panneau avec des données d'exemple. / The panel rendered with example data.*
 
 ---

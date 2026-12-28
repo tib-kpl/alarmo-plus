@@ -25,6 +25,10 @@
         "label": "Öğeleri filtrele",
         "item": "{name}'e göre filtrele",
         "hidden_items": "{number} {number, plural,\n  one {bir madde}\n  other {iki madde}\n} gizli"
+      },
+      "search": {
+        "label": "Ara",
+        "clear": "Aramayı temizle"
       }
     }
   },
@@ -131,6 +135,18 @@
           "actions": {
             "add": "Ekle"
           }
+        },
+        "import_alarmo": {
+          "title": "Alarmo'dan içe aktar",
+          "description": "Orijinal bir Alarmo yapılandırması bulundu. İçe aktarma, alanlarını, sensörlerini, kodlarını, otomasyonlarını ve ayarlarını Alarmo Plus'a kopyalar. Ardından Alarmo Plus'ın varlıklarını devralması için orijinal Alarmo girdisi kaldırılır (içe aktarılan verilerin bir kopyası .storage/alarmo_plus.import_backup içinde saklanır).",
+          "action": "Alarmo'dan içe aktar",
+          "confirm": "Alarmo yapılandırması içe aktarılsın ve orijinal Alarmo girdisi kaldırılsın mı? Mevcut Alarmo Plus yapılandırmanızın yerine geçecektir.",
+          "done": "İçe aktarma tamamlandı: {areas} alan, {sensors} sensör. Lütfen şimdi Home Assistant'ı yeniden başlatın, ardından orijinal Alarmo dosyalarını kaldırın.",
+          "failed": "İçe aktarma başarısız oldu."
+        },
+        "panel_access": {
+          "title": "Panel erişimi",
+          "description": "Yöneticilerin her zaman erişimi vardır. Alarmo paneline erişimi diğer şu Home Assistant kullanıcılarına verin:"
         }
       },
       "dialogs": {
@@ -159,14 +175,39 @@
     },
     "sensors": {
       "title": "Sensörler",
+      "tabs": {
+        "normal": "Normal alarm",
+        "silent": "Sessiz alarm",
+        "add": "Sensör ekle"
+      },
       "cards": {
         "sensors": {
+          "no_silent_items": "Sessiz sensör yok. “Sensör ekle” sekmesinden ekleyin.",
           "description": "Şu anda yapılandırılmış sensörler. Değişiklik yapmak için bir öğeye tıklayın.",
           "table": {
             "no_items": "Görüntülenecek herhangi bir sensör yok.",
             "no_area_warning": "Sensör herhangi bir alana atanmamıştır.",
             "arm_modes": "Alarm Modları",
-            "always_on": "(Her zaman)"
+            "always_on": "(Her zaman)",
+            "type": "Tür",
+            "area": "Alan"
+          },
+          "health": {
+            "title": "Sağlık",
+            "alert_title": "Dikkat gerektiren sensörler",
+            "status": {
+              "ok": "Tamam",
+              "watch": "İzlenecek",
+              "check": "Kontrol et",
+              "failed": "Yanıt vermiyor"
+            },
+            "reasons": {
+              "battery_low": "pil zayıf",
+              "unavailable": "kullanılamıyor",
+              "entity_missing": "varlık bulunamadı",
+              "silent": "{time} süredir sessiz"
+            },
+            "usually": "(genellikle her {time} bir)"
           }
         },
         "add_sensors": {
@@ -177,6 +218,7 @@
             "type": "Tespit edilen tip"
           },
           "actions": {
+            "silent_option": "Sessiz alarm sensörü olarak ekle",
             "add_to_alarm": "Alarma ekle",
             "filter_supported": "Türü bilinmeyen öğeleri gizle"
           }
@@ -266,6 +308,10 @@
             "trigger_unavailable": {
               "heading": "Kullanılamadığında tetikle",
               "description": "Sensör durumu 'kullanılamaz' olduğunda, bu sensörü etkinleştirecektir."
+            },
+            "silent": {
+              "heading": "Sessiz tetikleme",
+              "description": "Bu sensör alarmı tetiklediğinde alarm sessizdir: “yalnızca normal alarmlar” olarak ayarlanan eylemler çalıştırılmaz. Ne olacağını seçmek için eylemlerinizdeki “Sessiz alarmlar” seçeneğini kullanın."
             }
           },
           "actions": {
@@ -343,6 +389,10 @@
               "description": "Lovelace alarm kartı için giriş türünü ayarlar.",
               "code_format_number": "Pin kodu",
               "code_format_text": "Şifre"
+            },
+            "push_actions_without_code": {
+              "heading": "Bildirim düğmelerine kodsuz izin ver",
+              "description": "Bir bildirimin düğmeleri (devre dışı bırak, kur, zorla kur...) kod isteyemez. Kod gerektiğinde bunlar, bunu açmadığınız sürece yok sayılır. Kayıtlı bir telefonda böyle bir düğmeye basabilen ya da ilgili olayı tetikleyebilen herkes, kod olmadan alarmı kurabilir veya devre dışı bırakabilir."
             }
           }
         },
@@ -466,6 +516,14 @@
                 "pending": {
                   "name": "Giriş gecikmesi başladı",
                   "description": "Giriş geri sayımı başladı, alarm yakında tetiklenecek."
+                },
+                "sensor_problem": {
+                  "name": "Bir sensör dikkat gerektiriyor",
+                  "description": "Alarmo tarafından kullanılan bir sensörün pili zayıf veya iletişimi kesildi."
+                },
+                "sensor_ok": {
+                  "name": "Bir sensör yeniden normal",
+                  "description": "Dikkat gerektiren bir sensör yeniden normal şekilde bildirim yapıyor."
                 }
               }
             },
@@ -475,7 +533,11 @@
             },
             "title": {
               "heading": "Başlık",
-              "description": "Bildirim mesajı için başlık"
+              "description": "Bildirim mesajı için başlık",
+              "placeholders": {
+                "sensor_problem": "Alarm sensörü dikkat gerektiriyor",
+                "sensor_ok": "Alarm sensörü yeniden normal"
+              }
             },
             "message": {
               "heading": "Mesaj",
@@ -488,7 +550,9 @@
                 "untriggered": "Alarm artık tetiklenmez.",
                 "arm_failure": "Alarm şu anda etkinleştirilemedi, çünkü: {{open_sensors}}.",
                 "arming": "Alarm birazdan devreye girecek, lütfen evi terk edin.",
-                "pending": "Alarm tetiklenmek üzere, hızlıca etkisiz hale getirin!"
+                "pending": "Alarm tetiklenmek üzere, hızlıca etkisiz hale getirin!",
+                "sensor_problem": "Dikkat gerektiren sensör: {{sensor_name}} ({{sensor_reason}}).",
+                "sensor_ok": "{{sensor_name}} yeniden normal."
               }
             },
             "open_sensors_format": {
@@ -521,17 +585,24 @@
                 "untriggered": "Tetikleme durduğunda {hedef}'e bildir",
                 "arm_failure": "Başarısızlık durumunda {target}'e bildir",
                 "arming": "Ayrılırken {target}'e bildir",
-                "pending": "Geldiğinde {target}'e bildir"
+                "pending": "Geldiğinde {target}'e bildir",
+                "sensor_problem": "Bir sensör dikkat gerektirdiğinde {target} bilgilendirilsin",
+                "sensor_ok": "Bir sensör yeniden normal olduğunda {target} bilgilendirilsin"
               }
             },
             "delete": {
               "heading": "Otomasyonu sil",
               "description": "Bu otomasyonu kalıcı olarak kaldırın"
+            },
+            "extra_targets": {
+              "heading": "Ek alıcılar",
+              "description": "İsteğe bağlı. Bu alıcılar aynı bildirimi alır, örneğin diğer aile üyelerinin telefonları."
             }
           },
           "actions": {
             "test": "Dene"
-          }
+          },
+          "test_prefix": "[TEST]"
         },
         "new_action": {
           "title": "Eylemi yapılandırın",
@@ -568,12 +639,457 @@
                 "untriggered": "Tetikleme durduğunda, {entity} öğesini {state} olarak ayarlayın",
                 "arm_failure": "Başarısızlık durumunda {entity} öğesini {state} olarak ayarla",
                 "arming": "Ayrılırken {entity} öğesini {state} olarak ayarlayın",
-                "pending": "Vardığımda {entity} öğesini {state} olarak ayarla"
+                "pending": "Vardığımda {entity} öğesini {state} olarak ayarla",
+                "sensor_problem": "Bir sensör dikkat gerektirdiğinde {entity} değerini {state} yap",
+                "sensor_ok": "Bir sensör yeniden normal olduğunda {entity} değerini {state} yap"
               }
             }
           }
+        },
+        "filters": {
+          "sensors": {
+            "heading": "Yalnızca bu sensörler için",
+            "description": "İsteğe bağlı. Eylem yalnızca olaya bu sensörlerden biri neden olduğunda çalışır. Herhangi bir sensör için boş bırakın."
+          },
+          "silent": {
+            "heading": "Sessiz alarmlar",
+            "description": "Eylemin normal alarmlarda, sessiz alarmlarda veya ikisinde de çalışıp çalışmayacağını seçin. Sirenler normal alarmlarla sınırlandırılmalıdır.",
+            "any": "Normal ve sessiz",
+            "normal": "Yalnızca normal alarmlar",
+            "silent": "Yalnızca sessiz alarmlar"
+          }
+        }
+      },
+      "table": {
+        "event": "Olay",
+        "area": "Alan"
+      }
+    },
+    "presence": {
+      "title": "Varlık simülasyonu",
+      "cards": {
+        "simulations": {
+          "description": "Siz yokken evin oturulur görünmesi için ışıklarınızın, panjurlarınızın ve diğer cihazlarınızın kaydedilen davranışını birkaç gün sonra yeniden oynatır.",
+          "no_items": "Henüz varlık simülasyonu yok.",
+          "imported": "{number, plural,\n  =0 {İçe aktarılacak simülasyon yok.}\n  one {# simülasyon içe aktarıldı.}\n  other {# simülasyon içe aktarıldı.}\n}",
+          "fields": {
+            "entities": "Varlıklar",
+            "status": "Etkin",
+            "lighting": "Lambalar",
+            "shutters": "Panjurlar",
+            "modes": "Otomatik başlatma",
+            "next": "Sonraki eylem"
+          },
+          "actions": {
+            "new_simulation": "Yeni simülasyon",
+            "import": "presence_simulation'dan içe aktar"
+          },
+          "manual": "Manuel"
+        },
+        "editor": {
+          "title_new": "Yeni simülasyon",
+          "title_edit": "Simülasyonu düzenle",
+          "description": "Bir simülasyon, seçili varlıkların geçmişini yeniden oynatır. Anahtarıyla (veya alarmo.presence_start servisiyle), örneğin bir Alarmo otomasyonundan açın.",
+          "fields": {
+            "name": {
+              "heading": "Ad",
+              "description": "Bu simülasyonu başlatan ve durduran anahtarın adı."
+            },
+            "entities": {
+              "heading": "Varlıklar",
+              "description": "Simüle edilecek ışıklar, panjurlar, anahtarlar... Gruplar üyelerine genişletilir."
+            },
+            "labels": {
+              "heading": "Etiketler",
+              "description": "Bu etiketlerden birini taşıyan tüm varlıklar da simüle edilir."
+            },
+            "delta": {
+              "heading": "Geçmiş gün sayısı",
+              "description": "Yararlanılacak kaydedilmiş geçmişin gün sayısı (14 veya daha fazlası daha çok çeşitlilik sağlar). Recorder en az bu kadar günü saklamalıdır."
+            },
+            "random": {
+              "heading": "Rastgele kaydırma (saniye)",
+              "description": "Her olay, bu değere kadar rastgele bir süre kaydırılır. 0 devre dışı bırakır."
+            },
+            "brightness": {
+              "heading": "Işık parlaklığı (%)",
+              "description": "Işıklar için sabit parlaklık. 0 kaydedilen parlaklığı korur."
+            },
+            "interval": {
+              "heading": "Sorgulama aralığı (saniye)",
+              "description": "Bir durdurma isteğinin ne kadar hızlı fark edildiği. Daha küçük değerler daha fazla kaynak kullanır."
+            },
+            "restore_states": {
+              "heading": "Durumları geri yükle",
+              "description": "Simülasyon durduğunda lambaları ve diğer cihazları önceki durumuna geri döndür (panjurların kendi ayarı vardır)."
+            },
+            "unavailable_as_off": {
+              "heading": "Kullanılamıyor kapalı demektir",
+              "description": "Kapanmak yerine kullanılamaz hale gelen cihazlar için gereklidir."
+            },
+            "modes": {
+              "heading": "Alarm modları",
+              "description": "Alarm bu modlardan birine girdiğinde simülasyon kendiliğinden başlar, bunlardan çıktığında durur. Yalnızca elle başlatmak için boş bırakın."
+            },
+            "keep_on_entities": {
+              "heading": "Açık kalan lambalar",
+              "description": "Karanlıkken (akşam/gece) zaten açıksa simülasyon tarafından kapatılmak yerine açık kalan lambalar."
+            },
+            "illuminance_entity": {
+              "heading": "Aydınlık sensörü",
+              "description": "İsteğe bağlı. Karanlık, sensörün hemen aşağıda ayarlanan karanlık eşiğinin altını okuması demektir (sensörün kendi biriminde, genellikle lux – sensörünüze göre ayarlayın). Sensör yoksa karanlık, güneşin ufkun altında olması demektir."
+            },
+            "illuminance_threshold": {
+              "heading": "Karanlık eşiği (lx)",
+              "description": "Bu değerin altında oda karanlık sayılır. Sensörünüzün birimini kullanın (çoğu için lux). Yalnızca bir aydınlık sensörü seçildiğinde kullanılır."
+            },
+            "variety": {
+              "heading": "Günleri çeşitlendir",
+              "description": "Simülasyonun her günü, geçmişten rastgele çekilen kaydedilmiş bir günü, üst üste asla aynı gün olmayacak şekilde oynatır; “geçen haftanın aynı günü” yerine. Bu, bir perşembenin hafta hafta bir önceki perşembe ile tıpatıp aynı görünmesini önler."
+            },
+            "same_day_type": {
+              "heading": "İş günleri iş günleri gibi",
+              "description": "Bir iş günü başka bir iş gününü, bir hafta sonu günü bir hafta sonu gününü oynatır (ancak aynı haftanın günü olması şart değildir). Herhangi bir günden çekmek için kapatın."
+            }
+          },
+          "errors": {
+            "no_name": "Lütfen bir ad girin.",
+            "no_entities": "En az bir varlık veya etiket seçin."
+          },
+          "status": {
+            "title": "Durum",
+            "running": "Simülasyon çalışıyor.",
+            "stopped": "Simülasyon durduruldu.",
+            "active": "Etkin varlıklar",
+            "snapshot_ready": "Kaydedilmiş geçmiş: {date} tarihinde {number} olay yakalandı.",
+            "snapshot_missing": "Kaydedilmiş geçmiş yok: recorder kullanılıyor.",
+            "automatic": "Alarm modu tarafından başlatıldı",
+            "next": "Sonraki olaylar",
+            "shutters_next": "Sonraki panjur hareketi",
+            "shutter_open": "açılıyor",
+            "shutter_close": "kapanıyor",
+            "shutters_heat": "sıcak nedeniyle indirildi",
+            "source_day": "Bugün oynatılan"
+          },
+          "actions": {
+            "start": "Başlat",
+            "stop": "Durdur",
+            "snapshot": "Geçmişi şimdi kaydet",
+            "help": "Başlat / Durdur, simülasyonu hemen çalıştırır, anahtar gibi (denemek için kullanışlı). Geçmişi şimdi kaydet, son günlerin geçmişini yerel olarak saklar; böylece recorder onları silse bile simülasyon çalışmaya devam eder."
+          },
+          "sections": {
+            "general": {
+              "title": "Genel",
+              "description": "Ad, alarmla otomatik başlatma ve simülasyonun nasıl çalıştığı."
+            },
+            "automatic": {
+              "title": "Otomatik başlatma",
+              "description": "Alarmın simülasyonu kendisinin başlatıp durdurmasına izin verin."
+            },
+            "behavior": {
+              "title": "Davranış",
+              "description": "Geçmişin nasıl yeniden oynatıldığı."
+            },
+            "night": {
+              "title": "Geceleri açık kalan lambalar",
+              "description": "Karanlıkken zaten açıksa açık kalan lambalar."
+            },
+            "shutters": {
+              "title": "Panjurlar",
+              "description": "Elektrikli panjurları sabah açar ve akşam kapatır, orada yaşayan biri gibi, ve sıcak ve parlak olduğunda indirir."
+            },
+            "lighting": {
+              "title": "Aydınlatma ve cihazlar",
+              "description": "Simüle edilecek lambalar ve diğer cihazlar, parlaklıkları ve geceleri açık kalan lambalar."
+            },
+            "realism": {
+              "title": "Gerçekçilik",
+              "description": "Kaydedilen geçmişin tekrarlanmış görünmemesi için nasıl yeniden oynatıldığı."
+            }
+          },
+          "shutters": {
+            "enabled": {
+              "heading": "Panjurları simüle et",
+              "description": "Seçili panjurlar, simülasyon çalışırken geçmişlerini oynatmak yerine bu programı izler."
+            },
+            "entities": {
+              "heading": "Panjurlar",
+              "description": "Açılıp kapanacak cover varlıkları."
+            },
+            "open": {
+              "heading": "Açılma",
+              "description": "Panjurların sabah ne zaman açıldığı."
+            },
+            "close": {
+              "heading": "Kapanma",
+              "description": "Panjurların akşam ne zaman kapandığı."
+            },
+            "modes": {
+              "sunrise": "Gün doğumu civarında",
+              "sunset": "Gün batımı civarında",
+              "time": "Sabit bir saatte"
+            },
+            "offset": {
+              "heading": "Kaydırma (dakika)",
+              "description": "Gün doğumu/batımından sonraki dakikalar (negatif = önce)."
+            },
+            "time": {
+              "heading": "Saat",
+              "description": "Günün saati (SS:DD)."
+            },
+            "random": {
+              "heading": "Rastgele kaydırma (dakika)",
+              "description": "Açılma ve kapanma, her gün farklı olacak şekilde, en çok bu kadar dakika kaydırılır."
+            },
+            "stagger": {
+              "heading": "Panjurlar arası gecikme (saniye)",
+              "description": "Panjurlar birbiri ardına, birkaç saniye arayla, bu gecikme içinde hareket eder."
+            },
+            "open_position": {
+              "heading": "Açık konum (%)",
+              "description": "100 = tamamen açık."
+            },
+            "closed_position": {
+              "heading": "Kapalı konum (%)",
+              "description": "0 = tamamen kapalı."
+            },
+            "heat": {
+              "heading": "Sıcak ve parlak olduğunda indir",
+              "description": "Gün içinde, parlak ve sıcak olduğunda panjurları verilen konuma indirir ve sonra yeniden kaldırır (konumunu bildiren panjurlar gerekir). Sensör yoksa hava durumuna ve güneşe dayanır.",
+              "source_info": "Panjurların soğuk ve güneşli bir günde asla indirilmemesi için sıcaklık her zaman gereklidir: sıcaklık sensörünüzden, yoksa hava durumu varlığından gelir. “Parlak”, ışık sensörünüzden, yoksa güneşten (Home Assistant yüksekliğini evinizin konumundan hesaplar, Ayarlar > Genel > Harita) ve güneşli veya parçalı bulutlu havadan gelir."
+            },
+            "heat_position": {
+              "heading": "Sıcakta konum (%)",
+              "description": "Panjurların güneşte ne kadar indirileceği."
+            },
+            "lux_entity": {
+              "heading": "Işık sensörü",
+              "description": "Dış mekan aydınlık sensörü (isteğe bağlı)."
+            },
+            "lux_threshold": {
+              "heading": "Parlaklık eşiği",
+              "description": "Bu değerin üzerinde indirilir (çoğu sensör için lux, doğrudan güneşte yaklaşık 30000)."
+            },
+            "temp_entity": {
+              "heading": "Sıcaklık sensörü",
+              "description": "Dış mekan veya oda sıcaklık sensörü (isteğe bağlı). Her iki sensör de ayarlandığında ikisi de eşiğinin üzerinde olmalıdır."
+            },
+            "temp_threshold": {
+              "heading": "Hedef sıcaklık (°C)",
+              "description": "Panjurlar, sıcaklık sensörünüz veya o yoksa hava durumu varlığı tarafından ölçülen bu sıcaklıktan itibaren indirilir. Çok erken iniyorsa artırın, çok geç iniyorsa azaltın."
+            },
+            "restore": {
+              "heading": "Durduğunda panjurları geri yükle",
+              "description": "Panjurları simülasyon başlamadan önceki yerlerine geri koyar. Yalnızca lambaları ve diğer cihazları ilgilendiren “Durumları geri yükle”den bağımsızdır."
+            },
+            "weather_entity": {
+              "heading": "Hava durumu",
+              "description": "Sensör yokken kullanılan hava durumu varlığı. Boş = ilk kullanılabilir olan, genellikle evinizin konumu için oluşturulan."
+            },
+            "sun_elevation_min": {
+              "heading": "En düşük güneş yüksekliği (°)",
+              "description": "Işık sensörü yokken güneşin ufkun en az bu kadar yukarısında olması gerekir (yazın öğle civarı yaklaşık 25°). 0 güneşin yüksekliğini yok sayar."
+            },
+            "no_source_warning": "Sıcakta indirme açık ama hiçbir sıcaklık bilinemiyor: ne sıcaklık sensörü ne de hava durumu varlığı var. Panjurlar asla indirilmeyecek. Bir sıcaklık sensörü seçin veya Home Assistant'a bir hava durumu entegrasyonu ekleyin.",
+            "heat_now": "Şu anda ölçülen",
+            "bright": "parlak",
+            "not_bright": "parlak değil",
+            "hot": "sıcak",
+            "not_hot": "sıcak değil"
+          },
+          "tabs": {
+            "status": "Durum",
+            "general": "Genel",
+            "lighting": "Aydınlatma",
+            "shutters": "Panjurlar",
+            "realism": "Gerçekçilik"
+          }
         }
       }
+    },
+    "health": {
+      "title": "Sağlık",
+      "description": "Alarmo sensörlerinizin arkasındaki cihazların pili ve iletişimi. Dikkat gerektiren bir sensör burada, Sensörler sekmesinde, binary_sensor.alarmo_plus_sensor_problems içinde gösterilir ve bir eylem veya bildirim başlatabilir (Eylemler sekmesi, “Bir sensör dikkat gerektiriyor” olayı).",
+      "no_items": "Henüz hiçbir sensör yapılandırılmadı.",
+      "summary": {
+        "ok": "{number} tamam",
+        "watch": "{number} izlenecek",
+        "problem": "{number} dikkat gerektiriyor"
+      },
+      "columns": {
+        "status": "Durum",
+        "battery": "Pil",
+        "last_seen": "Son bildirim",
+        "heartbeat": "Kalp atışı (7 gün)"
+      },
+      "status": {
+        "ok": "Tamam",
+        "learning": "Öğreniyor",
+        "watch": "İzlenecek",
+        "check": "Kontrol et",
+        "failed": "Yanıt vermiyor"
+      },
+      "reasons": {
+        "battery_low": "pil zayıf",
+        "unavailable": "yanıt vermiyor",
+        "entity_missing": "varlık bulunamadı",
+        "silent": "{time} süredir sessiz"
+      },
+      "usually": "genellikle her {time} bir",
+      "settings": {
+        "title": "Ayarlar",
+        "rhythm": {
+          "heading": "Bildirim ritmini öğren",
+          "description": "Her cihazın ne sıklıkla haber verdiğini öğrenir ve Pulse entegrasyonu gibi, olağandan çok daha uzun süre sessiz kalan cihazı işaretler. Yalnızca olaylarda bildirim yapan cihazlar 2 gün (izlenecek) ve 7 gün (kontrol et) sonra işaretlenir."
+        }
+      },
+      "how": {
+        "title": "Nasıl çalışır",
+        "intro": "Alarmo yalnızca dinler, bir cihaza asla bir şey sormaz (pil veya telsiz kullanımı yok). Durum, şunların en kötüsüdür:",
+        "battery": "Pil: %20 veya daha az = izlenecek, %10 veya daha az = kontrol et (veya cihazın “pil zayıf” bayrağı).",
+        "unavailable": "İletişim: 20 dakika kullanılamıyor = kontrol et, 2 saat = yanıt vermiyor.",
+        "rhythm": "Ritim (açıksa): olağan aralığın 2,5 katı kadar sessiz (en az 45 dk) = izlenecek, 4 katı (2 sa) = kontrol et, 8 katı (6 sa) = yanıt vermiyor. Ritmi öğrenmek için yaklaşık 7 bildirim gerekir.",
+        "pulse": "Pulse entegrasyonu kuruluysa cihaz hakkındaki hükmü de kullanılır.",
+        "report": "Bilgilendirilmek için Eylemler sekmesinde “Bir sensör dikkat gerektiriyor” olayıyla bir eylem veya bildirim oluşturun. {{sensor_name}}, {{sensor_reason}} ve {{problem_sensors}} yer tutucuları kullanılabilir."
+      },
+      "heading": "Sensör sağlığı",
+      "heartbeat_label": "Cihazın son 7 gündeki bildirimleri: 2 saatte bir çubuk, kırmızı = hiçbir şey alınmadı, gri = izlenmiyor",
+      "notifications": {
+        "title": "Bildirimler",
+        "description": "Dikkat gerektiren bir sensörden ne zaman haberdar edileceğinizi, her sorun türü için seçin: hemen, günlük özette veya hiçbir zaman. Başka alıcı seçmediğiniz sürece mesajlar telefonlarınıza (Companion uygulaması) gider. Yanıt vermeyen bir sensör, Home Assistant'ın Ayarlar > Onarımlar bölümünde de görünür.",
+        "phone": "Telefon (Companion uygulaması)",
+        "targets": {
+          "heading": "Alıcılar",
+          "description": "Companion uygulaması olan her telefonu bilgilendirmek için boş bırakın. Diğer bildirim servisleri yalnızca başlığı ve metni alır."
+        },
+        "levels": {
+          "now": "Hemen",
+          "daily": "Günlük özette",
+          "off": "Hiçbir zaman"
+        },
+        "kinds": {
+          "failed": {
+            "heading": "Sensör yanıt vermiyor",
+            "description": "2 saat kullanılamıyor veya olağandan çok daha uzun süre sessiz."
+          },
+          "check": {
+            "heading": "Kontrol edilecek sensör",
+            "description": "20 dakika kullanılamıyor veya uzun süre sessiz."
+          },
+          "battery": {
+            "heading": "Pil zayıf",
+            "description": "Pil %10 veya daha az ya da cihaz zayıf olduğunu söylüyor."
+          }
+        },
+        "summary_time": {
+          "heading": "Günlük özet saati",
+          "description": "Özeti bekleyen tüm sorunları içeren tek bir mesaj. Bildirilecek bir şey yoksa hiçbir şey gönderilmez."
+        },
+        "quiet": {
+          "heading": "Sessiz saatler",
+          "description": "Mesajlar bu saatlerde tutulur ve sonradan gönderilir (sensör başına yalnızca sonuncusu). Kritik uyarılar tutulmaz.",
+          "to": "–"
+        },
+        "recovered": {
+          "heading": "Yeniden çalıştığında haber ver",
+          "description": "Haber verilen bir sensör normale döndüğünde mesaj gönderir."
+        },
+        "critical": {
+          "heading": "Kritik uyarı",
+          "description": "Yanıt vermeyen bir sensör, telefonlara kritik uyarı olarak gönderilir (sessiz modu ve sessiz saatleri yok sayar)."
+        },
+        "repairs": {
+          "heading": "Onarımlarda göster",
+          "description": "Yanıt vermeyen bir sensör, Home Assistant'ın Ayarlar > Onarımlar bölümünde görünür ve yeniden bildirim yaptığında kendiliğinden kaybolur."
+        },
+        "weekly": {
+          "heading": "Haftalık genel bakış",
+          "description": "Haftada bir kez, özet saatinde: kaç sensörün tamam olduğu ve hangilerinin olmadığı."
+        },
+        "weekly_day": {
+          "heading": "Haftalık genel bakış günü"
+        },
+        "days": {
+          "0": "Pazartesi",
+          "1": "Salı",
+          "2": "Çarşamba",
+          "3": "Perşembe",
+          "4": "Cuma",
+          "5": "Cumartesi",
+          "6": "Pazar"
+        },
+        "send_test": "Test bildirimi gönder",
+        "send_summary": "Özeti şimdi gönder",
+        "simulate": "Bir sensör sorunu simüle et",
+        "simulate_help": "Sahte bir “sensör yanıt vermiyor” sorunu oluşturur: bildirimi seçilen alıcılarda ve Home Assistant'ın Ayarlar > Onarımlar bölümünde 2 dakika sonra kendiliğinden kaybolan bir onarımı alırsınız."
+      },
+      "tabs": {
+        "status": "Sensörler",
+        "notifications": "Bildirimler",
+        "settings": "Ayarlar",
+        "how": "Nasıl çalışır"
+      }
+    },
+    "indicators": {
+      "description": "Alarmın durumunu gösteren renkli lambalar: durum değiştiğinde (kuruldu, devre dışı, çıkış gecikmesi, tetiklendi...), lambalar birkaç saniye boyunca yeni durumun rengini alır, sonra tam olarak önceki hallerine döner (açık veya kapalı, parlaklık ve renk).",
+      "enabled": {
+        "heading": "Gösterge ışıklarını kullan",
+        "description": "Tüm özelliği açar veya kapatır."
+      },
+      "lights": {
+        "heading": "Lambalar ve prizler",
+        "description": "Durumu gösteren lambalar veya prizler. Birkaçı seçilebilir: renkli lambalar rengi alır, renksiz lambalar ve prizler yanıp söner. Sonra her biri tam olarak önceki haline döner (açık veya kapalı, parlaklık ve renk)."
+      },
+      "duration": {
+        "heading": "Süre (saniye)",
+        "description": "Lambalar yaptıkları şeye dönmeden önce rengin ne kadar süre gösterileceği."
+      },
+      "brightness": {
+        "heading": "Parlaklık (%)",
+        "description": "Renk gösterilirken lambaların parlaklığı."
+      },
+      "test": "Test",
+      "states": {
+        "title": "Her durumun rengi",
+        "description": "Görmek istediğiniz durumlar için bir renk seçin ve diğerlerini kapatın. Renk gösteremeyen lambalar bunun yerine belirtilen sayıda yanıp söner (0 = sadece açık kalırlar). Test düğmesi bunu hemen gösterir.",
+        "names": {
+          "disarmed": "Devre dışı",
+          "armed_home": "Kuruldu (evde)",
+          "armed_away": "Kuruldu (dışarıda)",
+          "armed_night": "Kuruldu (gece)",
+          "armed_custom_bypass": "Kuruldu (özel)",
+          "armed_vacation": "Kuruldu (tatil)",
+          "arming": "Çıkış gecikmesi (kuruluyor)",
+          "pending": "Giriş gecikmesi (bekliyor)",
+          "triggered": "Alarm tetiklendi"
+        }
+      },
+      "title": "Işıklar",
+      "heading": "Gösterge ışıkları",
+      "disabled_warning": "Gösterge ışıkları kapalı: alarma tepki vermezler. Aşağıdaki Test düğmeleri yine de çalışır. Kullanmak için “Gösterge ışıklarını kullan”ı açın.",
+      "last_change": {
+        "title": "Görülen son alarm değişikliği",
+        "none": "Home Assistant başladığından beri hiçbir alarm değişikliği görülmedi.",
+        "results": {
+          "shown": "lambalar yandı",
+          "disabled": "yok sayıldı, gösterge ışıkları kapalı",
+          "state_disabled": "yok sayıldı, bu durum kapalı",
+          "no_lights": "yok sayıldı, kullanılabilir lamba yok",
+          "other_origin": "yok sayıldı, alarm seçilen modlardan birinden gelmedi"
+        }
+      },
+      "blink_interval": {
+        "heading": "Yanıp sönme hızı (saniye)",
+        "description": "Renksiz lambalar için: her yanıp sönmede ne kadar süre açık, sonra kapalı kalacakları."
+      },
+      "blinks": "Yanıp sönmeler",
+      "only_from": {
+        "heading": "Devre dışı: yalnızca bu modlardan sonra",
+        "description": "“Devre dışı” rengini yalnızca alarm hemen öncesinde bu modlardan birindeyse göster (arada tetiklenmiş olsa bile). Boş = herhangi bir moddan sonra. Örneğin ışıkları yalnızca eve geldiğinizde görmek için “Dışarıda”yı seçin."
+      }
+    },
+    "notifications": {
+      "title": "Bildirimler"
     }
   }
 }

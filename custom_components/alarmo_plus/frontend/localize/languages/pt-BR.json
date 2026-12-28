@@ -25,6 +25,10 @@
         "label": "Filtrar itens",
         "item": "Filtrar por {name}",
         "hidden_items": "{number} {number, plural,\n  one {item está}\n  other {itens estão}\n} oculto"
+      },
+      "search": {
+        "label": "Pesquisar",
+        "clear": "Limpar a pesquisa"
       }
     }
   },
@@ -131,6 +135,18 @@
           "actions": {
             "add": "Adicionar"
           }
+        },
+        "import_alarmo": {
+          "title": "Importar do Alarmo",
+          "description": "Foi encontrada uma configuração original do Alarmo. A importação copia as suas áreas, sensores, códigos, automatizações e configurações para o Alarmo Plus. A entrada original do Alarmo é depois removida para que o Alarmo Plus assuma as suas entidades (uma cópia é mantida dos dados importados em .storage/alarmo_plus.import_backup).",
+          "action": "Importar do Alarmo",
+          "confirm": "Importar a configuração do Alarmo e remover a entrada original do Alarmo? A sua configuração atual do Alarmo Plus será substituída.",
+          "done": "Importação concluída: {areas} área(s), {sensors} sensor(es). Reinicie agora o Home Assistant e depois desinstale os arquivos originais do Alarmo.",
+          "failed": "A importação falhou."
+        },
+        "panel_access": {
+          "title": "Acesso ao painel",
+          "description": "Os administradores têm sempre acesso. Conceda acesso ao painel do Alarmo a estes outros usuários do Home Assistant:"
         }
       },
       "dialogs": {
@@ -159,14 +175,39 @@
     },
     "sensors": {
       "title": "Sensores",
+      "tabs": {
+        "normal": "Alarme normal",
+        "silent": "Alarme silencioso",
+        "add": "Adicionar um sensor"
+      },
       "cards": {
         "sensors": {
+          "no_silent_items": "Não há sensores silenciosos. Adicione alguns na aba «Adicionar um sensor».",
           "description": "Sensores configurados atualmente. Clique em um item para fazer alterações.",
           "table": {
             "no_items": "Não há sensores para exibir aqui.",
             "no_area_warning": "O sensor não está atribuído a nenhuma área.",
             "arm_modes": "Modos de armamento",
-            "always_on": "(Sempre)"
+            "always_on": "(Sempre)",
+            "type": "Tipo",
+            "area": "Área"
+          },
+          "health": {
+            "title": "Estado de saúde",
+            "alert_title": "Sensores que precisam de atenção",
+            "status": {
+              "ok": "OK",
+              "watch": "Observar",
+              "check": "Verificar",
+              "failed": "Não responde"
+            },
+            "reasons": {
+              "battery_low": "bateria fraca",
+              "unavailable": "indisponível",
+              "entity_missing": "entidade não encontrada",
+              "silent": "silencioso há {time}"
+            },
+            "usually": "(normalmente a cada {time})"
           }
         },
         "add_sensors": {
@@ -177,6 +218,7 @@
             "type": "Tipo detectado"
           },
           "actions": {
+            "silent_option": "Adicionar como sensor de alarme silencioso",
             "add_to_alarm": "Adicionar ao alarme",
             "filter_supported": "Ocultar itens com tipo desconhecido"
           }
@@ -266,6 +308,10 @@
             "trigger_unavailable": {
               "heading": "Disparar quando indisponível",
               "description": "Quando o estado do sensor se torna 'indisponível', isso ativará o sensor."
+            },
+            "silent": {
+              "heading": "Disparo silencioso",
+              "description": "Quando este sensor dispara o alarme, o alarme é silencioso: as ações definidas como «apenas alarmes normais» não são executadas. Use a opção «Alarmes silenciosos» das suas ações para escolher o que acontece."
             }
           },
           "actions": {
@@ -343,6 +389,10 @@
               "description": "Define o tipo de entrada para o card de alarme do Lovelace.",
               "code_format_number": "PIN",
               "code_format_text": "Senha"
+            },
+            "push_actions_without_code": {
+              "heading": "Permitir os botões de notificação sem código",
+              "description": "Os botões de uma notificação (desarmar, armar, forçar armação...) não podem pedir um código. Quando é necessário um código, são ignorados, a menos que você ative esta opção. Qualquer pessoa que possa premir um destes botões num celular registado, ou disparar o evento correspondente, pode então armar ou desarmar sem o código."
             }
           }
         },
@@ -466,6 +516,14 @@
                 "pending": {
                   "name": "Atraso de entrada iniciado",
                   "description": "Atraso de entrada iniciado, o alarme será disparado em breve."
+                },
+                "sensor_problem": {
+                  "name": "Um sensor precisa de atenção",
+                  "description": "Um sensor usado pelo Alarmo tem a bateria fraca ou deixou de comunicar."
+                },
+                "sensor_ok": {
+                  "name": "Um sensor voltou ao normal",
+                  "description": "Um sensor que precisava de atenção volta a comunicar normalmente."
                 }
               }
             },
@@ -475,7 +533,11 @@
             },
             "title": {
               "heading": "Título",
-              "description": "Título da mensagem de notificação."
+              "description": "Título da mensagem de notificação.",
+              "placeholders": {
+                "sensor_problem": "Sensor do alarme precisa de atenção",
+                "sensor_ok": "Sensor do alarme voltou ao normal"
+              }
             },
             "message": {
               "heading": "Mensagem",
@@ -488,7 +550,9 @@
                 "untriggered": "O alarme não está mais disparado.",
                 "arm_failure": "O alarme não pôde ser armado agora, devido a: {{open_sensors}}.",
                 "arming": "O alarme será armado em breve, por favor saia de casa.",
-                "pending": "O alarme está prestes a disparar, desarme rapidamente!"
+                "pending": "O alarme está prestes a disparar, desarme rapidamente!",
+                "sensor_problem": "Sensor que precisa de atenção: {{sensor_name}} ({{sensor_reason}}).",
+                "sensor_ok": "{{sensor_name}} voltou ao normal."
               }
             },
             "open_sensors_format": {
@@ -521,17 +585,24 @@
                 "untriggered": "Notificar {target} quando o disparo parar",
                 "arm_failure": "Notificar {target} em caso de falha",
                 "arming": "Notificar {target} ao sair",
-                "pending": "Notificar {target} ao chegar"
+                "pending": "Notificar {target} ao chegar",
+                "sensor_problem": "Notificar {target} quando um sensor precisar de atenção",
+                "sensor_ok": "Notificar {target} quando um sensor voltar ao normal"
               }
             },
             "delete": {
               "heading": "Excluir automação",
               "description": "Remover permanentemente esta automação."
+            },
+            "extra_targets": {
+              "heading": "Destinatários adicionais",
+              "description": "Opcional. Estes destinatários recebem a mesma notificação, por exemplo os celulares de outros familiares."
             }
           },
           "actions": {
             "test": "Testar"
-          }
+          },
+          "test_prefix": "[TESTE]"
         },
         "new_action": {
           "title": "Configurar ação",
@@ -568,12 +639,457 @@
                 "untriggered": "Definir {entity} para {state} quando o disparo parar",
                 "arm_failure": "Definir {entity} para {state} em caso de falha",
                 "arming": "Definir {entity} para {state} ao sair",
-                "pending": "Definir {entity} para {state} ao chegar"
+                "pending": "Definir {entity} para {state} ao chegar",
+                "sensor_problem": "Definir {entity} como {state} quando um sensor precisar de atenção",
+                "sensor_ok": "Definir {entity} como {state} quando um sensor voltar ao normal"
               }
             }
           }
+        },
+        "filters": {
+          "sensors": {
+            "heading": "Apenas para estes sensores",
+            "description": "Opcional. A ação só é executada quando um destes sensores causou o evento. Deixe vazio para qualquer sensor."
+          },
+          "silent": {
+            "heading": "Alarmes silenciosos",
+            "description": "Escolha se a ação é executada para alarmes normais, alarmes silenciosos ou ambos. As sirenes devem limitar-se aos alarmes normais.",
+            "any": "Normais e silenciosos",
+            "normal": "Apenas alarmes normais",
+            "silent": "Apenas alarmes silenciosos"
+          }
+        }
+      },
+      "table": {
+        "event": "Evento",
+        "area": "Área"
+      }
+    },
+    "presence": {
+      "title": "Simulação de presença",
+      "cards": {
+        "simulations": {
+          "description": "Reproduz alguns dias depois o comportamento gravado das suas luzes, persianas e outros dispositivos, para que a casa pareça habitada enquanto está fora.",
+          "no_items": "Ainda não há simulações de presença.",
+          "imported": "{number, plural,\n  =0 {Nenhuma simulação para importar.}\n  one {# simulação importada.}\n  other {# simulações importadas.}\n}",
+          "fields": {
+            "entities": "Entidades",
+            "status": "Ativa",
+            "lighting": "Lâmpadas",
+            "shutters": "Persianas",
+            "modes": "Início automático",
+            "next": "Próxima ação"
+          },
+          "actions": {
+            "new_simulation": "Nova simulação",
+            "import": "Importar de presence_simulation"
+          },
+          "manual": "Manual"
+        },
+        "editor": {
+          "title_new": "Nova simulação",
+          "title_edit": "Editar simulação",
+          "description": "Uma simulação reproduz o histórico das entidades selecionadas. Ative-a com o seu interruptor (ou o serviço alarmo.presence_start), por exemplo a partir de uma automatização do Alarmo.",
+          "fields": {
+            "name": {
+              "heading": "Nome",
+              "description": "Nome do interruptor que inicia e para esta simulação."
+            },
+            "entities": {
+              "heading": "Entidades",
+              "description": "Luzes, persianas, interruptores... para simular. Os grupos são expandidos nos seus membros."
+            },
+            "labels": {
+              "heading": "Etiquetas",
+              "description": "Todas as entidades com uma destas etiquetas também são simuladas."
+            },
+            "delta": {
+              "heading": "Dias de histórico",
+              "description": "Número de dias de histórico gravado para usar (14 ou mais dá mais variedade). O recorder tem de manter pelo menos esses dias."
+            },
+            "random": {
+              "heading": "Desvio aleatório (segundos)",
+              "description": "Cada evento é deslocado por uma duração aleatória até este valor. 0 desativa."
+            },
+            "brightness": {
+              "heading": "Brilho das luzes (%)",
+              "description": "Brilho fixo para as luzes. 0 mantém o brilho gravado."
+            },
+            "interval": {
+              "heading": "Intervalo de consulta (segundos)",
+              "description": "Com que rapidez é detetado um pedido de paragem. Valores mais pequenos usam mais recursos."
+            },
+            "restore_states": {
+              "heading": "Restaurar estados",
+              "description": "Repõe os lâmpadas e outros dispositivos no estado anterior quando a simulação para (os persianas têm a sua própria definição)."
+            },
+            "unavailable_as_off": {
+              "heading": "Indisponível significa desligado",
+              "description": "Necessário para dispositivos que ficam indisponíveis em vez de desligarem."
+            },
+            "modes": {
+              "heading": "Modos do alarme",
+              "description": "A simulação inicia-se sozinha quando o alarme entra num destes modos e para quando sai deles. Deixe vazio para a iniciar apenas manualmente."
+            },
+            "keep_on_entities": {
+              "heading": "Lâmpadas mantidos acesos",
+              "description": "Lâmpadas que ficam acesos se já estiverem acesos quando está escuro (noite), em vez de serem desligados pela simulação."
+            },
+            "illuminance_entity": {
+              "heading": "Sensor de luminosidade",
+              "description": "Opcional. Escuro significa que o sensor lê abaixo do limite de escuridão definido logo abaixo (na unidade do próprio sensor, normalmente lux – ajuste ao seu sensor). Sem sensor, escuro significa que o sol está abaixo do horizonte."
+            },
+            "illuminance_threshold": {
+              "heading": "Limite de escuridão (lx)",
+              "description": "Abaixo deste valor a divisão é considerada escura. Use a unidade do seu sensor (lux na maioria). Só é usado quando um sensor de luminosidade está selecionado."
+            },
+            "variety": {
+              "heading": "Variar os dias",
+              "description": "Cada dia da simulação reproduz um dia gravado escolhido ao acaso do histórico, nunca o mesmo duas vezes seguidas, em vez de «o mesmo dia da semana passada». Assim evita-se que uma quinta-feira seja igual à anterior, semana após semana."
+            },
+            "same_day_type": {
+              "heading": "Dias úteis como dias úteis",
+              "description": "Um dia útil reproduz outro dia útil, um dia de fim de semana reproduz um dia de fim de semana (mas não necessariamente o mesmo dia da semana). Desative para escolher entre todos os dias."
+            }
+          },
+          "errors": {
+            "no_name": "Digite um nome.",
+            "no_entities": "Selecione pelo menos uma entidade ou etiqueta."
+          },
+          "status": {
+            "title": "Estado",
+            "running": "A simulação está em execução.",
+            "stopped": "A simulação está parada.",
+            "active": "Entidades ativas",
+            "snapshot_ready": "Histórico salvo: {number} eventos capturados em {date}.",
+            "snapshot_missing": "Sem histórico salvo: é usado o recorder.",
+            "automatic": "Iniciada pelo modo do alarme",
+            "next": "Próximos eventos",
+            "shutters_next": "Próximo movimento dos persianas",
+            "shutter_open": "abrindo",
+            "shutter_close": "fechando",
+            "shutters_heat": "baixados por causa do calor",
+            "source_day": "Hoje reproduz"
+          },
+          "actions": {
+            "start": "Iniciar",
+            "stop": "Parar",
+            "snapshot": "Salvar o histórico agora",
+            "help": "Iniciar / Parar executam a simulação agora, como o interruptor (útil para testar). Salvar o histórico agora armazena localmente os últimos dias de histórico, para que a simulação continue a funcionar mesmo que o recorder os elimine."
+          },
+          "sections": {
+            "general": {
+              "title": "Geral",
+              "description": "Nome, início automático com o alarme e como a simulação decorre."
+            },
+            "automatic": {
+              "title": "Início automático",
+              "description": "Deixe o alarme iniciar e parar a simulação por si só."
+            },
+            "behavior": {
+              "title": "Comportamento",
+              "description": "Como o histórico é reproduzido."
+            },
+            "night": {
+              "title": "Lâmpadas acesos à noite",
+              "description": "Lâmpadas que ficam acesos se já estiverem acesos quando está escuro."
+            },
+            "shutters": {
+              "title": "Persianas",
+              "description": "Abre os persianas elétricos de manhã e fecha-os à noite, como alguém que lá vive, e baixa-os quando está calor e há muita luz."
+            },
+            "lighting": {
+              "title": "Iluminação e dispositivos",
+              "description": "Os lâmpadas e outros dispositivos para simular, o seu brilho e os lâmpadas que ficam acesos à noite."
+            },
+            "realism": {
+              "title": "Realismo",
+              "description": "Como o histórico gravado é reproduzido para não parecer repetido."
+            }
+          },
+          "shutters": {
+            "enabled": {
+              "heading": "Simular os persianas",
+              "description": "Os persianas selecionados seguem este horário enquanto a simulação decorre, em vez de reproduzirem o seu histórico."
+            },
+            "entities": {
+              "heading": "Persianas",
+              "description": "As entidades cover abrindo e fechar."
+            },
+            "open": {
+              "heading": "Abertura",
+              "description": "Quando os persianas abrem de manhã."
+            },
+            "close": {
+              "heading": "Fecho",
+              "description": "Quando os persianas fecham à noite."
+            },
+            "modes": {
+              "sunrise": "Por volta do nascer do sol",
+              "sunset": "Por volta do pôr do sol",
+              "time": "A uma hora fixa"
+            },
+            "offset": {
+              "heading": "Desvio (minutos)",
+              "description": "Minutos após o nascer/pôr do sol (negativo = antes)."
+            },
+            "time": {
+              "heading": "Hora",
+              "description": "Hora do dia (HH:MM)."
+            },
+            "random": {
+              "heading": "Deslocação aleatória (minutos)",
+              "description": "A abertura e o fecho são deslocados até este número de minutos, de forma diferente todos os dias."
+            },
+            "stagger": {
+              "heading": "Atraso entre persianas (segundos)",
+              "description": "Os persianas movem-se um após o outro, com alguns segundos de intervalo, dentro deste atraso."
+            },
+            "open_position": {
+              "heading": "Posição aberta (%)",
+              "description": "100 = totalmente aberto."
+            },
+            "closed_position": {
+              "heading": "Posição fechada (%)",
+              "description": "0 = totalmente fechado."
+            },
+            "heat": {
+              "heading": "Baixá-los quando está calor e há muita luz",
+              "description": "Durante o dia, baixa os persianas para a posição indicada quando há muita luz e calor, e volta a subi-los depois (requer persianas que indiquem a sua posição). Sem sensores, baseia-se no estado do tempo e no sol.",
+              "source_info": "A temperatura é sempre necessária, para que os persianas nunca sejam baixados num dia frio de sol: vem do seu sensor de temperatura ou, se não, da entidade meteorológica. «Muita luz» vem do seu sensor de luz ou, se não, do sol (o Home Assistant calcula a sua altura a partir da localização da sua casa, Configurações > Geral > Mapa) e de tempo de sol ou parcialmente nublado."
+            },
+            "heat_position": {
+              "heading": "Posição com calor (%)",
+              "description": "Quanto os persianas são baixados ao sol."
+            },
+            "lux_entity": {
+              "heading": "Sensor de luz",
+              "description": "Sensor de luminosidade exterior (opcional)."
+            },
+            "lux_threshold": {
+              "heading": "Limite de luminosidade",
+              "description": "Baixam acima deste valor (lux na maioria dos sensores, cerca de 30000 ao sol direto)."
+            },
+            "temp_entity": {
+              "heading": "Sensor de temperatura",
+              "description": "Sensor de temperatura exterior ou da divisão (opcional). Quando ambos os sensores estão definidos, ambos têm de estar acima do respetivo limite."
+            },
+            "temp_threshold": {
+              "heading": "Temperatura alvo (°C)",
+              "description": "Os persianas são baixados a partir desta temperatura, medida pelo seu sensor de temperatura ou, sem ele, pela entidade meteorológica. Aumente-a se baixarem demasiado cedo, diminua-a se baixarem demasiado tarde."
+            },
+            "restore": {
+              "heading": "Restaurar os persianas ao parar",
+              "description": "Repõe os persianas onde estavam antes de a simulação começar. Independente de «Restaurar estados», que só diz respeito aos lâmpadas e outros dispositivos."
+            },
+            "weather_entity": {
+              "heading": "Tempo",
+              "description": "Entidade meteorológica usada quando não há sensor. Vazio = a primeira disponível, normalmente a criada para a localização da sua casa."
+            },
+            "sun_elevation_min": {
+              "heading": "Altura mínima do sol (°)",
+              "description": "Sem sensor de luz, o sol tem de estar pelo menos a esta altura acima do horizonte (cerca de 25° no verão por volta do meio-dia). 0 ignora a altura do sol."
+            },
+            "no_source_warning": "A descida por calor está ativa mas não é possível conhecer nenhuma temperatura: não há sensor de temperatura nem entidade meteorológica. Os persianas nunca serão baixados. Escolha um sensor de temperatura ou adicione uma integração meteorológica no Home Assistant.",
+            "heat_now": "Medido atualmente",
+            "bright": "com muita luz",
+            "not_bright": "sem muita luz",
+            "hot": "com calor",
+            "not_hot": "sem calor"
+          },
+          "tabs": {
+            "status": "Estado",
+            "general": "Geral",
+            "lighting": "Iluminação",
+            "shutters": "Persianas",
+            "realism": "Realismo"
+          }
         }
       }
+    },
+    "health": {
+      "title": "Estado de saúde",
+      "description": "Bateria e comunicação dos dispositivos por trás dos seus sensores do Alarmo. Um sensor que precisa de atenção é mostrado aqui, na aba Sensores, em binary_sensor.alarmo_plus_sensor_problems e pode iniciar uma ação ou notificação (aba Ações, evento «Um sensor precisa de atenção»).",
+      "no_items": "Ainda não há sensores configurados.",
+      "summary": {
+        "ok": "{number} normais",
+        "watch": "{number} a observar",
+        "problem": "{number} precisam de atenção"
+      },
+      "columns": {
+        "status": "Estado",
+        "battery": "Bateria",
+        "last_seen": "Último relato",
+        "heartbeat": "Batimento (7 dias)"
+      },
+      "status": {
+        "ok": "Normal",
+        "learning": "Aprendendo",
+        "watch": "Observar",
+        "check": "Verificar",
+        "failed": "Não responde"
+      },
+      "reasons": {
+        "battery_low": "bateria fraca",
+        "unavailable": "não responde",
+        "entity_missing": "entidade não encontrada",
+        "silent": "silencioso há {time}"
+      },
+      "usually": "normalmente a cada {time}",
+      "settings": {
+        "title": "Configurações",
+        "rhythm": {
+          "heading": "Aprender o ritmo de relatos",
+          "description": "Aprende com que frequência cada dispositivo comunica e assinala um dispositivo que fica silencioso muito mais tempo do que o habitual, como a integração Pulse. Os dispositivos que só comunicam em eventos são assinalados após 2 dias (a observar) e 7 dias (verificar)."
+        }
+      },
+      "how": {
+        "title": "Como funciona",
+        "intro": "O Alarmo apenas escuta, nunca pergunta nada a um dispositivo (sem consumo de bateria nem de rádio). O estado é o pior de:",
+        "battery": "Bateria: 20 % ou menos = a observar, 10 % ou menos = verificar (ou o indicador de «bateria fraca» do dispositivo).",
+        "unavailable": "Comunicação: indisponível durante 20 minutos = verificar, durante 2 horas = não responde.",
+        "rhythm": "Ritmo (se ativado): silencioso por 2,5 vezes o intervalo habitual (pelo menos 45 min) = a observar, 4 vezes (2 h) = verificar, 8 vezes (6 h) = não responde. São precisos cerca de 7 relatos para conhecer o ritmo.",
+        "pulse": "Se a integração Pulse estiver instalada, o seu veredicto sobre o dispositivo também é usado.",
+        "report": "Para ser notificado, crie uma ação ou notificação na aba Ações com o evento «Um sensor precisa de atenção». Estão disponíveis os marcadores {{sensor_name}}, {{sensor_reason}} e {{problem_sensors}}."
+      },
+      "heading": "Saúde dos sensores",
+      "heartbeat_label": "Relatos do dispositivo nos últimos 7 dias: uma barra por 2 horas, vermelho = nada recebido, cinzento = não acompanhado",
+      "notifications": {
+        "title": "Notificações",
+        "description": "Escolha quando você é avisado de um sensor que precisa de atenção: logo, num resumo diário ou nunca, para cada tipo de problema. As mensagens vão para os seus celulares (app Companion), a menos que escolha outros destinatários. Um sensor que não responde também aparece em Configurações > Reparos do Home Assistant.",
+        "phone": "Celular (app Companion)",
+        "targets": {
+          "heading": "Destinatários",
+          "description": "Deixe vazio para notificar todos os celulares com a app Companion. Os outros serviços de notificação só recebem o título e o texto."
+        },
+        "levels": {
+          "now": "Imediatamente",
+          "daily": "No resumo diário",
+          "off": "Nunca"
+        },
+        "kinds": {
+          "failed": {
+            "heading": "Sensor não responde",
+            "description": "Indisponível durante 2 horas, ou silencioso muito mais tempo do que o habitual."
+          },
+          "check": {
+            "heading": "Sensor a verificar",
+            "description": "Indisponível durante 20 minutos, ou silencioso por muito tempo."
+          },
+          "battery": {
+            "heading": "Bateria fraca",
+            "description": "A bateria está a 10 % ou menos, ou o dispositivo indica que está fraca."
+          }
+        },
+        "summary_time": {
+          "heading": "Hora do resumo diário",
+          "description": "Uma mensagem com todos os problemas que aguardam o resumo. Não é enviado nada quando não há nada a comunicar."
+        },
+        "quiet": {
+          "heading": "Horas de silêncio",
+          "description": "As mensagens são retidas durante estas horas e enviadas depois (apenas a última por sensor). Os alertas críticos não são retidos.",
+          "to": "até"
+        },
+        "recovered": {
+          "heading": "Avisar quando volta a funcionar",
+          "description": "Envia uma mensagem quando um sensor sobre o qual foi avisado volta ao normal."
+        },
+        "critical": {
+          "heading": "Alerta crítico",
+          "description": "Um sensor que não responde é enviado como alerta crítico para os celulares (ignora o modo silencioso e as horas de silêncio)."
+        },
+        "repairs": {
+          "heading": "Mostrar em Reparos",
+          "description": "Um sensor que não responde aparece em Configurações > Reparos do Home Assistant e desaparece sozinho quando volta a comunicar."
+        },
+        "weekly": {
+          "heading": "Resumo semanal",
+          "description": "Uma vez por semana, à hora do resumo: quantos sensores estão normais e quais não estão."
+        },
+        "weekly_day": {
+          "heading": "Dia do resumo semanal"
+        },
+        "days": {
+          "0": "Segunda-feira",
+          "1": "Terça-feira",
+          "2": "Quarta-feira",
+          "3": "Quinta-feira",
+          "4": "Sexta-feira",
+          "5": "Sábado",
+          "6": "Domingo"
+        },
+        "send_test": "Enviar uma notificação de teste",
+        "send_summary": "Enviar o resumo agora",
+        "simulate": "Simular um problema de sensor",
+        "simulate_help": "Cria um falso problema de «sensor não responde»: você recebe a notificação nos destinatários escolhidos e uma reparo em Configurações > Reparos do Home Assistant, que desaparece sozinha ao fim de 2 minutos."
+      },
+      "tabs": {
+        "status": "Sensores",
+        "notifications": "Notificações",
+        "settings": "Configurações",
+        "how": "Como funciona"
+      }
+    },
+    "indicators": {
+      "description": "Lâmpadas de cor que mostram o estado do alarme: quando muda (armado, desarmado, atraso de saída, disparado...), os lâmpadas assumem a cor do novo estado durante alguns segundos e depois voltam exatamente a como estavam (ligadas ou desligadas, brilho e cor).",
+      "enabled": {
+        "heading": "Usar as luzes indicadoras",
+        "description": "Liga ou desliga toda a funcionalidade."
+      },
+      "lights": {
+        "heading": "Lâmpadas e tomadas",
+        "description": "Os lâmpadas ou tomadas que mostram o estado. Podem ser escolhidos vários: os lâmpadas de cor assumem a cor, os lâmpadas sem cor e as tomadas piscam. Depois cada um volta exatamente a como estava (ligado ou desligado, brilho e cor)."
+      },
+      "duration": {
+        "heading": "Duração (segundos)",
+        "description": "Durante quanto tempo a cor é mostrada antes de os lâmpadas voltarem ao que faziam."
+      },
+      "brightness": {
+        "heading": "Brilho (%)",
+        "description": "Brilho dos lâmpadas enquanto a cor é mostrada."
+      },
+      "test": "Testar",
+      "states": {
+        "title": "Cor de cada estado",
+        "description": "Escolha uma cor para os estados que quer ver e desative os outros. Os lâmpadas que não podem mostrar cores piscam em vez disso, tantas vezes quantas indicadas (0 = ficam apenas acesos). O botão Testar mostra-o já.",
+        "names": {
+          "disarmed": "Desarmado",
+          "armed_home": "Armado (em casa)",
+          "armed_away": "Armado (fora)",
+          "armed_night": "Armado (noite)",
+          "armed_custom_bypass": "Armado (personalizado)",
+          "armed_vacation": "Armado (férias)",
+          "arming": "Atraso de saída (armação)",
+          "pending": "Atraso de entrada (pendente)",
+          "triggered": "Alarme disparado"
+        }
+      },
+      "title": "Luzes",
+      "heading": "Luzes indicadoras",
+      "disabled_warning": "As luzes indicadoras estão desligadas: não reagem ao alarme. Os botões Testar abaixo funcionam na mesma. Ative «Usar as luzes indicadoras» para as usar.",
+      "last_change": {
+        "title": "Última alteração do alarme vista",
+        "none": "Nenhuma alteração do alarme vista desde que o Home Assistant iniciou.",
+        "results": {
+          "shown": "lâmpadas acesos",
+          "disabled": "ignorado, as luzes indicadoras estão desligadas",
+          "state_disabled": "ignorado, este estado está desligado",
+          "no_lights": "ignorado, nenhum candeeiro disponível",
+          "other_origin": "ignorado, o alarme não vinha de um dos modos escolhidos"
+        }
+      },
+      "blink_interval": {
+        "heading": "Velocidade de piscada (segundos)",
+        "description": "Para lâmpadas sem cor: durante quanto tempo ficam acesos e depois apagados a cada piscada."
+      },
+      "blinks": "Piscadas",
+      "only_from": {
+        "heading": "Desarmado: apenas após estes modos",
+        "description": "Mostrar a cor «Desarmado» apenas quando o alarme estava num destes modos imediatamente antes (também se disparou pelo meio). Vazio = após qualquer modo. Por exemplo, escolha «Fora» para ver as luzes apenas quando chega a casa."
+      }
+    },
+    "notifications": {
+      "title": "Notificações"
     }
   }
 }

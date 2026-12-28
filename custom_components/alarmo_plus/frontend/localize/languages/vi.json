@@ -25,6 +25,10 @@
         "label": "Lọc mục",
         "item": "Lọc theo {name}",
         "hidden_items": "{number} {number, plural,\n  one {mục}\n  other {mục}\n} bị ẩn"
+      },
+      "search": {
+        "label": "Tìm kiếm",
+        "clear": "Xóa tìm kiếm"
       }
     }
   },
@@ -131,6 +135,18 @@
           "actions": {
             "add": "Thêm"
           }
+        },
+        "import_alarmo": {
+          "title": "Nhập từ Alarmo",
+          "description": "Đã tìm thấy cấu hình Alarmo gốc. Việc nhập sẽ sao chép các khu vực, cảm biến, mã, tự động hóa và cài đặt của nó vào Alarmo Plus. Sau đó mục Alarmo gốc sẽ bị gỡ bỏ để Alarmo Plus tiếp quản các thực thể của nó (một bản sao dữ liệu đã nhập được giữ trong .storage/alarmo_plus.import_backup).",
+          "action": "Nhập từ Alarmo",
+          "confirm": "Nhập cấu hình Alarmo và gỡ bỏ mục Alarmo gốc? Cấu hình Alarmo Plus hiện tại của bạn sẽ bị thay thế.",
+          "done": "Đã nhập xong: {areas} khu vực, {sensors} cảm biến. Vui lòng khởi động lại Home Assistant ngay bây giờ, sau đó gỡ cài đặt các tệp Alarmo gốc.",
+          "failed": "Nhập không thành công."
+        },
+        "panel_access": {
+          "title": "Quyền truy cập bảng điều khiển",
+          "description": "Quản trị viên luôn có quyền truy cập. Cấp quyền truy cập bảng điều khiển Alarmo cho những người dùng Home Assistant khác này:"
         }
       },
       "dialogs": {
@@ -159,14 +175,39 @@
     },
     "sensors": {
       "title": "Cảm biến",
+      "tabs": {
+        "normal": "Báo động thường",
+        "silent": "Báo động im lặng",
+        "add": "Thêm cảm biến"
+      },
       "cards": {
         "sensors": {
+          "no_silent_items": "Chưa có cảm biến im lặng. Hãy thêm từ tab “Thêm cảm biến”.",
           "description": "Cảm biến đã được cấu hình. Nhấn vào mục để thay đổi.",
           "table": {
             "no_items": "Không có cảm biến nào.",
             "no_area_warning": "Chưa gán cảm biến vào bất kỳ khu vực nào.",
             "arm_modes": "Chế độ bảo vệ",
-            "always_on": "(Luôn luôn)"
+            "always_on": "(Luôn luôn)",
+            "type": "Loại",
+            "area": "Khu vực"
+          },
+          "health": {
+            "title": "Tình trạng",
+            "alert_title": "Cảm biến cần chú ý",
+            "status": {
+              "ok": "Ổn",
+              "watch": "Cần theo dõi",
+              "check": "Cần kiểm tra",
+              "failed": "Không phản hồi"
+            },
+            "reasons": {
+              "battery_low": "pin yếu",
+              "unavailable": "không khả dụng",
+              "entity_missing": "không tìm thấy thực thể",
+              "silent": "im lặng được {time}"
+            },
+            "usually": "(thường cứ {time} một lần)"
           }
         },
         "add_sensors": {
@@ -177,6 +218,7 @@
             "type": "Kiểu được phát hiện"
           },
           "actions": {
+            "silent_option": "Thêm làm cảm biến báo động im lặng",
             "add_to_alarm": "Thêm vào hệ thống",
             "filter_supported": "Ẩn mục không rõ kiểu"
           }
@@ -266,6 +308,10 @@
             "trigger_unavailable": {
               "heading": "Báo động khi không khả dụng",
               "description": "Khi trạng thái của cảm biến trở thành 'không khả dụng', nó sẽ kích hoạt cảm biến."
+            },
+            "silent": {
+              "heading": "Kích hoạt im lặng",
+              "description": "Khi cảm biến này kích hoạt báo động, báo động sẽ im lặng: các hành động được đặt là “chỉ báo động thường” sẽ không chạy. Hãy dùng tùy chọn “Báo động im lặng” trong các hành động của bạn để chọn điều gì xảy ra."
             }
           },
           "actions": {
@@ -343,6 +389,10 @@
               "description": "Thiết lập kiểu nhập liệu cho thẻ bảo vệ Lovelace.",
               "code_format_number": "Mã số",
               "code_format_text": "Mật khẩu"
+            },
+            "push_actions_without_code": {
+              "heading": "Cho phép các nút thông báo không cần mã",
+              "description": "Các nút của một thông báo (tắt, bật, ép bật...) không thể yêu cầu mã. Khi cần mã, chúng sẽ bị bỏ qua trừ khi bạn bật tùy chọn này. Bất kỳ ai có thể nhấn nút như vậy trên điện thoại đã đăng ký, hoặc kích hoạt sự kiện tương ứng, khi đó có thể bật hoặc tắt báo động mà không cần mã."
             }
           }
         },
@@ -466,6 +516,14 @@
                 "pending": {
                   "name": "Bắt đầu đếm giờ đi vào",
                   "description": "Bắt đầu đếm giờ đi vào, báo động sẽ sớm bị kích hoạt."
+                },
+                "sensor_problem": {
+                  "name": "Một cảm biến cần chú ý",
+                  "description": "Một cảm biến được Alarmo sử dụng có pin yếu hoặc đã ngừng giao tiếp."
+                },
+                "sensor_ok": {
+                  "name": "Một cảm biến đã ổn trở lại",
+                  "description": "Một cảm biến từng cần chú ý đã báo cáo bình thường trở lại."
                 }
               }
             },
@@ -475,7 +533,11 @@
             },
             "title": {
               "heading": "Tiêu đề",
-              "description": "Tiêu đề của tin nhắn thông báo"
+              "description": "Tiêu đề của tin nhắn thông báo",
+              "placeholders": {
+                "sensor_problem": "Cảm biến báo động cần chú ý",
+                "sensor_ok": "Cảm biến báo động đã ổn trở lại"
+              }
             },
             "message": {
               "heading": "Thông báo",
@@ -488,7 +550,9 @@
                 "untriggered": "Hệ thống báo động không còn bị kích hoạt.",
                 "arm_failure": "Hệ thống báo động không bật bảo vệ được, lý do: {{open_sensors}}.",
                 "arming": "Hệ thống báo động sẽ sớm được bật, vui lòng rời khởi nhà.",
-                "pending": "Hệ thống báo động sắp bị kích hoạt, hãy tắt nó nhanh!"
+                "pending": "Hệ thống báo động sắp bị kích hoạt, hãy tắt nó nhanh!",
+                "sensor_problem": "Cảm biến cần chú ý: {{sensor_name}} ({{sensor_reason}}).",
+                "sensor_ok": "{{sensor_name}} đã ổn trở lại."
               }
             },
             "open_sensors_format": {
@@ -521,17 +585,24 @@
                 "untriggered": "Thông báo đến {target} khi dừng báo động",
                 "arm_failure": "Thông báo đến {target} khi thất bại",
                 "arming": "Thông báo đến {target} khi đi ra",
-                "pending": "Thông báo đến {target} khi đi vào"
+                "pending": "Thông báo đến {target} khi đi vào",
+                "sensor_problem": "Thông báo cho {target} khi một cảm biến cần chú ý",
+                "sensor_ok": "Thông báo cho {target} khi một cảm biến đã ổn trở lại"
               }
             },
             "delete": {
               "heading": "Xóa tự động hóa",
               "description": "Xóa vĩnh viễn tự động hóa này"
+            },
+            "extra_targets": {
+              "heading": "Người nhận bổ sung",
+              "description": "Tùy chọn. Những người nhận này nhận cùng một thông báo, ví dụ điện thoại của các thành viên khác trong gia đình."
             }
           },
           "actions": {
             "test": "Chạy thử"
-          }
+          },
+          "test_prefix": "[THỬ]"
         },
         "new_action": {
           "title": "Cấu hình hành động",
@@ -568,12 +639,457 @@
                 "untriggered": "Đặt {entity} thành {state} khi dừng báo động",
                 "arm_failure": "Đặt {entity} thành {state} khi thất bại",
                 "arming": "Đặt {entity} thành {state} khi đi ra",
-                "pending": "Đặt {entity} thành {state} khi đi vào"
+                "pending": "Đặt {entity} thành {state} khi đi vào",
+                "sensor_problem": "Đặt {entity} thành {state} khi một cảm biến cần chú ý",
+                "sensor_ok": "Đặt {entity} thành {state} khi một cảm biến đã ổn trở lại"
               }
             }
           }
+        },
+        "filters": {
+          "sensors": {
+            "heading": "Chỉ cho các cảm biến này",
+            "description": "Tùy chọn. Hành động chỉ chạy khi một trong các cảm biến này gây ra sự kiện. Để trống cho bất kỳ cảm biến nào."
+          },
+          "silent": {
+            "heading": "Báo động im lặng",
+            "description": "Chọn xem hành động chạy cho báo động thường, báo động im lặng hay cả hai. Còi hú nên được giới hạn ở báo động thường.",
+            "any": "Thường và im lặng",
+            "normal": "Chỉ báo động thường",
+            "silent": "Chỉ báo động im lặng"
+          }
+        }
+      },
+      "table": {
+        "event": "Sự kiện",
+        "area": "Khu vực"
+      }
+    },
+    "presence": {
+      "title": "Mô phỏng có người ở nhà",
+      "cards": {
+        "simulations": {
+          "description": "Phát lại hành vi đã ghi của đèn, rèm cửa và các thiết bị khác của bạn vài ngày sau đó, để ngôi nhà trông như có người ở khi bạn đi vắng.",
+          "no_items": "Chưa có mô phỏng có người ở nhà nào.",
+          "imported": "{number, plural,\n  =0 {Không có mô phỏng nào để nhập.}\n  other {Đã nhập # mô phỏng.}\n}",
+          "fields": {
+            "entities": "Thực thể",
+            "status": "Đang hoạt động",
+            "lighting": "Đèn",
+            "shutters": "Rèm cửa",
+            "modes": "Tự động bắt đầu",
+            "next": "Hành động tiếp theo"
+          },
+          "actions": {
+            "new_simulation": "Mô phỏng mới",
+            "import": "Nhập từ presence_simulation"
+          },
+          "manual": "Thủ công"
+        },
+        "editor": {
+          "title_new": "Mô phỏng mới",
+          "title_edit": "Sửa mô phỏng",
+          "description": "Một mô phỏng phát lại lịch sử của các thực thể đã chọn. Bật nó bằng công tắc của nó (hoặc dịch vụ alarmo.presence_start), chẳng hạn từ một tự động hóa Alarmo.",
+          "fields": {
+            "name": {
+              "heading": "Tên",
+              "description": "Tên của công tắc bắt đầu và dừng mô phỏng này."
+            },
+            "entities": {
+              "heading": "Thực thể",
+              "description": "Đèn, rèm cửa, công tắc... cần mô phỏng. Các nhóm được mở rộng thành các thành viên của chúng."
+            },
+            "labels": {
+              "heading": "Nhãn",
+              "description": "Tất cả thực thể mang một trong các nhãn này cũng được mô phỏng."
+            },
+            "delta": {
+              "heading": "Số ngày lịch sử",
+              "description": "Số ngày lịch sử đã ghi để lấy dữ liệu (14 hoặc nhiều hơn cho nhiều biến thể hơn). Recorder phải giữ ít nhất chừng đó ngày."
+            },
+            "random": {
+              "heading": "Độ lệch ngẫu nhiên (giây)",
+              "description": "Mỗi sự kiện bị dịch đi một khoảng thời gian ngẫu nhiên tối đa bằng giá trị này. 0 để tắt."
+            },
+            "brightness": {
+              "heading": "Độ sáng đèn (%)",
+              "description": "Độ sáng cố định cho đèn. 0 giữ nguyên độ sáng đã ghi."
+            },
+            "interval": {
+              "heading": "Khoảng thời gian thăm dò (giây)",
+              "description": "Tốc độ phát hiện yêu cầu dừng. Giá trị nhỏ hơn dùng nhiều tài nguyên hơn."
+            },
+            "restore_states": {
+              "heading": "Khôi phục trạng thái",
+              "description": "Đưa đèn và các thiết bị khác về trạng thái trước đó khi mô phỏng dừng (rèm cửa có cài đặt riêng)."
+            },
+            "unavailable_as_off": {
+              "heading": "Không khả dụng nghĩa là tắt",
+              "description": "Cần cho các thiết bị chuyển sang không khả dụng thay vì tắt."
+            },
+            "modes": {
+              "heading": "Chế độ báo động",
+              "description": "Mô phỏng tự bắt đầu khi báo động vào một trong các chế độ này, và dừng khi rời khỏi chúng. Để trống để chỉ bắt đầu thủ công."
+            },
+            "keep_on_entities": {
+              "heading": "Đèn luôn bật",
+              "description": "Những đèn vẫn bật nếu đã bật sẵn khi trời tối (tối/đêm), thay vì bị mô phỏng tắt đi."
+            },
+            "illuminance_entity": {
+              "heading": "Cảm biến độ rọi",
+              "description": "Tùy chọn. Tối nghĩa là cảm biến đọc dưới ngưỡng tối được đặt ngay bên dưới (theo đơn vị của chính cảm biến, thường là lux – hãy điều chỉnh theo cảm biến của bạn). Không có cảm biến thì tối nghĩa là mặt trời ở dưới đường chân trời."
+            },
+            "illuminance_threshold": {
+              "heading": "Ngưỡng tối (lx)",
+              "description": "Dưới giá trị này, căn phòng được coi là tối. Dùng đơn vị của cảm biến bạn (lux với hầu hết). Chỉ dùng khi đã chọn cảm biến độ rọi."
+            },
+            "variety": {
+              "heading": "Thay đổi các ngày",
+              "description": "Mỗi ngày của mô phỏng phát lại một ngày đã ghi được chọn ngẫu nhiên từ lịch sử, không bao giờ trùng nhau hai lần liên tiếp, thay vì “cùng thứ trong tuần trước”. Điều này tránh việc một ngày thứ Năm trông giống hệt thứ Năm trước, tuần này qua tuần khác."
+            },
+            "same_day_type": {
+              "heading": "Ngày làm việc như ngày làm việc",
+              "description": "Một ngày làm việc phát lại một ngày làm việc khác, một ngày cuối tuần phát lại một ngày cuối tuần (nhưng không nhất thiết cùng thứ). Tắt để chọn từ bất kỳ ngày nào."
+            }
+          },
+          "errors": {
+            "no_name": "Vui lòng nhập tên.",
+            "no_entities": "Chọn ít nhất một thực thể hoặc nhãn."
+          },
+          "status": {
+            "title": "Trạng thái",
+            "running": "Mô phỏng đang chạy.",
+            "stopped": "Mô phỏng đã dừng.",
+            "active": "Thực thể đang hoạt động",
+            "snapshot_ready": "Lịch sử đã lưu: {number} sự kiện được ghi vào {date}.",
+            "snapshot_missing": "Không có lịch sử đã lưu: dùng recorder.",
+            "automatic": "Được bắt đầu bởi chế độ báo động",
+            "next": "Các sự kiện tiếp theo",
+            "shutters_next": "Lần di chuyển rèm cửa tiếp theo",
+            "shutter_open": "đang mở",
+            "shutter_close": "đang đóng",
+            "shutters_heat": "được hạ xuống vì nóng",
+            "source_day": "Hôm nay phát lại"
+          },
+          "actions": {
+            "start": "Bắt đầu",
+            "stop": "Dừng",
+            "snapshot": "Lưu lịch sử ngay",
+            "help": "Bắt đầu / Dừng chạy mô phỏng ngay lập tức, như công tắc (hữu ích để thử). Lưu lịch sử ngay lưu cục bộ lịch sử những ngày gần nhất, để mô phỏng vẫn hoạt động ngay cả khi recorder xóa chúng."
+          },
+          "sections": {
+            "general": {
+              "title": "Chung",
+              "description": "Tên, tự động bắt đầu cùng báo động và cách mô phỏng chạy."
+            },
+            "automatic": {
+              "title": "Tự động bắt đầu",
+              "description": "Để báo động tự bắt đầu và dừng mô phỏng."
+            },
+            "behavior": {
+              "title": "Hành vi",
+              "description": "Cách lịch sử được phát lại."
+            },
+            "night": {
+              "title": "Đèn bật ban đêm",
+              "description": "Những đèn vẫn bật nếu đã bật sẵn khi trời tối."
+            },
+            "shutters": {
+              "title": "Rèm cửa",
+              "description": "Mở rèm cửa điện vào buổi sáng và đóng chúng vào buổi tối, như người sống ở đó, và hạ chúng xuống khi trời nóng và sáng."
+            },
+            "lighting": {
+              "title": "Chiếu sáng và thiết bị",
+              "description": "Các đèn và thiết bị khác cần mô phỏng, độ sáng của chúng và các đèn vẫn bật ban đêm."
+            },
+            "realism": {
+              "title": "Độ chân thực",
+              "description": "Cách lịch sử đã ghi được phát lại để không trông như bị lặp lại."
+            }
+          },
+          "shutters": {
+            "enabled": {
+              "heading": "Mô phỏng rèm cửa",
+              "description": "Các rèm cửa đã chọn theo lịch này trong khi mô phỏng chạy, thay vì phát lại lịch sử của chúng."
+            },
+            "entities": {
+              "heading": "Rèm cửa",
+              "description": "Các thực thể cover cần mở và đóng."
+            },
+            "open": {
+              "heading": "Mở",
+              "description": "Khi nào rèm cửa mở vào buổi sáng."
+            },
+            "close": {
+              "heading": "Đóng",
+              "description": "Khi nào rèm cửa đóng vào buổi tối."
+            },
+            "modes": {
+              "sunrise": "Quanh lúc mặt trời mọc",
+              "sunset": "Quanh lúc mặt trời lặn",
+              "time": "Vào giờ cố định"
+            },
+            "offset": {
+              "heading": "Độ lệch (phút)",
+              "description": "Số phút sau lúc mặt trời mọc/lặn (số âm = trước)."
+            },
+            "time": {
+              "heading": "Giờ",
+              "description": "Giờ trong ngày (GG:PP)."
+            },
+            "random": {
+              "heading": "Dịch ngẫu nhiên (phút)",
+              "description": "Việc mở và đóng bị dịch tối đa chừng này phút, mỗi ngày một khác."
+            },
+            "stagger": {
+              "heading": "Độ trễ giữa các rèm cửa (giây)",
+              "description": "Các rèm cửa di chuyển lần lượt, cách nhau vài giây, trong phạm vi độ trễ này."
+            },
+            "open_position": {
+              "heading": "Vị trí mở (%)",
+              "description": "100 = mở hoàn toàn."
+            },
+            "closed_position": {
+              "heading": "Vị trí đóng (%)",
+              "description": "0 = đóng hoàn toàn."
+            },
+            "heat": {
+              "heading": "Hạ xuống khi nóng và sáng",
+              "description": "Ban ngày, hạ rèm cửa xuống vị trí đã cho khi trời sáng và nóng, rồi kéo lên lại sau đó (cần rèm cửa báo vị trí). Không có cảm biến thì dựa vào thời tiết và mặt trời.",
+              "source_info": "Nhiệt độ luôn cần thiết, để rèm cửa không bao giờ bị hạ xuống vào một ngày nắng nhưng lạnh: nó lấy từ cảm biến nhiệt độ của bạn, hoặc nếu không có thì từ thực thể thời tiết. “Sáng” lấy từ cảm biến ánh sáng của bạn, hoặc nếu không có thì từ mặt trời (Home Assistant tính độ cao của nó từ vị trí ngôi nhà bạn, Cài đặt > Chung > Bản đồ) và thời tiết nắng hoặc ít mây."
+            },
+            "heat_position": {
+              "heading": "Vị trí khi nóng (%)",
+              "description": "Rèm cửa được hạ xuống bao nhiêu dưới nắng."
+            },
+            "lux_entity": {
+              "heading": "Cảm biến ánh sáng",
+              "description": "Cảm biến độ rọi ngoài trời (tùy chọn)."
+            },
+            "lux_threshold": {
+              "heading": "Ngưỡng độ sáng",
+              "description": "Hạ xuống khi vượt giá trị này (lux với hầu hết cảm biến, khoảng 30000 dưới nắng trực tiếp)."
+            },
+            "temp_entity": {
+              "heading": "Cảm biến nhiệt độ",
+              "description": "Cảm biến nhiệt độ ngoài trời hoặc trong phòng (tùy chọn). Khi cả hai cảm biến được đặt, cả hai đều phải vượt ngưỡng của mình."
+            },
+            "temp_threshold": {
+              "heading": "Nhiệt độ mục tiêu (°C)",
+              "description": "Rèm cửa được hạ xuống từ nhiệt độ này, đo bởi cảm biến nhiệt độ của bạn hoặc, nếu không có, bởi thực thể thời tiết. Tăng lên nếu chúng hạ quá sớm, giảm xuống nếu quá muộn."
+            },
+            "restore": {
+              "heading": "Khôi phục rèm cửa khi dừng",
+              "description": "Đưa rèm cửa về chỗ chúng ở trước khi mô phỏng bắt đầu. Độc lập với “Khôi phục trạng thái”, vốn chỉ liên quan đến đèn và các thiết bị khác."
+            },
+            "weather_entity": {
+              "heading": "Thời tiết",
+              "description": "Thực thể thời tiết được dùng khi không có cảm biến. Để trống = thực thể đầu tiên có sẵn, thường là thực thể được tạo cho vị trí ngôi nhà của bạn."
+            },
+            "sun_elevation_min": {
+              "heading": "Độ cao tối thiểu của mặt trời (°)",
+              "description": "Không có cảm biến ánh sáng thì mặt trời phải cao ít nhất chừng này trên đường chân trời (khoảng 25° vào mùa hè quanh buổi trưa). 0 bỏ qua độ cao mặt trời."
+            },
+            "no_source_warning": "Chức năng hạ rèm khi nóng đang bật nhưng không thể biết nhiệt độ nào: không có cảm biến nhiệt độ cũng không có thực thể thời tiết. Rèm cửa sẽ không bao giờ được hạ xuống. Hãy chọn một cảm biến nhiệt độ hoặc thêm tích hợp thời tiết trong Home Assistant.",
+            "heat_now": "Đang đo",
+            "bright": "sáng",
+            "not_bright": "không sáng",
+            "hot": "nóng",
+            "not_hot": "không nóng"
+          },
+          "tabs": {
+            "status": "Trạng thái",
+            "general": "Chung",
+            "lighting": "Chiếu sáng",
+            "shutters": "Rèm cửa",
+            "realism": "Độ chân thực"
+          }
         }
       }
+    },
+    "health": {
+      "title": "Tình trạng",
+      "description": "Pin và giao tiếp của các thiết bị đằng sau các cảm biến Alarmo của bạn. Một cảm biến cần chú ý được hiển thị ở đây, trong tab Cảm biến, trong binary_sensor.alarmo_plus_sensor_problems và có thể khởi động một hành động hoặc thông báo (tab Hành động, sự kiện “Một cảm biến cần chú ý”).",
+      "no_items": "Chưa có cảm biến nào được cấu hình.",
+      "summary": {
+        "ok": "{number} ổn",
+        "watch": "{number} cần theo dõi",
+        "problem": "{number} cần chú ý"
+      },
+      "columns": {
+        "status": "Trạng thái",
+        "battery": "Pin",
+        "last_seen": "Báo cáo gần nhất",
+        "heartbeat": "Nhịp tim (7 ngày)"
+      },
+      "status": {
+        "ok": "Ổn",
+        "learning": "Đang học",
+        "watch": "Cần theo dõi",
+        "check": "Cần kiểm tra",
+        "failed": "Không phản hồi"
+      },
+      "reasons": {
+        "battery_low": "pin yếu",
+        "unavailable": "không phản hồi",
+        "entity_missing": "không tìm thấy thực thể",
+        "silent": "im lặng được {time}"
+      },
+      "usually": "thường cứ {time} một lần",
+      "settings": {
+        "title": "Cài đặt",
+        "rhythm": {
+          "heading": "Học nhịp báo cáo",
+          "description": "Học xem mỗi thiết bị báo cáo bao lâu một lần và đánh dấu thiết bị im lặng lâu hơn nhiều so với bình thường, giống tích hợp Pulse. Các thiết bị chỉ báo cáo khi có sự kiện được đánh dấu sau 2 ngày (cần theo dõi) và 7 ngày (cần kiểm tra)."
+        }
+      },
+      "how": {
+        "title": "Cách hoạt động",
+        "intro": "Alarmo chỉ lắng nghe, không bao giờ hỏi thiết bị bất cứ điều gì (không tốn pin hay sóng vô tuyến). Trạng thái là mức tệ nhất trong:",
+        "battery": "Pin: 20 % trở xuống = cần theo dõi, 10 % trở xuống = cần kiểm tra (hoặc cờ “pin yếu” của thiết bị).",
+        "unavailable": "Giao tiếp: không khả dụng 20 phút = cần kiểm tra, 2 giờ = không phản hồi.",
+        "rhythm": "Nhịp (khi bật): im lặng 2,5 lần khoảng cách thông thường (ít nhất 45 phút) = cần theo dõi, 4 lần (2 giờ) = cần kiểm tra, 8 lần (6 giờ) = không phản hồi. Cần khoảng 7 báo cáo để biết nhịp.",
+        "pulse": "Nếu tích hợp Pulse được cài đặt, nhận định của nó về thiết bị cũng được sử dụng.",
+        "report": "Để được thông báo, hãy tạo một hành động hoặc thông báo trong tab Hành động với sự kiện “Một cảm biến cần chú ý”. Các trình giữ chỗ {{sensor_name}}, {{sensor_reason}} và {{problem_sensors}} có sẵn."
+      },
+      "heading": "Tình trạng cảm biến",
+      "heartbeat_label": "Báo cáo của thiết bị trong 7 ngày qua: một cột mỗi 2 giờ, đỏ = không nhận được gì, xám = không theo dõi",
+      "notifications": {
+        "title": "Thông báo",
+        "description": "Chọn khi nào bạn được báo về một cảm biến cần chú ý: ngay lập tức, trong bản tóm tắt hằng ngày hoặc không bao giờ, cho từng loại sự cố. Tin nhắn gửi đến điện thoại của bạn (ứng dụng Companion) trừ khi bạn chọn người nhận khác. Một cảm biến không phản hồi cũng xuất hiện trong Cài đặt > Sửa chữa của Home Assistant.",
+        "phone": "Điện thoại (ứng dụng Companion)",
+        "targets": {
+          "heading": "Người nhận",
+          "description": "Để trống để thông báo cho mọi điện thoại có ứng dụng Companion. Các dịch vụ thông báo khác chỉ nhận tiêu đề và nội dung."
+        },
+        "levels": {
+          "now": "Ngay lập tức",
+          "daily": "Trong bản tóm tắt hằng ngày",
+          "off": "Không bao giờ"
+        },
+        "kinds": {
+          "failed": {
+            "heading": "Cảm biến không phản hồi",
+            "description": "Không khả dụng 2 giờ, hoặc im lặng lâu hơn nhiều so với bình thường."
+          },
+          "check": {
+            "heading": "Cảm biến cần kiểm tra",
+            "description": "Không khả dụng 20 phút, hoặc im lặng trong thời gian dài."
+          },
+          "battery": {
+            "heading": "Pin yếu",
+            "description": "Pin ở mức 10 % trở xuống, hoặc thiết bị báo là yếu."
+          }
+        },
+        "summary_time": {
+          "heading": "Giờ của bản tóm tắt hằng ngày",
+          "description": "Một tin nhắn với mọi sự cố đang chờ bản tóm tắt. Không gửi gì khi không có gì để báo."
+        },
+        "quiet": {
+          "heading": "Giờ yên tĩnh",
+          "description": "Tin nhắn bị giữ lại trong những giờ này và gửi sau đó (chỉ tin mới nhất cho mỗi cảm biến). Cảnh báo nghiêm trọng không bị giữ lại.",
+          "to": "đến"
+        },
+        "recovered": {
+          "heading": "Báo khi hoạt động lại",
+          "description": "Gửi một tin nhắn khi một cảm biến mà bạn đã được báo trở lại bình thường."
+        },
+        "critical": {
+          "heading": "Cảnh báo nghiêm trọng",
+          "description": "Một cảm biến không phản hồi được gửi đến điện thoại dưới dạng cảnh báo nghiêm trọng (bỏ qua chế độ im lặng và giờ yên tĩnh)."
+        },
+        "repairs": {
+          "heading": "Hiển thị trong Sửa chữa",
+          "description": "Một cảm biến không phản hồi xuất hiện trong Cài đặt > Sửa chữa của Home Assistant và tự biến mất khi nó báo cáo lại."
+        },
+        "weekly": {
+          "heading": "Tổng quan hằng tuần",
+          "description": "Mỗi tuần một lần, vào giờ tóm tắt: có bao nhiêu cảm biến ổn và cảm biến nào không ổn."
+        },
+        "weekly_day": {
+          "heading": "Ngày của tổng quan hằng tuần"
+        },
+        "days": {
+          "0": "Thứ Hai",
+          "1": "Thứ Ba",
+          "2": "Thứ Tư",
+          "3": "Thứ Năm",
+          "4": "Thứ Sáu",
+          "5": "Thứ Bảy",
+          "6": "Chủ Nhật"
+        },
+        "send_test": "Gửi thông báo thử",
+        "send_summary": "Gửi bản tóm tắt ngay",
+        "simulate": "Mô phỏng sự cố cảm biến",
+        "simulate_help": "Tạo một sự cố giả “cảm biến không phản hồi”: bạn nhận thông báo tại những người nhận đã chọn và một mục sửa chữa trong Cài đặt > Sửa chữa của Home Assistant, tự biến mất sau 2 phút."
+      },
+      "tabs": {
+        "status": "Cảm biến",
+        "notifications": "Thông báo",
+        "settings": "Cài đặt",
+        "how": "Cách hoạt động"
+      }
+    },
+    "indicators": {
+      "description": "Đèn màu hiển thị trạng thái của báo động: khi nó thay đổi (đã bật, đã tắt, trì hoãn khi ra, đã kích hoạt...), các đèn lấy màu của trạng thái mới trong vài giây, rồi trở về đúng như cũ (bật hoặc tắt, độ sáng và màu).",
+      "enabled": {
+        "heading": "Dùng đèn báo hiệu",
+        "description": "Bật hoặc tắt toàn bộ tính năng."
+      },
+      "lights": {
+        "heading": "Đèn và ổ cắm",
+        "description": "Các đèn hoặc ổ cắm hiển thị trạng thái. Có thể chọn nhiều: đèn màu lấy màu, đèn không màu và ổ cắm nhấp nháy. Sau đó mỗi cái trở về đúng như cũ (bật hoặc tắt, độ sáng và màu)."
+      },
+      "duration": {
+        "heading": "Thời lượng (giây)",
+        "description": "Màu được hiển thị bao lâu trước khi các đèn trở về việc chúng đang làm."
+      },
+      "brightness": {
+        "heading": "Độ sáng (%)",
+        "description": "Độ sáng của các đèn trong khi màu được hiển thị."
+      },
+      "test": "Thử",
+      "states": {
+        "title": "Màu của từng trạng thái",
+        "description": "Chọn một màu cho các trạng thái bạn muốn thấy và tắt những trạng thái khác. Các đèn không thể hiển thị màu sẽ nhấp nháy thay thế, đúng số lần được chỉ định (0 = chỉ giữ bật). Nút Thử hiển thị ngay.",
+        "names": {
+          "disarmed": "Đã tắt",
+          "armed_home": "Đã bật (ở nhà)",
+          "armed_away": "Đã bật (đi vắng)",
+          "armed_night": "Đã bật (ban đêm)",
+          "armed_custom_bypass": "Đã bật (tùy chỉnh)",
+          "armed_vacation": "Đã bật (kỳ nghỉ)",
+          "arming": "Trì hoãn khi ra (đang bật)",
+          "pending": "Trì hoãn khi vào (đang chờ)",
+          "triggered": "Báo động đã kích hoạt"
+        }
+      },
+      "title": "Đèn",
+      "heading": "Đèn báo hiệu",
+      "disabled_warning": "Đèn báo hiệu đang tắt: chúng không phản ứng với báo động. Các nút Thử bên dưới vẫn hoạt động. Hãy bật “Dùng đèn báo hiệu” để sử dụng chúng.",
+      "last_change": {
+        "title": "Thay đổi báo động gần nhất đã thấy",
+        "none": "Chưa thấy thay đổi báo động nào kể từ khi Home Assistant khởi động.",
+        "results": {
+          "shown": "đèn đã sáng",
+          "disabled": "bị bỏ qua, đèn báo hiệu đang tắt",
+          "state_disabled": "bị bỏ qua, trạng thái này đang tắt",
+          "no_lights": "bị bỏ qua, không có đèn khả dụng",
+          "other_origin": "bị bỏ qua, báo động không đến từ một trong các chế độ đã chọn"
+        }
+      },
+      "blink_interval": {
+        "heading": "Tốc độ nhấp nháy (giây)",
+        "description": "Với đèn không màu: bật rồi tắt trong bao lâu ở mỗi lần nhấp nháy."
+      },
+      "blinks": "Số lần nhấp nháy",
+      "only_from": {
+        "heading": "Đã tắt: chỉ sau các chế độ này",
+        "description": "Chỉ hiển thị màu “Đã tắt” khi ngay trước đó báo động đang ở một trong các chế độ này (kể cả khi nó đã kích hoạt ở giữa). Để trống = sau bất kỳ chế độ nào. Ví dụ, chọn “Đi vắng” để chỉ thấy đèn khi bạn về nhà."
+      }
+    },
+    "notifications": {
+      "title": "Thông báo"
     }
   }
 }

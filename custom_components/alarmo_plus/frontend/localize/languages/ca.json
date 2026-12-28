@@ -25,6 +25,10 @@
         "label": "Filter items",
         "item": "Filter by {name}",
         "hidden_items": "{number} {number, plural,\n  one {item is}\n  other {items are}\n} hidden"
+      },
+      "search": {
+        "label": "Cerca",
+        "clear": "Esborra la cerca"
       }
     }
   },
@@ -131,6 +135,18 @@
           "actions": {
             "add": "Afegeix"
           }
+        },
+        "import_alarmo": {
+          "title": "Importa des d'Alarmo",
+          "description": "S'ha trobat una configuració original d'Alarmo. La importació copia les seves àrees, sensors, codis, automatitzacions i paràmetres a Alarmo Plus. Després se suprimeix l'entrada original d'Alarmo perquè Alarmo Plus n'assumeixi les entitats (es conserva una còpia de les dades importades a .storage/alarmo_plus.import_backup).",
+          "action": "Importa des d'Alarmo",
+          "confirm": "Voleu importar la configuració d'Alarmo i suprimir l'entrada original d'Alarmo? La vostra configuració actual d'Alarmo Plus serà substituïda.",
+          "done": "Importació acabada: {areas} àrea/es, {sensors} sensor(s). Reinicieu ara Home Assistant i després desinstal·leu els fitxers originals d'Alarmo.",
+          "failed": "La importació ha fallat."
+        },
+        "panel_access": {
+          "title": "Accés al tauler",
+          "description": "Els administradors sempre hi tenen accés. Concediu accés al tauler d'Alarmo a aquests altres usuaris de Home Assistant:"
         }
       },
       "dialogs": {
@@ -159,14 +175,39 @@
     },
     "sensors": {
       "title": "Sensors",
+      "tabs": {
+        "normal": "Alarma normal",
+        "silent": "Alarma silenciosa",
+        "add": "Afegeix un sensor"
+      },
       "cards": {
         "sensors": {
+          "no_silent_items": "No hi ha sensors silenciosos. Afegiu-ne des de la pestanya «Afegeix un sensor».",
           "description": "Sensors configurats actualment. Feu clic a una entitat per fer canvis.",
           "table": {
             "no_items": "No hi ha cap sensor per mostrar",
+            "no_area_warning": "Sensor is not assigned to any area.",
             "arm_modes": "Modes d'armat",
             "always_on": "(Sempre)",
-            "no_area_warning": "Sensor is not assigned to any area."
+            "type": "Tipus",
+            "area": "Àrea"
+          },
+          "health": {
+            "title": "Estat de salut",
+            "alert_title": "Sensors que necessiten atenció",
+            "status": {
+              "ok": "Correcte",
+              "watch": "A vigilar",
+              "check": "Cal revisar",
+              "failed": "No respon"
+            },
+            "reasons": {
+              "battery_low": "bateria baixa",
+              "unavailable": "no disponible",
+              "entity_missing": "no s'ha trobat l'entitat",
+              "silent": "en silenci des de fa {time}"
+            },
+            "usually": "(normalment cada {time})"
           }
         },
         "add_sensors": {
@@ -177,8 +218,10 @@
             "type": "Detected type"
           },
           "actions": {
+            "silent_option": "Afegeix com a sensor d'alarma silenciosa",
             "add_to_alarm": "Afegeix a l'alarma",
-            "show_all": "Mostra-ho tot"
+            "show_all": "Mostra-ho tot",
+            "filter_supported": "Amaga els elements de tipus desconegut"
           }
         },
         "editor": {
@@ -266,6 +309,10 @@
             "trigger_unavailable": {
               "heading": "Activador quan no estigui disponible",
               "description": "Quan l'estat del sensor no estigui disponible, això activarà el sensor."
+            },
+            "silent": {
+              "heading": "Activació silenciosa",
+              "description": "Quan aquest sensor activa l'alarma, aquesta és silenciosa: les accions configurades com a «només alarmes normals» no s'executen. Feu servir l'opció «Alarmes silencioses» de les vostres accions per triar què passa."
             }
           },
           "actions": {
@@ -343,6 +390,10 @@
               "description": "Estableix el tipus de codi per a la targeta d'alarma Lovelace.",
               "code_format_number": "Codi PIN",
               "code_format_text": "Contrasenya"
+            },
+            "push_actions_without_code": {
+              "heading": "Permet els botons de notificació sense codi",
+              "description": "Els botons d'una notificació (desarma, arma, força l'armat...) no poden demanar un codi. Quan cal un codi, s'ignoren tret que activeu això. Qualsevol que pugui prémer un d'aquests botons en un telèfon registrat, o llançar l'esdeveniment corresponent, pot llavors armar o desarmar sense el codi."
             }
           }
         },
@@ -466,6 +517,14 @@
                 "pending": {
                   "name": "S'ha iniciat el retard d'entrada",
                   "description": "El retard d'entrada s'ha iniciat, l'alarma s'activarà aviat."
+                },
+                "sensor_problem": {
+                  "name": "Un sensor necessita atenció",
+                  "description": "Un sensor que fa servir Alarmo té la bateria baixa o ha deixat de comunicar-se."
+                },
+                "sensor_ok": {
+                  "name": "Un sensor torna a estar bé",
+                  "description": "Un sensor que necessitava atenció torna a informar amb normalitat."
                 }
               }
             },
@@ -475,7 +534,11 @@
             },
             "title": {
               "heading": "Títol",
-              "description": "Títol del missatge de notificació"
+              "description": "Títol del missatge de notificació",
+              "placeholders": {
+                "sensor_problem": "Un sensor de l'alarma necessita atenció",
+                "sensor_ok": "Un sensor de l'alarma torna a estar bé"
+              }
             },
             "message": {
               "heading": "Missatge",
@@ -488,7 +551,9 @@
                 "untriggered": "The alarm is not longer triggered.",
                 "arm_failure": "The alarm could not be armed right now, due to: {{open_sensors}}.",
                 "arming": "The alarm will be armed soon, please leave the house.",
-                "pending": "The alarm is about to trigger, disarm it quickly!"
+                "pending": "The alarm is about to trigger, disarm it quickly!",
+                "sensor_problem": "Sensor que necessita atenció: {{sensor_name}} ({{sensor_reason}}).",
+                "sensor_ok": "{{sensor_name}} torna a estar bé."
               }
             },
             "open_sensors_format": {
@@ -521,17 +586,24 @@
                 "untriggered": "Notify {target} when triggering stops",
                 "arm_failure": "Notify {target} on failure",
                 "arming": "Notify {target} when leaving",
-                "pending": "Notify {target} when arriving"
+                "pending": "Notify {target} when arriving",
+                "sensor_problem": "Notifica a {target} quan un sensor necessiti atenció",
+                "sensor_ok": "Notifica a {target} quan un sensor torni a estar bé"
               }
             },
             "delete": {
               "heading": "Delete automation",
               "description": "Permanently remove this automation"
+            },
+            "extra_targets": {
+              "heading": "Destinataris addicionals",
+              "description": "Opcional. Aquests destinataris reben la mateixa notificació, per exemple els telèfons dels altres membres de la família."
             }
           },
           "actions": {
             "test": "Prova-ho"
-          }
+          },
+          "test_prefix": "[PROVA]"
         },
         "new_action": {
           "title": "Crea una acció",
@@ -568,12 +640,457 @@
                 "untriggered": "Set {entity} to {state} when triggering stops",
                 "arm_failure": "Set {entity} to {state} on failure",
                 "arming": "Set {entity} to {state} when leaving",
-                "pending": "Set {entity} to {state} when arriving"
+                "pending": "Set {entity} to {state} when arriving",
+                "sensor_problem": "Estableix {entity} a {state} quan un sensor necessiti atenció",
+                "sensor_ok": "Estableix {entity} a {state} quan un sensor torni a estar bé"
               }
             }
           }
+        },
+        "filters": {
+          "sensors": {
+            "heading": "Només per a aquests sensors",
+            "description": "Opcional. L'acció només s'executa quan un d'aquests sensors ha causat l'esdeveniment. Deixeu-ho buit per a qualsevol sensor."
+          },
+          "silent": {
+            "heading": "Alarmes silencioses",
+            "description": "Trieu si l'acció s'executa per a alarmes normals, alarmes silencioses o ambdues. Les sirenes s'haurien de limitar a les alarmes normals.",
+            "any": "Normals i silencioses",
+            "normal": "Només alarmes normals",
+            "silent": "Només alarmes silencioses"
+          }
+        }
+      },
+      "table": {
+        "event": "Esdeveniment",
+        "area": "Àrea"
+      }
+    },
+    "presence": {
+      "title": "Simulació de presència",
+      "cards": {
+        "simulations": {
+          "description": "Reprodueix uns dies després el comportament gravat dels vostres llums, persianes i altres dispositius, perquè la casa sembli habitada mentre sou fora.",
+          "no_items": "Encara no hi ha simulacions de presència.",
+          "imported": "{number, plural,\n  =0 {Cap simulació per importar.}\n  one {# simulació importada.}\n  other {# simulacions importades.}\n}",
+          "fields": {
+            "entities": "Entitats",
+            "status": "Activa",
+            "lighting": "Llums",
+            "shutters": "Persianes",
+            "modes": "Inici automàtic",
+            "next": "Pròxima acció"
+          },
+          "actions": {
+            "new_simulation": "Nova simulació",
+            "import": "Importa des de presence_simulation"
+          },
+          "manual": "Manual"
+        },
+        "editor": {
+          "title_new": "Nova simulació",
+          "title_edit": "Edita la simulació",
+          "description": "Una simulació reprodueix l'historial de les entitats seleccionades. Activeu-la amb el seu interruptor (o el servei alarmo.presence_start), per exemple des d'una automatització d'Alarmo.",
+          "fields": {
+            "name": {
+              "heading": "Nom",
+              "description": "Nom de l'interruptor que inicia i atura aquesta simulació."
+            },
+            "entities": {
+              "heading": "Entitats",
+              "description": "Llums, persianes, interruptors... per simular. Els grups s'expandeixen als seus membres."
+            },
+            "labels": {
+              "heading": "Etiquetes",
+              "description": "Totes les entitats amb una d'aquestes etiquetes també se simulen."
+            },
+            "delta": {
+              "heading": "Dies d'historial",
+              "description": "Nombre de dies d'historial gravat d'on prendre dades (14 o més dona més varietat). El recorder ha de conservar almenys aquests dies."
+            },
+            "random": {
+              "heading": "Desplaçament aleatori (segons)",
+              "description": "Cada esdeveniment es desplaça una durada aleatòria fins a aquest valor. 0 ho desactiva."
+            },
+            "brightness": {
+              "heading": "Brillantor dels llums (%)",
+              "description": "Brillantor fixa per als llums. 0 manté la brillantor gravada."
+            },
+            "interval": {
+              "heading": "Interval de consulta (segons)",
+              "description": "Amb quina rapidesa es detecta una petició d'aturada. Els valors més petits fan servir més recursos."
+            },
+            "restore_states": {
+              "heading": "Restaura els estats",
+              "description": "Torna els llums i altres dispositius al seu estat anterior quan la simulació s'atura (les persianes tenen el seu propi paràmetre)."
+            },
+            "unavailable_as_off": {
+              "heading": "No disponible vol dir apagat",
+              "description": "Necessari per als dispositius que passen a no disponibles en lloc d'apagar-se."
+            },
+            "modes": {
+              "heading": "Modes d'alarma",
+              "description": "La simulació s'inicia sola quan l'alarma entra en un d'aquests modes, i s'atura quan en surt. Deixeu-ho buit per iniciar-la només manualment."
+            },
+            "keep_on_entities": {
+              "heading": "Llums que es mantenen encesos",
+              "description": "Llums que continuen encesos si ja ho estan quan és fosc (vespre/nit), en lloc de ser apagats per la simulació."
+            },
+            "illuminance_entity": {
+              "heading": "Sensor d'il·luminació",
+              "description": "Opcional. Fosc vol dir que el sensor llegeix per sota del llindar de foscor definit just a sota (en la unitat del propi sensor, normalment lux; ajusteu-lo al vostre sensor). Sense sensor, fosc vol dir que el sol és sota l'horitzó."
+            },
+            "illuminance_threshold": {
+              "heading": "Llindar de foscor (lx)",
+              "description": "Per sota d'aquest valor l'habitació es considera fosca. Feu servir la unitat del vostre sensor (lux en la majoria). Només s'utilitza quan hi ha un sensor d'il·luminació seleccionat."
+            },
+            "variety": {
+              "heading": "Varia els dies",
+              "description": "Cada dia de la simulació reprodueix un dia gravat triat a l'atzar de l'historial, mai el mateix dues vegades seguides, en lloc de «el mateix dia de la setmana passada». Així s'evita que un dijous sembli exactament l'anterior dijous, setmana rere setmana."
+            },
+            "same_day_type": {
+              "heading": "Dies feiners com a dies feiners",
+              "description": "Un dia feiner reprodueix un altre dia feiner, un dia de cap de setmana reprodueix un dia de cap de setmana (però no necessàriament el mateix dia de la setmana). Desactiveu-ho per triar entre qualsevol dia."
+            }
+          },
+          "errors": {
+            "no_name": "Introduïu un nom.",
+            "no_entities": "Seleccioneu almenys una entitat o etiqueta."
+          },
+          "status": {
+            "title": "Estat",
+            "running": "La simulació s'està executant.",
+            "stopped": "La simulació està aturada.",
+            "active": "Entitats actives",
+            "snapshot_ready": "Historial desat: {number} esdeveniments capturats el {date}.",
+            "snapshot_missing": "Sense historial desat: es fa servir el recorder.",
+            "automatic": "Iniciada pel mode de l'alarma",
+            "next": "Pròxims esdeveniments",
+            "shutters_next": "Pròxim moviment de les persianes",
+            "shutter_open": "obrint",
+            "shutter_close": "tancant",
+            "shutters_heat": "baixades per la calor",
+            "source_day": "Avui es reprodueix"
+          },
+          "actions": {
+            "start": "Inicia",
+            "stop": "Atura",
+            "snapshot": "Desa l'historial ara",
+            "help": "Inicia / Atura executen la simulació ara mateix, com l'interruptor (útil per provar). Desa l'historial ara emmagatzema localment els últims dies d'historial, perquè la simulació continuï funcionant encara que el recorder els elimini."
+          },
+          "sections": {
+            "general": {
+              "title": "General",
+              "description": "Nom, inici automàtic amb l'alarma i com s'executa la simulació."
+            },
+            "automatic": {
+              "title": "Inici automàtic",
+              "description": "Deixeu que l'alarma iniciï i aturi la simulació per ella mateixa."
+            },
+            "behavior": {
+              "title": "Comportament",
+              "description": "Com es reprodueix l'historial."
+            },
+            "night": {
+              "title": "Llums encesos a la nit",
+              "description": "Llums que continuen encesos si ja ho estan quan és fosc."
+            },
+            "shutters": {
+              "title": "Persianes",
+              "description": "Obre les persianes elèctriques al matí i les tanca al vespre, com algú que hi viu, i les baixa quan fa calor i hi ha molta llum."
+            },
+            "lighting": {
+              "title": "Il·luminació i dispositius",
+              "description": "Els llums i altres dispositius per simular, la seva brillantor i els llums que es mantenen encesos a la nit."
+            },
+            "realism": {
+              "title": "Realisme",
+              "description": "Com es reprodueix l'historial gravat perquè no sembli repetit."
+            }
+          },
+          "shutters": {
+            "enabled": {
+              "heading": "Simula les persianes",
+              "description": "Les persianes seleccionades segueixen aquest horari mentre la simulació s'executa, en lloc de reproduir el seu historial."
+            },
+            "entities": {
+              "heading": "Persianes",
+              "description": "Les entitats cover per obrir i tancar."
+            },
+            "open": {
+              "heading": "Obertura",
+              "description": "Quan s'obren les persianes al matí."
+            },
+            "close": {
+              "heading": "Tancament",
+              "description": "Quan es tanquen les persianes al vespre."
+            },
+            "modes": {
+              "sunrise": "Cap a la sortida del sol",
+              "sunset": "Cap a la posta del sol",
+              "time": "A una hora fixa"
+            },
+            "offset": {
+              "heading": "Desplaçament (minuts)",
+              "description": "Minuts després de la sortida/posta del sol (negatiu = abans)."
+            },
+            "time": {
+              "heading": "Hora",
+              "description": "Hora del dia (HH:MM)."
+            },
+            "random": {
+              "heading": "Desplaçament aleatori (minuts)",
+              "description": "L'obertura i el tancament es desplacen fins a aquests minuts, de manera diferent cada dia."
+            },
+            "stagger": {
+              "heading": "Retard entre persianes (segons)",
+              "description": "Les persianes es mouen una darrere l'altra, amb uns segons de diferència, dins d'aquest retard."
+            },
+            "open_position": {
+              "heading": "Posició oberta (%)",
+              "description": "100 = totalment oberta."
+            },
+            "closed_position": {
+              "heading": "Posició tancada (%)",
+              "description": "0 = totalment tancada."
+            },
+            "heat": {
+              "heading": "Baixa-les quan fa calor i hi ha molta llum",
+              "description": "Durant el dia, baixa les persianes a la posició indicada quan hi ha molta llum i calor, i les torna a pujar després (requereix persianes que informin de la seva posició). Sense sensors, es basa en el temps i en el sol.",
+              "source_info": "La temperatura sempre és necessària, perquè les persianes mai no es baixin en un dia fred de sol: ve del vostre sensor de temperatura o, si no, de l'entitat meteorològica. «Molta llum» ve del vostre sensor de llum o, si no, del sol (Home Assistant en calcula l'altura a partir de la ubicació de casa vostra, Paràmetres > General > Mapa) i d'un temps assolellat o parcialment ennuvolat."
+            },
+            "heat_position": {
+              "heading": "Posició amb calor (%)",
+              "description": "Quant es baixen les persianes al sol."
+            },
+            "lux_entity": {
+              "heading": "Sensor de llum",
+              "description": "Sensor d'il·luminació exterior (opcional)."
+            },
+            "lux_threshold": {
+              "heading": "Llindar de lluminositat",
+              "description": "Es baixen per sobre d'aquest valor (lux en la majoria de sensors, uns 30000 a ple sol)."
+            },
+            "temp_entity": {
+              "heading": "Sensor de temperatura",
+              "description": "Sensor de temperatura exterior o de l'habitació (opcional). Quan s'han definit tots dos sensors, tots dos han de superar el seu llindar."
+            },
+            "temp_threshold": {
+              "heading": "Temperatura objectiu (°C)",
+              "description": "Les persianes es baixen a partir d'aquesta temperatura, mesurada pel vostre sensor de temperatura o, sense, per l'entitat meteorològica. Pugeu-la si baixen massa aviat, baixeu-la si massa tard."
+            },
+            "restore": {
+              "heading": "Restaura les persianes en aturar-se",
+              "description": "Torna les persianes on eren abans que s'iniciés la simulació. Independent de «Restaura els estats», que només afecta els llums i altres dispositius."
+            },
+            "weather_entity": {
+              "heading": "Temps",
+              "description": "Entitat meteorològica utilitzada quan no hi ha sensor. Buit = la primera disponible, normalment la creada per a la ubicació de casa vostra."
+            },
+            "sun_elevation_min": {
+              "heading": "Altura mínima del sol (°)",
+              "description": "Sense sensor de llum, el sol ha d'estar almenys a aquesta altura sobre l'horitzó (uns 25° a l'estiu cap al migdia). 0 ignora l'altura del sol."
+            },
+            "no_source_warning": "La baixada per calor està activada però no es pot saber cap temperatura: no hi ha sensor de temperatura ni entitat meteorològica. Les persianes no es baixaran mai. Trieu un sensor de temperatura o afegiu una integració meteorològica a Home Assistant.",
+            "heat_now": "Mesurat actualment",
+            "bright": "amb molta llum",
+            "not_bright": "sense molta llum",
+            "hot": "amb calor",
+            "not_hot": "sense calor"
+          },
+          "tabs": {
+            "status": "Estat",
+            "general": "General",
+            "lighting": "Il·luminació",
+            "shutters": "Persianes",
+            "realism": "Realisme"
+          }
         }
       }
+    },
+    "health": {
+      "title": "Estat de salut",
+      "description": "Bateria i comunicació dels dispositius que hi ha darrere dels vostres sensors d'Alarmo. Un sensor que necessita atenció es mostra aquí, a la pestanya Sensors, a binary_sensor.alarmo_plus_sensor_problems i pot iniciar una acció o notificació (pestanya Accions, esdeveniment «Un sensor necessita atenció»).",
+      "no_items": "Encara no hi ha sensors configurats.",
+      "summary": {
+        "ok": "{number} correctes",
+        "watch": "{number} a vigilar",
+        "problem": "{number} necessiten atenció"
+      },
+      "columns": {
+        "status": "Estat",
+        "battery": "Bateria",
+        "last_seen": "Últim informe",
+        "heartbeat": "Batec (7 dies)"
+      },
+      "status": {
+        "ok": "Correcte",
+        "learning": "Aprenent",
+        "watch": "A vigilar",
+        "check": "Cal revisar",
+        "failed": "No respon"
+      },
+      "reasons": {
+        "battery_low": "bateria baixa",
+        "unavailable": "no respon",
+        "entity_missing": "no s'ha trobat l'entitat",
+        "silent": "en silenci des de fa {time}"
+      },
+      "usually": "normalment cada {time}",
+      "settings": {
+        "title": "Paràmetres",
+        "rhythm": {
+          "heading": "Aprèn el ritme d'informes",
+          "description": "Aprèn amb quina freqüència parla cada dispositiu i assenyala un dispositiu que roman en silenci molt més del normal, com la integració Pulse. Els dispositius que només informen en esdeveniments s'assenyalen als 2 dies (a vigilar) i als 7 dies (cal revisar)."
+        }
+      },
+      "how": {
+        "title": "Com funciona",
+        "intro": "Alarmo només escolta, mai pregunta res a un dispositiu (sense consum de bateria ni de ràdio). L'estat és el pitjor de:",
+        "battery": "Bateria: 20 % o menys = a vigilar, 10 % o menys = cal revisar (o l'indicador de «bateria baixa» del dispositiu).",
+        "unavailable": "Comunicació: no disponible durant 20 minuts = cal revisar, durant 2 hores = no respon.",
+        "rhythm": "Ritme (si està activat): en silenci durant 2,5 vegades l'interval habitual (almenys 45 min) = a vigilar, 4 vegades (2 h) = cal revisar, 8 vegades (6 h) = no respon. Calen uns 7 informes per conèixer el ritme.",
+        "pulse": "Si la integració Pulse està instal·lada, també s'utilitza el seu veredicte sobre el dispositiu.",
+        "report": "Per ser notificat, creeu una acció o notificació a la pestanya Accions amb l'esdeveniment «Un sensor necessita atenció». Hi ha disponibles els marcadors {{sensor_name}}, {{sensor_reason}} i {{problem_sensors}}."
+      },
+      "heading": "Salut dels sensors",
+      "heartbeat_label": "Informes del dispositiu en els últims 7 dies: una barra cada 2 hores, vermell = res rebut, gris = sense seguiment",
+      "notifications": {
+        "title": "Notificacions",
+        "description": "Trieu quan se us avisa d'un sensor que necessita atenció: de seguida, en un resum diari o mai, per a cada tipus de problema. Els missatges van als vostres telèfons (aplicació Companion) tret que trieu altres destinataris. Un sensor que no respon també apareix a Paràmetres > Reparacions de Home Assistant.",
+        "phone": "Telèfon (aplicació Companion)",
+        "targets": {
+          "heading": "Destinataris",
+          "description": "Deixeu-ho buit per notificar tots els telèfons amb l'aplicació Companion. Els altres serveis de notificació només reben el títol i el text."
+        },
+        "levels": {
+          "now": "De seguida",
+          "daily": "En el resum diari",
+          "off": "Mai"
+        },
+        "kinds": {
+          "failed": {
+            "heading": "Sensor que no respon",
+            "description": "No disponible durant 2 hores, o en silenci molt més del normal."
+          },
+          "check": {
+            "heading": "Sensor a revisar",
+            "description": "No disponible durant 20 minuts, o en silenci durant molt de temps."
+          },
+          "battery": {
+            "heading": "Bateria baixa",
+            "description": "La bateria és al 10 % o menys, o el dispositiu diu que és baixa."
+          }
+        },
+        "summary_time": {
+          "heading": "Hora del resum diari",
+          "description": "Un missatge amb tots els problemes que esperen el resum. No s'envia res quan no hi ha res a comunicar."
+        },
+        "quiet": {
+          "heading": "Hores de silenci",
+          "description": "Els missatges es retenen durant aquestes hores i s'envien després (només l'últim per sensor). Les alertes crítiques no es retenen.",
+          "to": "fins a"
+        },
+        "recovered": {
+          "heading": "Avisa quan torni a funcionar",
+          "description": "Envia un missatge quan un sensor del qual se us va avisar torna a la normalitat."
+        },
+        "critical": {
+          "heading": "Alerta crítica",
+          "description": "Un sensor que no respon s'envia com a alerta crítica als telèfons (ignora el mode silenci i les hores de silenci)."
+        },
+        "repairs": {
+          "heading": "Mostra a Reparacions",
+          "description": "Un sensor que no respon apareix a Paràmetres > Reparacions de Home Assistant i desapareix sol quan torna a informar."
+        },
+        "weekly": {
+          "heading": "Resum setmanal",
+          "description": "Un cop per setmana, a l'hora del resum: quants sensors estan correctes i quins no."
+        },
+        "weekly_day": {
+          "heading": "Dia del resum setmanal"
+        },
+        "days": {
+          "0": "Dilluns",
+          "1": "Dimarts",
+          "2": "Dimecres",
+          "3": "Dijous",
+          "4": "Divendres",
+          "5": "Dissabte",
+          "6": "Diumenge"
+        },
+        "send_test": "Envia una notificació de prova",
+        "send_summary": "Envia el resum ara",
+        "simulate": "Simula un problema de sensor",
+        "simulate_help": "Crea un fals problema de «sensor que no respon»: rebeu la notificació als destinataris triats i una reparació a Paràmetres > Reparacions de Home Assistant, que desapareix sola als 2 minuts."
+      },
+      "tabs": {
+        "status": "Sensors",
+        "notifications": "Notificacions",
+        "settings": "Paràmetres",
+        "how": "Com funciona"
+      }
+    },
+    "indicators": {
+      "description": "Llums de color que mostren l'estat de l'alarma: quan canvia (armada, desarmada, retard de sortida, activada...), els llums adopten durant uns segons el color del nou estat i després tornen exactament a com eren (encesos o apagats, brillantor i color).",
+      "enabled": {
+        "heading": "Fes servir els llums indicadors",
+        "description": "Activa o desactiva tota la funció."
+      },
+      "lights": {
+        "heading": "Llums i endolls",
+        "description": "Els llums o endolls que mostren l'estat. Se'n poden triar diversos: els llums de color adopten el color, els llums sense color i els endolls parpellegen. Després cadascun torna exactament a com era (encès o apagat, brillantor i color)."
+      },
+      "duration": {
+        "heading": "Durada (segons)",
+        "description": "Quant de temps es mostra el color abans que els llums tornin al que feien."
+      },
+      "brightness": {
+        "heading": "Brillantor (%)",
+        "description": "Brillantor dels llums mentre es mostra el color."
+      },
+      "test": "Prova",
+      "states": {
+        "title": "Color de cada estat",
+        "description": "Trieu un color per als estats que voleu veure i desactiveu els altres. Els llums que no poden mostrar colors parpellegen en lloc d'això, tantes vegades com s'indiqui (0 = simplement es queden encesos). El botó Prova ho mostra ara mateix.",
+        "names": {
+          "disarmed": "Desarmada",
+          "armed_home": "Armada (a casa)",
+          "armed_away": "Armada (fora)",
+          "armed_night": "Armada (nit)",
+          "armed_custom_bypass": "Armada (personalitzada)",
+          "armed_vacation": "Armada (vacances)",
+          "arming": "Retard de sortida (armant)",
+          "pending": "Retard d'entrada (pendent)",
+          "triggered": "Alarma activada"
+        }
+      },
+      "title": "Llums",
+      "heading": "Llums indicadors",
+      "disabled_warning": "Els llums indicadors estan desactivats: no reaccionen a l'alarma. Els botons Prova de sota funcionen igualment. Activeu «Fes servir els llums indicadors» per utilitzar-los.",
+      "last_change": {
+        "title": "Últim canvi d'alarma vist",
+        "none": "No s'ha vist cap canvi d'alarma des que Home Assistant es va iniciar.",
+        "results": {
+          "shown": "llums encesos",
+          "disabled": "ignorat, els llums indicadors estan desactivats",
+          "state_disabled": "ignorat, aquest estat està desactivat",
+          "no_lights": "ignorat, cap llum disponible",
+          "other_origin": "ignorat, l'alarma no venia d'un dels modes triats"
+        }
+      },
+      "blink_interval": {
+        "heading": "Velocitat de parpelleig (segons)",
+        "description": "Per a llums sense color: quant de temps estan encesos i després apagats a cada parpelleig."
+      },
+      "blinks": "Parpelleigs",
+      "only_from": {
+        "heading": "Desarmada: només després d'aquests modes",
+        "description": "Mostra el color «Desarmada» només quan l'alarma era en un d'aquests modes just abans (també si es va activar entremig). Buit = després de qualsevol mode. Per exemple, trieu «Fora» per veure els llums només quan arribeu a casa."
+      }
+    },
+    "notifications": {
+      "title": "Notificacions"
     }
   }
 }

@@ -25,6 +25,10 @@
         "label": "Elemek szűrése",
         "item": "Szűrés: {name}",
         "hidden_items": "{number} {number, plural,\n  one {item is}\n  other {items are}\n} rejtve"
+      },
+      "search": {
+        "label": "Keresés",
+        "clear": "Keresés törlése"
       }
     }
   },
@@ -131,6 +135,18 @@
           "actions": {
             "add": "Hozzáadás"
           }
+        },
+        "import_alarmo": {
+          "title": "Importálás az Alarmóból",
+          "description": "Az eredeti Alarmo konfigurációja megtalálható. Az importálás átmásolja a területeit, érzékelőit, kódjait, automatizálásait és beállításait az Alarmo Plusba. Az eredeti Alarmo-bejegyzés ezután eltávolításra kerül, hogy az Alarmo Plus átvegye az entitásait (az importált adatok másolata a .storage/alarmo_plus.import_backup helyen marad).",
+          "action": "Importálás az Alarmóból",
+          "confirm": "Importálja az Alarmo konfigurációját, és eltávolítja az eredeti Alarmo-bejegyzést? A jelenlegi Alarmo Plus konfigurációja le lesz cserélve.",
+          "done": "Az importálás kész: {areas} terület, {sensors} érzékelő. Indítsa újra a Home Assistantot, majd távolítsa el az eredeti Alarmo fájlokat.",
+          "failed": "Az importálás sikertelen."
+        },
+        "panel_access": {
+          "title": "Panel-hozzáférés",
+          "description": "A rendszergazdák mindig hozzáférnek. Adjon hozzáférést az Alarmo panelhez ezeknek a további Home Assistant-felhasználóknak:"
         }
       },
       "dialogs": {
@@ -159,14 +175,39 @@
     },
     "sensors": {
       "title": "Érzékelők",
+      "tabs": {
+        "normal": "Normál riasztás",
+        "silent": "Néma riasztás",
+        "add": "Érzékelő hozzáadása"
+      },
       "cards": {
         "sensors": {
+          "no_silent_items": "Nincsenek néma érzékelők. Adjon hozzá néhányat az „Érzékelő hozzáadása” lapon.",
           "description": "Jelenleg konfigurált érzékelők. Kattints egy elemre a szerkesztéshez.",
           "table": {
             "no_items": "Nincsenek megjeleníthető érzékelők.",
             "no_area_warning": "Az érzékelő nincs hozzárendelve egyetlen zónához sem.",
             "arm_modes": "Élesítési módok",
-            "always_on": "(Mindig aktív)"
+            "always_on": "(Mindig aktív)",
+            "type": "Típus",
+            "area": "Terület"
+          },
+          "health": {
+            "title": "Állapot",
+            "alert_title": "Figyelmet igénylő érzékelők",
+            "status": {
+              "ok": "Rendben",
+              "watch": "Figyelendő",
+              "check": "Ellenőrzendő",
+              "failed": "Nem válaszol"
+            },
+            "reasons": {
+              "battery_low": "lemerülőben az akkumulátor",
+              "unavailable": "nem érhető el",
+              "entity_missing": "az entitás nem található",
+              "silent": "{time} óta hallgat"
+            },
+            "usually": "(általában {time} időközönként)"
           }
         },
         "add_sensors": {
@@ -177,6 +218,7 @@
             "type": "Észlelt típus"
           },
           "actions": {
+            "silent_option": "Hozzáadás néma riasztású érzékelőként",
             "add_to_alarm": "Hozzáadás a riasztóhoz",
             "filter_supported": "Ismeretlen típusú elemek elrejtése"
           }
@@ -266,6 +308,10 @@
             "trigger_unavailable": {
               "heading": "Riasztás elérhetetlenség esetén",
               "description": "Ha az érzékelő állapota 'nem elérhetővé' válik, az riasztást vált ki."
+            },
+            "silent": {
+              "heading": "Néma kiváltás",
+              "description": "Amikor ez az érzékelő kiváltja a riasztást, az néma: a „csak normál riasztások” beállítású műveletek nem futnak le. A műveletei „Néma riasztások” beállításával választhatja ki, mi történjen."
             }
           },
           "actions": {
@@ -343,6 +389,10 @@
               "description": "A Lovelace riasztókártyán használt bevitel típusa.",
               "code_format_number": "Pin-kód",
               "code_format_text": "Jelszó"
+            },
+            "push_actions_without_code": {
+              "heading": "Értesítési gombok engedélyezése kód nélkül",
+              "description": "Az értesítések gombjai (kikapcsolás, élesítés, kényszerített élesítés...) nem kérhetnek kódot. Ha kód szükséges, figyelmen kívül marad, hacsak be nem kapcsolja ezt. Aki egy ilyen gombot meg tud nyomni egy regisztrált telefonon, vagy ki tudja váltani a megfelelő eseményt, az kód nélkül élesíthet vagy kikapcsolhat."
             }
           }
         },
@@ -466,6 +516,14 @@
                 "pending": {
                   "name": "Belépési késleltetés elindult",
                   "description": "A belépési időzítő elindult, hamarosan bekapcsol a riasztás."
+                },
+                "sensor_problem": {
+                  "name": "Egy érzékelő figyelmet igényel",
+                  "description": "Az Alarmo által használt érzékelő akkumulátora lemerülőben van, vagy nem kommunikál többé."
+                },
+                "sensor_ok": {
+                  "name": "Egy érzékelő újra rendben van",
+                  "description": "Egy figyelmet igénylő érzékelő újra rendesen jelentkezik."
                 }
               }
             },
@@ -475,7 +533,11 @@
             },
             "title": {
               "heading": "Cím",
-              "description": "Az értesítési üzenet címe"
+              "description": "Az értesítési üzenet címe",
+              "placeholders": {
+                "sensor_problem": "A riasztó érzékelője figyelmet igényel",
+                "sensor_ok": "A riasztó érzékelője újra rendben van"
+              }
             },
             "message": {
               "heading": "Üzenet",
@@ -488,7 +550,9 @@
                 "untriggered": "A riasztási állapot megszűnt.",
                 "arm_failure": "A riasztó nem tudott élesedni. Ok: {{open_sensors}}.",
                 "arming": "A riasztó hamarosan élesítésre kerül, kérjük hagyd el az épületet.",
-                "pending": "A riasztás hamarosan aktiválódik, hatástalanítsd gyorsan!"
+                "pending": "A riasztás hamarosan aktiválódik, hatástalanítsd gyorsan!",
+                "sensor_problem": "Figyelmet igénylő érzékelő: {{sensor_name}} ({{sensor_reason}}).",
+                "sensor_ok": "{{sensor_name}} újra rendben van."
               }
             },
             "open_sensors_format": {
@@ -521,17 +585,24 @@
                 "untriggered": "{target} értesítése amikor megszűnik a riasztás",
                 "arm_failure": "{target} értesítése élesítési hiba esetén",
                 "arming": "{target} értesítése kilépéskor",
-                "pending": "{target} értesítése érkezéskor"
+                "pending": "{target} értesítése érkezéskor",
+                "sensor_problem": "{target} értesítése, ha egy érzékelő figyelmet igényel",
+                "sensor_ok": "{target} értesítése, ha egy érzékelő újra rendben van"
               }
             },
             "delete": {
               "heading": "Automatizálás törlése",
               "description": "Ez az automatizálás véglegesen törlésre kerül"
+            },
+            "extra_targets": {
+              "heading": "További címzettek",
+              "description": "Nem kötelező. Ezek a címzettek ugyanazt az értesítést kapják, például a többi családtag telefonjai."
             }
           },
           "actions": {
             "test": "Próba"
-          }
+          },
+          "test_prefix": "[TESZT]"
         },
         "new_action": {
           "title": "Művelet konfigurálása",
@@ -568,12 +639,457 @@
                 "untriggered": "{entity} beállítása {state} állapotra riasztás megszűnésekor",
                 "arm_failure": "{entity} beállítása {state} állapotra élesítési hiba esetén",
                 "arming": "{entity} beállítása {state} állapotra távozáskor",
-                "pending": "{entity} beállítása {state} állapotra érkezéskor"
+                "pending": "{entity} beállítása {state} állapotra érkezéskor",
+                "sensor_problem": "{entity} beállítása {state} értékre, ha egy érzékelő figyelmet igényel",
+                "sensor_ok": "{entity} beállítása {state} értékre, ha egy érzékelő újra rendben van"
               }
             }
           }
+        },
+        "filters": {
+          "sensors": {
+            "heading": "Csak ezekhez az érzékelőkhöz",
+            "description": "Nem kötelező. A művelet csak akkor fut le, ha az eseményt ezen érzékelők egyike okozta. Hagyja üresen bármely érzékelőhöz."
+          },
+          "silent": {
+            "heading": "Néma riasztások",
+            "description": "Válassza ki, hogy a művelet normál riasztásoknál, néma riasztásoknál vagy mindkettőnél fusson-e le. A szirénákat normál riasztásokra kell korlátozni.",
+            "any": "Normál és néma",
+            "normal": "Csak normál riasztások",
+            "silent": "Csak néma riasztások"
+          }
+        }
+      },
+      "table": {
+        "event": "Esemény",
+        "area": "Terület"
+      }
+    },
+    "presence": {
+      "title": "Jelenlétszimuláció",
+      "cards": {
+        "simulations": {
+          "description": "Néhány nappal később lejátssza a lámpái, redőnyei és egyéb eszközei rögzített viselkedését, hogy a ház lakottnak tűnjön, amíg távol van.",
+          "no_items": "Még nincsenek jelenlétszimulációk.",
+          "imported": "{number, plural,\n  =0 {Nincs importálandó szimuláció.}\n  one {# szimuláció importálva.}\n  other {# szimuláció importálva.}\n}",
+          "fields": {
+            "entities": "Entitások",
+            "status": "Aktív",
+            "lighting": "Lámpák",
+            "shutters": "Redőnyök",
+            "modes": "Automatikus indítás",
+            "next": "Következő művelet"
+          },
+          "actions": {
+            "new_simulation": "Új szimuláció",
+            "import": "Importálás a presence_simulationből"
+          },
+          "manual": "Kézi"
+        },
+        "editor": {
+          "title_new": "Új szimuláció",
+          "title_edit": "Szimuláció szerkesztése",
+          "description": "A szimuláció a kiválasztott entitások előzményeit játssza le. Kapcsolja be a kapcsolójával (vagy az alarmo.presence_start szolgáltatással), például egy Alarmo-automatizálásból.",
+          "fields": {
+            "name": {
+              "heading": "Név",
+              "description": "A szimulációt indító és leállító kapcsoló neve."
+            },
+            "entities": {
+              "heading": "Entitások",
+              "description": "Lámpák, redőnyök, kapcsolók... a szimulációhoz. A csoportok a tagjaikra bomlanak."
+            },
+            "labels": {
+              "heading": "Címkék",
+              "description": "A szimuláció azokra az entitásokra is vonatkozik, amelyeken ezen címkék valamelyike szerepel."
+            },
+            "delta": {
+              "heading": "Előzmények napjai",
+              "description": "A felhasznált rögzített előzmények napjainak száma (14 vagy több nagyobb változatosságot ad). A recordernek legalább ennyi napot meg kell őriznie."
+            },
+            "random": {
+              "heading": "Véletlenszerű eltolás (másodperc)",
+              "description": "Minden eseményt véletlenszerű idővel tolunk el, legfeljebb ennyivel. A 0 kikapcsolja."
+            },
+            "brightness": {
+              "heading": "Lámpák fényereje (%)",
+              "description": "Rögzített fényerő a lámpáknak. A 0 megtartja a rögzített fényerőt."
+            },
+            "interval": {
+              "heading": "Lekérdezési időköz (másodperc)",
+              "description": "Milyen gyorsan veszi észre a leállítási kérést. A kisebb értékek több erőforrást használnak."
+            },
+            "restore_states": {
+              "heading": "Állapotok visszaállítása",
+              "description": "A lámpák és egyéb eszközök korábbi állapotának visszaállítása a szimuláció leállásakor (a redőnyöknek külön beállításuk van)."
+            },
+            "unavailable_as_off": {
+              "heading": "Nem elérhető = kikapcsolva",
+              "description": "Azoknál az eszközöknél szükséges, amelyek kikapcsolás helyett elérhetetlenné válnak."
+            },
+            "modes": {
+              "heading": "Riasztási módok",
+              "description": "A szimuláció magától elindul, amikor a riasztó belép ezen módok egyikébe, és leáll, amikor elhagyja őket. Hagyja üresen, ha csak kézzel akarja indítani."
+            },
+            "keep_on_entities": {
+              "heading": "Bekapcsolva maradó lámpák",
+              "description": "Azok a lámpák, amelyek bekapcsolva maradnak, ha sötétben (este/éjjel) már be vannak kapcsolva, ahelyett, hogy a szimuláció lekapcsolná őket."
+            },
+            "illuminance_entity": {
+              "heading": "Megvilágításérzékelő",
+              "description": "Nem kötelező. A sötét azt jelenti, hogy az érzékelő az alatta megadott sötétségi küszöb alatti értéket mér (az érzékelő saját egységében, általában lux – igazítsa az érzékelőjéhez). Érzékelő nélkül a sötét azt jelenti, hogy a nap a horizont alatt van."
+            },
+            "illuminance_threshold": {
+              "heading": "Sötétségi küszöb (lx)",
+              "description": "Ez alatt az érték alatt a helyiséget sötétnek tekintjük. Használja az érzékelője egységét (többnyire lux). Csak akkor használatos, ha megvilágításérzékelő van kiválasztva."
+            },
+            "variety": {
+              "heading": "Napok változatossága",
+              "description": "A szimuláció minden napja egy véletlenszerűen kiválasztott rögzített napot játszik le az előzményekből, soha nem kétszer ugyanazt egymás után, a „múlt heti ugyanaz a hét napja” helyett. Így egy csütörtök nem néz ki hétről hétre pontosan úgy, mint az előző csütörtök."
+            },
+            "same_day_type": {
+              "heading": "Munkanapok mint munkanapok",
+              "description": "Egy munkanap egy másik munkanapot játszik le, egy hétvégi nap egy hétvégi napot (de nem feltétlenül ugyanazt a hét napját). Kapcsolja ki, ha bármely napból akar választani."
+            }
+          },
+          "errors": {
+            "no_name": "Adjon meg egy nevet.",
+            "no_entities": "Válasszon ki legalább egy entitást vagy címkét."
+          },
+          "status": {
+            "title": "Állapot",
+            "running": "A szimuláció fut.",
+            "stopped": "A szimuláció le van állítva.",
+            "active": "Aktív entitások",
+            "snapshot_ready": "Mentett előzmények: {number} esemény rögzítve ekkor: {date}.",
+            "snapshot_missing": "Nincsenek mentett előzmények: a recorder van használatban.",
+            "automatic": "A riasztási mód indította",
+            "next": "Következő események",
+            "shutters_next": "Redőnyök következő mozgása",
+            "shutter_open": "nyílnak",
+            "shutter_close": "záródnak",
+            "shutters_heat": "lehúzva a hőség miatt",
+            "source_day": "Ma ezt játssza le"
+          },
+          "actions": {
+            "start": "Indítás",
+            "stop": "Leállítás",
+            "snapshot": "Előzmények mentése most",
+            "help": "Az Indítás / Leállítás azonnal futtatja a szimulációt, mint a kapcsoló (tesztelésre hasznos). Az Előzmények mentése most helyben tárolja az utolsó napok előzményeit, így a szimuláció akkor is működik, ha a recorder törli őket."
+          },
+          "sections": {
+            "general": {
+              "title": "Általános",
+              "description": "Név, automatikus indítás a riasztóval, és a szimuláció futásának módja."
+            },
+            "automatic": {
+              "title": "Automatikus indítás",
+              "description": "Hagyja, hogy a riasztó maga indítsa és állítsa le a szimulációt."
+            },
+            "behavior": {
+              "title": "Viselkedés",
+              "description": "Hogyan játszódik le az előzmény."
+            },
+            "night": {
+              "title": "Éjjel bekapcsolva maradó lámpák",
+              "description": "Azok a lámpák, amelyek bekapcsolva maradnak, ha sötétben már be vannak kapcsolva."
+            },
+            "shutters": {
+              "title": "Redőnyök",
+              "description": "Reggel kinyitja az elektromos redőnyöket, este bezárja őket, mint aki ott lakik, és lehúzza őket, ha meleg és fényes van."
+            },
+            "lighting": {
+              "title": "Világítás és eszközök",
+              "description": "A szimulálandó lámpák és egyéb eszközök, azok fényereje, és az éjjel bekapcsolva maradó lámpák."
+            },
+            "realism": {
+              "title": "Valósághűség",
+              "description": "Hogyan játszódik le a rögzített előzmény, hogy ne tűnjön ismétlődőnek."
+            }
+          },
+          "shutters": {
+            "enabled": {
+              "heading": "Redőnyök szimulálása",
+              "description": "A kiválasztott redőnyök a szimuláció futása alatt ezt az ütemezést követik, ahelyett, hogy az előzményeiket játszanák le."
+            },
+            "entities": {
+              "heading": "Redőnyök",
+              "description": "A nyitandó és zárandó cover entitások."
+            },
+            "open": {
+              "heading": "Nyitás",
+              "description": "Mikor nyílnak a redőnyök reggel."
+            },
+            "close": {
+              "heading": "Zárás",
+              "description": "Mikor záródnak a redőnyök este."
+            },
+            "modes": {
+              "sunrise": "Napkelte körül",
+              "sunset": "Napnyugta körül",
+              "time": "Rögzített időpontban"
+            },
+            "offset": {
+              "heading": "Eltolás (perc)",
+              "description": "Percek napkelte/napnyugta után (negatív = előtte)."
+            },
+            "time": {
+              "heading": "Idő",
+              "description": "A nap időpontja (ÓÓ:PP)."
+            },
+            "random": {
+              "heading": "Véletlenszerű eltolás (perc)",
+              "description": "A nyitás és zárás legfeljebb ennyi perccel tolódik el, minden nap másképp."
+            },
+            "stagger": {
+              "heading": "Késleltetés a redőnyök között (másodperc)",
+              "description": "A redőnyök egymás után mozognak, néhány másodperc eltéréssel, ezen a késleltetésen belül."
+            },
+            "open_position": {
+              "heading": "Nyitott állás (%)",
+              "description": "100 = teljesen nyitva."
+            },
+            "closed_position": {
+              "heading": "Zárt állás (%)",
+              "description": "0 = teljesen zárva."
+            },
+            "heat": {
+              "heading": "Húzza le őket, ha meleg és fényes van",
+              "description": "Nappal a megadott állásba húzza le a redőnyöket, ha fényes és meleg van, majd újra felhúzza őket (az állásukat jelentő redőnyöket igényel). Érzékelők nélkül az időjárásra és a napra támaszkodik.",
+              "source_info": "A hőmérséklet mindig szükséges, hogy a redőnyök soha ne húzódjanak le hideg, napos napon: a hőmérséklet-érzékelőjéből, ennek hiányában az időjárás-entitásból származik. A „fényes” a fényérzékelőjéből, ennek hiányában a napból származik (a Home Assistant a nap magasságát az otthona helye alapján számítja, Beállítások > Általános > Térkép) és napos vagy részben felhős időjárásból."
+            },
+            "heat_position": {
+              "heading": "Állás hőség esetén (%)",
+              "description": "Mennyire húzódnak le a redőnyök a napon."
+            },
+            "lux_entity": {
+              "heading": "Fényérzékelő",
+              "description": "Kültéri megvilágításérzékelő (nem kötelező)."
+            },
+            "lux_threshold": {
+              "heading": "Fényerő-küszöb",
+              "description": "Ezen érték felett húzódnak le (a legtöbb érzékelőnél lux, közvetlen napfényben kb. 30000)."
+            },
+            "temp_entity": {
+              "heading": "Hőmérséklet-érzékelő",
+              "description": "Kültéri vagy szobahőmérséklet-érzékelő (nem kötelező). Ha mindkét érzékelő be van állítva, mindkettőnek a küszöbe felett kell lennie."
+            },
+            "temp_threshold": {
+              "heading": "Célhőmérséklet (°C)",
+              "description": "A redőnyök ettől a hőmérséklettől húzódnak le, amelyet a hőmérséklet-érzékelője, ennek hiányában az időjárás-entitás mér. Emelje, ha túl korán húzódnak le, csökkentse, ha túl későn."
+            },
+            "restore": {
+              "heading": "Redőnyök visszaállítása leálláskor",
+              "description": "Visszaállítja a redőnyöket oda, ahol a szimuláció indulása előtt voltak. Független az „Állapotok visszaállítása” beállítástól, amely csak a lámpákat és egyéb eszközöket érinti."
+            },
+            "weather_entity": {
+              "heading": "Időjárás",
+              "description": "Az érzékelő hiányában használt időjárás-entitás. Üres = az első elérhető, általában az otthona helyére létrehozott."
+            },
+            "sun_elevation_min": {
+              "heading": "Minimális napmagasság (°)",
+              "description": "Fényérzékelő nélkül a napnak legalább ilyen magasan kell lennie a horizont felett (nyáron dél körül kb. 25°). A 0 figyelmen kívül hagyja a nap magasságát."
+            },
+            "no_source_warning": "A hőség miatti lehúzás be van kapcsolva, de nem ismerhető meg hőmérséklet: nincs hőmérséklet-érzékelő és időjárás-entitás sem. A redőnyök soha nem húzódnak le. Válasszon hőmérséklet-érzékelőt, vagy adjon hozzá időjárás-integrációt a Home Assistantban.",
+            "heat_now": "Jelenleg mért",
+            "bright": "fényes",
+            "not_bright": "nem fényes",
+            "hot": "meleg",
+            "not_hot": "nem meleg"
+          },
+          "tabs": {
+            "status": "Állapot",
+            "general": "Általános",
+            "lighting": "Világítás",
+            "shutters": "Redőnyök",
+            "realism": "Valósághűség"
+          }
         }
       }
+    },
+    "health": {
+      "title": "Állapot",
+      "description": "Az Alarmo-érzékelők mögötti eszközök akkumulátora és kommunikációja. A figyelmet igénylő érzékelő itt, az Érzékelők lapon, a binary_sensor.alarmo_plus_sensor_problems entitásban jelenik meg, és műveletet vagy értesítést indíthat (Műveletek lap, „Egy érzékelő figyelmet igényel” esemény).",
+      "no_items": "Még nincs érzékelő beállítva.",
+      "summary": {
+        "ok": "{number} rendben",
+        "watch": "{number} figyelendő",
+        "problem": "{number} figyelmet igényel"
+      },
+      "columns": {
+        "status": "Állapot",
+        "battery": "Akkumulátor",
+        "last_seen": "Utolsó jelentés",
+        "heartbeat": "Szívverés (7 nap)"
+      },
+      "status": {
+        "ok": "Rendben",
+        "learning": "Tanulás",
+        "watch": "Figyelendő",
+        "check": "Ellenőrzendő",
+        "failed": "Nem válaszol"
+      },
+      "reasons": {
+        "battery_low": "lemerülőben az akkumulátor",
+        "unavailable": "nem válaszol",
+        "entity_missing": "az entitás nem található",
+        "silent": "{time} óta hallgat"
+      },
+      "usually": "általában {time} időközönként",
+      "settings": {
+        "title": "Beállítások",
+        "rhythm": {
+          "heading": "A jelentési ritmus megtanulása",
+          "description": "Megtanulja, milyen gyakran jelentkezik az egyes eszközök, és megjelöli azt az eszközt, amely a szokásosnál jóval tovább hallgat, mint a Pulse integráció. A csak események esetén jelentő eszközöket 2 nap (figyelendő) és 7 nap (ellenőrzendő) után jelöli meg."
+        }
+      },
+      "how": {
+        "title": "Hogyan működik",
+        "intro": "Az Alarmo csak hallgat, soha nem kérdez semmit egy eszköztől (nincs akkumulátor- vagy rádióhasználat). Az állapot a következők közül a legrosszabb:",
+        "battery": "Akkumulátor: 20 % vagy kevesebb = figyelendő, 10 % vagy kevesebb = ellenőrzendő (vagy az eszköz „lemerülőben az akkumulátor” jelzője).",
+        "unavailable": "Kommunikáció: 20 percig nem elérhető = ellenőrzendő, 2 óráig = nem válaszol.",
+        "rhythm": "Ritmus (ha be van kapcsolva): a szokásos időköz 2,5-szeresén át hallgat (legalább 45 perc) = figyelendő, 4-szeresén (2 óra) = ellenőrzendő, 8-szorosán (6 óra) = nem válaszol. A ritmus megismeréséhez körülbelül 7 jelentés kell.",
+        "pulse": "Ha a Pulse integráció telepítve van, az eszközről alkotott véleményét is felhasználja.",
+        "report": "Az értesítéshez hozzon létre egy műveletet vagy értesítést a Műveletek lapon az „Egy érzékelő figyelmet igényel” eseménnyel. A {{sensor_name}}, {{sensor_reason}} és {{problem_sensors}} helyőrzők használhatók."
+      },
+      "heading": "Érzékelők állapota",
+      "heartbeat_label": "Az eszköz jelentései az elmúlt 7 napban: 2 óránként egy oszlop, piros = semmi nem érkezett, szürke = nincs követve",
+      "notifications": {
+        "title": "Értesítések",
+        "description": "Válassza ki, mikor értesítik a figyelmet igénylő érzékelőről: azonnal, napi összefoglalóban vagy soha, minden problématípushoz. Az üzenetek a telefonjaira mennek (Companion alkalmazás), hacsak nem választ más címzetteket. A nem válaszoló érzékelő a Home Assistant Beállítások > Javítások részében is megjelenik.",
+        "phone": "Telefon (Companion alkalmazás)",
+        "targets": {
+          "heading": "Címzettek",
+          "description": "Hagyja üresen, hogy minden, Companion alkalmazással rendelkező telefon értesítést kapjon. A többi értesítési szolgáltatás csak a címet és a szöveget kapja."
+        },
+        "levels": {
+          "now": "Azonnal",
+          "daily": "A napi összefoglalóban",
+          "off": "Soha"
+        },
+        "kinds": {
+          "failed": {
+            "heading": "Az érzékelő nem válaszol",
+            "description": "2 órán át nem elérhető, vagy a szokásosnál jóval tovább hallgat."
+          },
+          "check": {
+            "heading": "Ellenőrzendő érzékelő",
+            "description": "20 percig nem elérhető, vagy sokáig hallgat."
+          },
+          "battery": {
+            "heading": "Lemerülőben az akkumulátor",
+            "description": "Az akkumulátor 10 % vagy kevesebb, vagy az eszköz szerint lemerülőben van."
+          }
+        },
+        "summary_time": {
+          "heading": "A napi összefoglaló időpontja",
+          "description": "Egy üzenet az összes, az összefoglalóra váró problémával. Semmi nem kerül elküldésre, ha nincs mit jelenteni."
+        },
+        "quiet": {
+          "heading": "Csendes órák",
+          "description": "Az üzeneteket ezekben az órákban visszatartja, és utána küldi el (érzékelőnként csak a legutolsót). A kritikus riasztásokat nem tartja vissza.",
+          "to": "–"
+        },
+        "recovered": {
+          "heading": "Értesítés, ha újra működik",
+          "description": "Üzenetet küld, ha egy érzékelő, amelyről értesítést kapott, visszatért a normál állapotba."
+        },
+        "critical": {
+          "heading": "Kritikus riasztás",
+          "description": "A nem válaszoló érzékelőt kritikus riasztásként küldi a telefonokra (figyelmen kívül hagyja a néma módot és a csendes órákat)."
+        },
+        "repairs": {
+          "heading": "Megjelenítés a Javításokban",
+          "description": "A nem válaszoló érzékelő megjelenik a Home Assistant Beállítások > Javítások részében, és magától eltűnik, ha újra jelentkezik."
+        },
+        "weekly": {
+          "heading": "Heti áttekintés",
+          "description": "Hetente egyszer, az összefoglaló időpontjában: hány érzékelő van rendben, és melyek nincsenek."
+        },
+        "weekly_day": {
+          "heading": "A heti áttekintés napja"
+        },
+        "days": {
+          "0": "Hétfő",
+          "1": "Kedd",
+          "2": "Szerda",
+          "3": "Csütörtök",
+          "4": "Péntek",
+          "5": "Szombat",
+          "6": "Vasárnap"
+        },
+        "send_test": "Tesztértesítés küldése",
+        "send_summary": "Összefoglaló küldése most",
+        "simulate": "Érzékelőprobléma szimulálása",
+        "simulate_help": "Létrehoz egy hamis „az érzékelő nem válaszol” problémát: az értesítést a kiválasztott címzettek kapják meg, és egy javítás jelenik meg a Home Assistant Beállítások > Javítások részében, amely 2 perc után magától eltűnik."
+      },
+      "tabs": {
+        "status": "Érzékelők",
+        "notifications": "Értesítések",
+        "settings": "Beállítások",
+        "how": "Hogyan működik"
+      }
+    },
+    "indicators": {
+      "description": "Színes lámpák, amelyek a riasztó állapotát mutatják: amikor az változik (élesítve, kikapcsolva, kilépési késleltetés, kiváltva...), a lámpák néhány másodpercre felveszik az új állapot színét, majd pontosan olyanok lesznek, mint előtte (be- vagy kikapcsolva, fényerő és szín).",
+      "enabled": {
+        "heading": "Jelzőfények használata",
+        "description": "Az egész funkciót be- vagy kikapcsolja."
+      },
+      "lights": {
+        "heading": "Lámpák és dugaszolóaljzatok",
+        "description": "Az állapotot mutató lámpák vagy dugaszolóaljzatok. Többet is választhat: a színes lámpák felveszik a színt, a szín nélküli lámpák és a dugaszolóaljzatok villognak. Utána mindegyik pontosan olyan lesz, mint előtte (be- vagy kikapcsolva, fényerő és szín)."
+      },
+      "duration": {
+        "heading": "Időtartam (másodperc)",
+        "description": "Mennyi ideig látszik a szín, mielőtt a lámpák visszatérnek ahhoz, amit előtte csináltak."
+      },
+      "brightness": {
+        "heading": "Fényerő (%)",
+        "description": "A lámpák fényereje a szín mutatása közben."
+      },
+      "test": "Teszt",
+      "states": {
+        "title": "Az egyes állapotok színe",
+        "description": "Válasszon színt az állapotokhoz, amelyeket látni szeretne, a többit kapcsolja ki. A színt nem mutatni tudó lámpák helyette villognak, a megadott számú alkalommal (0 = egyszerűen bekapcsolva maradnak). A Teszt gomb azonnal megmutatja.",
+        "names": {
+          "disarmed": "Kikapcsolva",
+          "armed_home": "Élesítve (otthon)",
+          "armed_away": "Élesítve (távol)",
+          "armed_night": "Élesítve (éjszaka)",
+          "armed_custom_bypass": "Élesítve (egyéni)",
+          "armed_vacation": "Élesítve (nyaralás)",
+          "arming": "Kilépési késleltetés (élesítés)",
+          "pending": "Belépési késleltetés (függőben)",
+          "triggered": "Riasztás kiváltva"
+        }
+      },
+      "title": "Fények",
+      "heading": "Jelzőfények",
+      "disabled_warning": "A jelzőfények ki vannak kapcsolva: nem reagálnak a riasztóra. Az alábbi Teszt gombok ennek ellenére működnek. Kapcsolja be a „Jelzőfények használata” beállítást a használatukhoz.",
+      "last_change": {
+        "title": "Utolsó észlelt riasztóváltozás",
+        "none": "A Home Assistant indítása óta nem észlelt riasztóváltozást.",
+        "results": {
+          "shown": "lámpák világítanak",
+          "disabled": "figyelmen kívül hagyva, a jelzőfények ki vannak kapcsolva",
+          "state_disabled": "figyelmen kívül hagyva, ez az állapot ki van kapcsolva",
+          "no_lights": "figyelmen kívül hagyva, nincs elérhető lámpa",
+          "other_origin": "figyelmen kívül hagyva, a riasztó nem a kiválasztott módok egyikéből érkezett"
+        }
+      },
+      "blink_interval": {
+        "heading": "Villogási sebesség (másodperc)",
+        "description": "A szín nélküli lámpáknál: mennyi ideig maradnak bekapcsolva, majd kikapcsolva minden villanásnál."
+      },
+      "blinks": "Villanások",
+      "only_from": {
+        "heading": "Kikapcsolva: csak ezen módok után",
+        "description": "A „Kikapcsolva” színt csak akkor mutatja, ha a riasztó közvetlenül előtte ezen módok egyikében volt (akkor is, ha közben kiváltódott). Üres = bármely mód után. Válassza például a „Távol” módot, hogy csak hazaérkezéskor lássa a fényeket."
+      }
+    },
+    "notifications": {
+      "title": "Értesítések"
     }
   }
 }

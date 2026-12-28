@@ -25,6 +25,10 @@
         "label": "Filtrer genstande",
         "item": "Filtrer efter {name}",
         "hidden_items": "{number} {number, plural,\n one {enhed er}\n  other {enheder er}\n} skjult"
+      },
+      "search": {
+        "label": "Søg",
+        "clear": "Ryd søgningen"
       }
     }
   },
@@ -131,6 +135,18 @@
           "actions": {
             "add": "Tilføj"
           }
+        },
+        "import_alarmo": {
+          "title": "Importér fra Alarmo",
+          "description": "Der blev fundet en original Alarmo-konfiguration. Importen kopierer dens områder, sensorer, koder, automatiseringer og indstillinger til Alarmo Plus. Den oprindelige Alarmo-post fjernes derefter, så Alarmo Plus overtager dens entiteter (en kopi af de importerede data gemmes i .storage/alarmo_plus.import_backup).",
+          "action": "Importér fra Alarmo",
+          "confirm": "Importere Alarmo-konfigurationen og fjerne den oprindelige Alarmo-post? Din nuværende Alarmo Plus-konfiguration bliver erstattet.",
+          "done": "Import fuldført: {areas} område(r), {sensors} sensor(er). Genstart Home Assistant nu, og afinstaller derefter de oprindelige Alarmo-filer.",
+          "failed": "Importen mislykkedes."
+        },
+        "panel_access": {
+          "title": "Adgang til panelet",
+          "description": "Administratorer har altid adgang. Giv disse andre Home Assistant-brugere adgang til Alarmo-panelet:"
         }
       },
       "dialogs": {
@@ -159,14 +175,39 @@
     },
     "sensors": {
       "title": "Sensorer",
+      "tabs": {
+        "normal": "Normal alarm",
+        "silent": "Lydløs alarm",
+        "add": "Tilføj en sensor"
+      },
       "cards": {
         "sensors": {
+          "no_silent_items": "Ingen lydløse sensorer. Tilføj nogle fra fanen “Tilføj en sensor”.",
           "description": "Aktuelt konfigurerede sensorer. Klik på et element for at foretage ændringer.",
           "table": {
             "no_items": "Der er ingen sensorer der kan vises her.",
             "no_area_warning": "Sensoren er ikke tildelt noget område.",
             "arm_modes": "Tilkoblings tilstande",
-            "always_on": "(Altid)"
+            "always_on": "(Altid)",
+            "type": "Type",
+            "area": "Område"
+          },
+          "health": {
+            "title": "Helbred",
+            "alert_title": "Sensorer, der kræver opmærksomhed",
+            "status": {
+              "ok": "OK",
+              "watch": "Hold øje",
+              "check": "Kontrollér",
+              "failed": "Svarer ikke"
+            },
+            "reasons": {
+              "battery_low": "lavt batteri",
+              "unavailable": "utilgængelig",
+              "entity_missing": "entitet ikke fundet",
+              "silent": "tavs i {time}"
+            },
+            "usually": "(normalt hver {time})"
           }
         },
         "add_sensors": {
@@ -177,6 +218,7 @@
             "type": "Registreret type"
           },
           "actions": {
+            "silent_option": "Tilføj som sensor til lydløs alarm",
             "add_to_alarm": "Tilføj til alarm",
             "filter_supported": "Gem enheder af ukendt type"
           }
@@ -266,6 +308,10 @@
             "trigger_unavailable": {
               "heading": "Udløs når den ikke er tilgængelig",
               "description": "Når sensortilstanden bliver 'utilgængelig', vil dette aktivere sensoren."
+            },
+            "silent": {
+              "heading": "Lydløs udløsning",
+              "description": "Når denne sensor udløser alarmen, er alarmen lydløs: handlinger sat til “kun normale alarmer” udføres ikke. Brug indstillingen “Lydløse alarmer” i dine handlinger til at vælge, hvad der sker."
             }
           },
           "actions": {
@@ -343,6 +389,10 @@
               "description": "Indstil input typen for lovelace alarm kortet.",
               "code_format_number": "Pinkode",
               "code_format_text": "Kodeord"
+            },
+            "push_actions_without_code": {
+              "heading": "Tillad notifikationsknapper uden kode",
+              "description": "Knapperne i en notifikation (afvæbn, tilkobl, gennemtving tilkobling...) kan ikke bede om en kode. Når en kode kræves, ignoreres de, medmindre du slår dette til. Alle, der kan trykke på sådan en knap på en registreret telefon eller udløse den tilsvarende hændelse, kan så tilkoble eller afvæbne uden koden."
             }
           }
         },
@@ -466,6 +516,14 @@
                 "pending": {
                   "name": "Indgangstid startet",
                   "description": "Indgangstiden tæller ned, alarmen udløses snart."
+                },
+                "sensor_problem": {
+                  "name": "En sensor kræver opmærksomhed",
+                  "description": "En sensor brugt af Alarmo har lavt batteri eller er holdt op med at kommunikere."
+                },
+                "sensor_ok": {
+                  "name": "En sensor er i orden igen",
+                  "description": "En sensor, der krævede opmærksomhed, rapporterer normalt igen."
                 }
               }
             },
@@ -475,7 +533,11 @@
             },
             "title": {
               "heading": "Titel",
-              "description": "Titel for en meddelelse"
+              "description": "Titel for en meddelelse",
+              "placeholders": {
+                "sensor_problem": "Alarmsensor kræver opmærksomhed",
+                "sensor_ok": "Alarmsensor er i orden igen"
+              }
             },
             "message": {
               "heading": "Meddelelse",
@@ -488,7 +550,9 @@
                 "untriggered": "Alarmen er ikke længere udløst.",
                 "arm_failure": "Alarmen kan ikke tilkobles lige nu pga: {{open_sensors}}.",
                 "arming": "Alarmen til blive tilkoblet snart, venligst forlad huset.",
-                "pending": "Alarmen udløses snart, vær hurtig til at frakoble!"
+                "pending": "Alarmen udløses snart, vær hurtig til at frakoble!",
+                "sensor_problem": "Sensor, der kræver opmærksomhed: {{sensor_name}} ({{sensor_reason}}).",
+                "sensor_ok": "{{sensor_name}} er i orden igen."
               }
             },
             "open_sensors_format": {
@@ -521,17 +585,24 @@
                 "untriggered": "Underret {target} når udløst tilstant stoppes",
                 "arm_failure": "Underret {target} ved fejl",
                 "arming": "Underret {target} når tilkobling er i gang",
-                "pending": "Underret {target} når frakobling er i gang"
+                "pending": "Underret {target} når frakobling er i gang",
+                "sensor_problem": "Giv {target} besked, når en sensor kræver opmærksomhed",
+                "sensor_ok": "Giv {target} besked, når en sensor er i orden igen"
               }
             },
             "delete": {
               "heading": "Slet automatisering",
               "description": "Fjern automatiseringen permanent"
+            },
+            "extra_targets": {
+              "heading": "Yderligere modtagere",
+              "description": "Valgfrit. Disse modtagere får samme notifikation, for eksempel de andre familiemedlemmers telefoner."
             }
           },
           "actions": {
             "test": "Prøv det"
-          }
+          },
+          "test_prefix": "[TEST]"
         },
         "new_action": {
           "title": "Konfigurer handling",
@@ -568,12 +639,457 @@
                 "untriggered": "Sæt {entity} til {state} når udløst alarm stopper",
                 "arm_failure": "Sæt {entity} til {state} ved fejl",
                 "arming": "Sæt {entity} til {state} når tilkobling er i gang",
-                "pending": "Sæt {entity} til {state} når frakobling er i gang"
+                "pending": "Sæt {entity} til {state} når frakobling er i gang",
+                "sensor_problem": "Sæt {entity} til {state}, når en sensor kræver opmærksomhed",
+                "sensor_ok": "Sæt {entity} til {state}, når en sensor er i orden igen"
               }
             }
           }
+        },
+        "filters": {
+          "sensors": {
+            "heading": "Kun for disse sensorer",
+            "description": "Valgfrit. Handlingen udføres kun, når en af disse sensorer har forårsaget hændelsen. Lad stå tomt for enhver sensor."
+          },
+          "silent": {
+            "heading": "Lydløse alarmer",
+            "description": "Vælg, om handlingen udføres for normale alarmer, lydløse alarmer eller begge. Sirener bør begrænses til normale alarmer.",
+            "any": "Normale og lydløse",
+            "normal": "Kun normale alarmer",
+            "silent": "Kun lydløse alarmer"
+          }
+        }
+      },
+      "table": {
+        "event": "Hændelse",
+        "area": "Område"
+      }
+    },
+    "presence": {
+      "title": "Tilstedeværelsessimulering",
+      "cards": {
+        "simulations": {
+          "description": "Afspiller nogle dage senere den optagede adfærd for dine lys, rullegardiner og andre enheder, så huset ser beboet ud, mens du er væk.",
+          "no_items": "Der er endnu ingen tilstedeværelsessimuleringer.",
+          "imported": "{number, plural,\n  =0 {Ingen simulering at importere.}\n  one {# simulering importeret.}\n  other {# simuleringer importeret.}\n}",
+          "fields": {
+            "entities": "Entiteter",
+            "status": "Aktiv",
+            "lighting": "Lamper",
+            "shutters": "Rullegardiner",
+            "modes": "Automatisk start",
+            "next": "Næste handling"
+          },
+          "actions": {
+            "new_simulation": "Ny simulering",
+            "import": "Importér fra presence_simulation"
+          },
+          "manual": "Manuel"
+        },
+        "editor": {
+          "title_new": "Ny simulering",
+          "title_edit": "Rediger simulering",
+          "description": "En simulering afspiller historikken for de valgte entiteter. Slå den til med dens kontakt (eller tjenesten alarmo.presence_start), for eksempel fra en Alarmo-automatisering.",
+          "fields": {
+            "name": {
+              "heading": "Navn",
+              "description": "Navn på kontakten, der starter og stopper denne simulering."
+            },
+            "entities": {
+              "heading": "Entiteter",
+              "description": "Lys, rullegardiner, kontakter... der skal simuleres. Grupper udvides til deres medlemmer."
+            },
+            "labels": {
+              "heading": "Etiketter",
+              "description": "Alle entiteter med en af disse etiketter simuleres også."
+            },
+            "delta": {
+              "heading": "Dages historik",
+              "description": "Antal dages optaget historik, der hentes fra (14 eller flere giver mere variation). Recorderen skal gemme mindst så mange dage."
+            },
+            "random": {
+              "heading": "Tilfældig forskydning (sekunder)",
+              "description": "Hver hændelse forskydes med en tilfældig varighed op til denne værdi. 0 slår det fra."
+            },
+            "brightness": {
+              "heading": "Lysstyrke (%)",
+              "description": "Fast lysstyrke for lys. 0 beholder den optagede lysstyrke."
+            },
+            "interval": {
+              "heading": "Pollingsinterval (sekunder)",
+              "description": "Hvor hurtigt en stopanmodning opdages. Mindre værdier bruger flere ressourcer."
+            },
+            "restore_states": {
+              "heading": "Gendan tilstande",
+              "description": "Sæt lamperne og andre enheder tilbage til deres tidligere tilstand, når simuleringen stopper (rullegardinerne har deres egen indstilling)."
+            },
+            "unavailable_as_off": {
+              "heading": "Utilgængelig betyder slukket",
+              "description": "Nødvendigt for enheder, der bliver utilgængelige i stedet for at slukke."
+            },
+            "modes": {
+              "heading": "Alarmtilstande",
+              "description": "Simuleringen starter af sig selv, når alarmen går ind i en af disse tilstande, og stopper, når den forlader dem. Lad stå tomt for kun at starte den manuelt."
+            },
+            "keep_on_entities": {
+              "heading": "Lamper, der forbliver tændt",
+              "description": "Lamper, der forbliver tændt, hvis de allerede er tændt, når det er mørkt (aften/nat), i stedet for at blive slukket af simuleringen."
+            },
+            "illuminance_entity": {
+              "heading": "Lysstyrkesensor",
+              "description": "Valgfrit. Mørkt betyder, at sensoren viser under mørketærsklen, der er sat lige nedenfor (i sensorens egen enhed, normalt lux – tilpas den til din sensor). Uden sensor betyder mørkt, at solen er under horisonten."
+            },
+            "illuminance_threshold": {
+              "heading": "Mørketærskel (lx)",
+              "description": "Under denne værdi betragtes rummet som mørkt. Brug din sensors enhed (lux for de fleste). Bruges kun, når en lysstyrkesensor er valgt."
+            },
+            "variety": {
+              "heading": "Variér dagene",
+              "description": "Hver dag i simuleringen afspiller en optaget dag trukket tilfældigt fra historikken, aldrig den samme to gange i træk, i stedet for “den samme ugedag sidste uge”. Det forhindrer, at en torsdag ser præcis ud som den forrige torsdag, uge efter uge."
+            },
+            "same_day_type": {
+              "heading": "Hverdage som hverdage",
+              "description": "En hverdag afspiller en anden hverdag, en weekenddag afspiller en weekenddag (men ikke nødvendigvis samme ugedag). Slå fra for at trække fra alle dage."
+            }
+          },
+          "errors": {
+            "no_name": "Indtast et navn.",
+            "no_entities": "Vælg mindst én entitet eller etiket."
+          },
+          "status": {
+            "title": "Status",
+            "running": "Simuleringen kører.",
+            "stopped": "Simuleringen er stoppet.",
+            "active": "Aktive entiteter",
+            "snapshot_ready": "Gemt historik: {number} hændelser optaget den {date}.",
+            "snapshot_missing": "Ingen gemt historik: recorderen bruges.",
+            "automatic": "Startet af alarmtilstanden",
+            "next": "Næste hændelser",
+            "shutters_next": "Næste bevægelse af rullegardiner",
+            "shutter_open": "åbner",
+            "shutter_close": "lukker",
+            "shutters_heat": "sænket på grund af varmen",
+            "source_day": "I dag afspilles"
+          },
+          "actions": {
+            "start": "Start",
+            "stop": "Stop",
+            "snapshot": "Gem historik nu",
+            "help": "Start / Stop kører simuleringen med det samme, som kontakten (nyttigt til test). Gem historik nu gemmer de seneste dages historik lokalt, så simuleringen fortsat virker, selv hvis recorderen sletter dem."
+          },
+          "sections": {
+            "general": {
+              "title": "Generelt",
+              "description": "Navn, automatisk start med alarmen og hvordan simuleringen kører."
+            },
+            "automatic": {
+              "title": "Automatisk start",
+              "description": "Lad alarmen selv starte og stoppe simuleringen."
+            },
+            "behavior": {
+              "title": "Adfærd",
+              "description": "Hvordan historikken afspilles."
+            },
+            "night": {
+              "title": "Lamper tændt om natten",
+              "description": "Lamper, der forbliver tændt, hvis de allerede er tændt, når det er mørkt."
+            },
+            "shutters": {
+              "title": "Rullegardiner",
+              "description": "Åbner de elektriske rullegardiner om morgenen og lukker dem om aftenen, som en der bor der, og sænker dem, når det er varmt og lyst."
+            },
+            "lighting": {
+              "title": "Belysning og enheder",
+              "description": "Lamperne og andre enheder, der skal simuleres, deres lysstyrke og lamperne, der forbliver tændt om natten."
+            },
+            "realism": {
+              "title": "Realisme",
+              "description": "Hvordan den optagede historik afspilles, så den ikke ser gentaget ud."
+            }
+          },
+          "shutters": {
+            "enabled": {
+              "heading": "Simulér rullegardinerne",
+              "description": "De valgte rullegardiner følger denne tidsplan, mens simuleringen kører, i stedet for at afspille deres historik."
+            },
+            "entities": {
+              "heading": "Rullegardiner",
+              "description": "Cover-entiteterne, der skal åbnes og lukkes."
+            },
+            "open": {
+              "heading": "Åbning",
+              "description": "Hvornår rullegardinerne åbner om morgenen."
+            },
+            "close": {
+              "heading": "Lukning",
+              "description": "Hvornår rullegardinerne lukker om aftenen."
+            },
+            "modes": {
+              "sunrise": "Omkring solopgang",
+              "sunset": "Omkring solnedgang",
+              "time": "På et fast tidspunkt"
+            },
+            "offset": {
+              "heading": "Forskydning (minutter)",
+              "description": "Minutter efter solopgang/solnedgang (negativ = før)."
+            },
+            "time": {
+              "heading": "Tidspunkt",
+              "description": "Tidspunkt på dagen (TT:MM)."
+            },
+            "random": {
+              "heading": "Tilfældig forskydning (minutter)",
+              "description": "Åbning og lukning forskydes med op til så mange minutter, forskelligt hver dag."
+            },
+            "stagger": {
+              "heading": "Forsinkelse mellem rullegardiner (sekunder)",
+              "description": "Rullegardinerne bevæger sig efter hinanden, med nogle sekunders mellemrum, inden for denne forsinkelse."
+            },
+            "open_position": {
+              "heading": "Åben position (%)",
+              "description": "100 = helt åben."
+            },
+            "closed_position": {
+              "heading": "Lukket position (%)",
+              "description": "0 = helt lukket."
+            },
+            "heat": {
+              "heading": "Sænk dem, når det er varmt og lyst",
+              "description": "I løbet af dagen sænkes rullegardinerne til den angivne position, når det er lyst og varmt, og hæves derefter igen (kræver rullegardiner, der rapporterer deres position). Uden sensorer bruges vejret og solen.",
+              "source_info": "Temperaturen er altid nødvendig, så rullegardinerne aldrig sænkes på en kold solrig dag: den kommer fra din temperatursensor eller ellers fra vejrentiteten. “Lyst” kommer fra din lyssensor eller ellers fra solen (Home Assistant beregner dens højde ud fra dit hjems placering, Indstillinger > Generelt > Kort) og solrigt eller delvist skyet vejr."
+            },
+            "heat_position": {
+              "heading": "Position ved varme (%)",
+              "description": "Hvor langt rullegardinerne sænkes i solen."
+            },
+            "lux_entity": {
+              "heading": "Lyssensor",
+              "description": "Udendørs lysstyrkesensor (valgfrit)."
+            },
+            "lux_threshold": {
+              "heading": "Lysstyrketærskel",
+              "description": "Sænkes over denne værdi (lux for de fleste sensorer, omkring 30000 i direkte sol)."
+            },
+            "temp_entity": {
+              "heading": "Temperatursensor",
+              "description": "Udendørs- eller rumtemperatursensor (valgfrit). Når begge sensorer er sat, skal begge være over deres tærskel."
+            },
+            "temp_threshold": {
+              "heading": "Måltemperatur (°C)",
+              "description": "Rullegardinerne sænkes fra denne temperatur, målt af din temperatursensor eller uden den af vejrentiteten. Hæv den, hvis de sænkes for tidligt, sænk den, hvis for sent."
+            },
+            "restore": {
+              "heading": "Gendan rullegardinerne, når den stopper",
+              "description": "Sætter rullegardinerne tilbage, hvor de var, før simuleringen startede. Uafhængig af “Gendan tilstande”, som kun vedrører lamperne og andre enheder."
+            },
+            "weather_entity": {
+              "heading": "Vejr",
+              "description": "Vejrentitet brugt, når der ikke er nogen sensor. Tom = den første tilgængelige, normalt den oprettet til dit hjems placering."
+            },
+            "sun_elevation_min": {
+              "heading": "Mindste solhøjde (°)",
+              "description": "Uden lyssensor skal solen være mindst så højt over horisonten (omkring 25° om sommeren ved middagstid). 0 ignorerer solens højde."
+            },
+            "no_source_warning": "Sænkning ved varme er slået til, men der kan ikke kendes nogen temperatur: der er ingen temperatursensor og ingen vejrentitet. Rullegardinerne sænkes aldrig. Vælg en temperatursensor, eller tilføj en vejrintegration i Home Assistant.",
+            "heat_now": "Målt lige nu",
+            "bright": "lyst",
+            "not_bright": "ikke lyst",
+            "hot": "varmt",
+            "not_hot": "ikke varmt"
+          },
+          "tabs": {
+            "status": "Status",
+            "general": "Generelt",
+            "lighting": "Belysning",
+            "shutters": "Rullegardiner",
+            "realism": "Realisme"
+          }
         }
       }
+    },
+    "health": {
+      "title": "Helbred",
+      "description": "Batteri og kommunikation for enhederne bag dine Alarmo-sensorer. En sensor, der kræver opmærksomhed, vises her, i fanen Sensorer, i binary_sensor.alarmo_plus_sensor_problems og kan starte en handling eller notifikation (fanen Handlinger, hændelsen “En sensor kræver opmærksomhed”).",
+      "no_items": "Der er endnu ikke konfigureret nogen sensorer.",
+      "summary": {
+        "ok": "{number} i orden",
+        "watch": "{number} at holde øje med",
+        "problem": "{number} kræver opmærksomhed"
+      },
+      "columns": {
+        "status": "Status",
+        "battery": "Batteri",
+        "last_seen": "Sidste rapport",
+        "heartbeat": "Hjerteslag (7 dage)"
+      },
+      "status": {
+        "ok": "I orden",
+        "learning": "Lærer",
+        "watch": "Hold øje",
+        "check": "Kontrollér",
+        "failed": "Svarer ikke"
+      },
+      "reasons": {
+        "battery_low": "lavt batteri",
+        "unavailable": "svarer ikke",
+        "entity_missing": "entitet ikke fundet",
+        "silent": "tavs i {time}"
+      },
+      "usually": "normalt hver {time}",
+      "settings": {
+        "title": "Indstillinger",
+        "rhythm": {
+          "heading": "Lær rapporteringsrytmen",
+          "description": "Lærer, hvor ofte hver enhed melder sig, og markerer en enhed, der forbliver tavs meget længere end normalt, ligesom Pulse-integrationen. Enheder, der kun rapporterer ved hændelser, markeres efter 2 dage (hold øje) og 7 dage (kontrollér)."
+        }
+      },
+      "how": {
+        "title": "Sådan virker det",
+        "intro": "Alarmo lytter kun, den spørger aldrig en enhed om noget (intet batteri- eller radioforbrug). Statussen er den dårligste af:",
+        "battery": "Batteri: 20 % eller mindre = hold øje, 10 % eller mindre = kontrollér (eller enhedens “lavt batteri”-flag).",
+        "unavailable": "Kommunikation: utilgængelig i 20 minutter = kontrollér, i 2 timer = svarer ikke.",
+        "rhythm": "Rytme (hvis slået til): tavs i 2,5 gange det sædvanlige mellemrum (mindst 45 min) = hold øje, 4 gange (2 t) = kontrollér, 8 gange (6 t) = svarer ikke. Der skal bruges omkring 7 rapporter for at kende rytmen.",
+        "pulse": "Hvis Pulse-integrationen er installeret, bruges også dens vurdering af enheden.",
+        "report": "For at få besked skal du oprette en handling eller notifikation i fanen Handlinger med hændelsen “En sensor kræver opmærksomhed”. Pladsholderne {{sensor_name}}, {{sensor_reason}} og {{problem_sensors}} er tilgængelige."
+      },
+      "heading": "Sensorernes helbred",
+      "heartbeat_label": "Enhedens rapporter de seneste 7 dage: én bjælke pr. 2 timer, rød = intet modtaget, grå = ikke fulgt",
+      "notifications": {
+        "title": "Notifikationer",
+        "description": "Vælg, hvornår du får besked om en sensor, der kræver opmærksomhed: med det samme, i et dagligt resumé eller aldrig, for hver slags problem. Beskeder går til dine telefoner (Companion-appen), medmindre du vælger andre modtagere. En sensor, der ikke svarer, vises også i Indstillinger > Reparationer i Home Assistant.",
+        "phone": "Telefon (Companion-appen)",
+        "targets": {
+          "heading": "Modtagere",
+          "description": "Lad stå tomt for at give besked til alle telefoner med Companion-appen. Andre notifikationstjenester får kun titlen og teksten."
+        },
+        "levels": {
+          "now": "Med det samme",
+          "daily": "I det daglige resumé",
+          "off": "Aldrig"
+        },
+        "kinds": {
+          "failed": {
+            "heading": "Sensor svarer ikke",
+            "description": "Utilgængelig i 2 timer eller tavs meget længere end normalt."
+          },
+          "check": {
+            "heading": "Sensor til kontrol",
+            "description": "Utilgængelig i 20 minutter eller tavs i lang tid."
+          },
+          "battery": {
+            "heading": "Lavt batteri",
+            "description": "Batteriet er på 10 % eller mindre, eller enheden siger, at det er lavt."
+          }
+        },
+        "summary_time": {
+          "heading": "Tidspunkt for det daglige resumé",
+          "description": "Én besked med alle problemer, der venter på resuméet. Der sendes ikke noget, når der intet er at rapportere."
+        },
+        "quiet": {
+          "heading": "Stille timer",
+          "description": "Beskeder holdes tilbage i disse timer og sendes bagefter (kun den seneste pr. sensor). Kritiske advarsler holdes ikke tilbage.",
+          "to": "til"
+        },
+        "recovered": {
+          "heading": "Giv besked, når den virker igen",
+          "description": "Sender en besked, når en sensor, du fik besked om, er tilbage til normalen."
+        },
+        "critical": {
+          "heading": "Kritisk advarsel",
+          "description": "En sensor, der ikke svarer, sendes som kritisk advarsel til telefoner (ignorerer lydløs tilstand og stille timer)."
+        },
+        "repairs": {
+          "heading": "Vis i Reparationer",
+          "description": "En sensor, der ikke svarer, vises i Indstillinger > Reparationer i Home Assistant og forsvinder af sig selv, når den rapporterer igen."
+        },
+        "weekly": {
+          "heading": "Ugentligt overblik",
+          "description": "Én gang om ugen, på resuméets tidspunkt: hvor mange sensorer der er i orden, og hvilke der ikke er."
+        },
+        "weekly_day": {
+          "heading": "Dag for det ugentlige overblik"
+        },
+        "days": {
+          "0": "Mandag",
+          "1": "Tirsdag",
+          "2": "Onsdag",
+          "3": "Torsdag",
+          "4": "Fredag",
+          "5": "Lørdag",
+          "6": "Søndag"
+        },
+        "send_test": "Send en testnotifikation",
+        "send_summary": "Send resuméet nu",
+        "simulate": "Simulér et sensorproblem",
+        "simulate_help": "Opretter et falsk “sensor svarer ikke”-problem: du får notifikationen hos de valgte modtagere og en reparation i Indstillinger > Reparationer i Home Assistant, som forsvinder af sig selv efter 2 minutter."
+      },
+      "tabs": {
+        "status": "Sensorer",
+        "notifications": "Notifikationer",
+        "settings": "Indstillinger",
+        "how": "Sådan virker det"
+      }
+    },
+    "indicators": {
+      "description": "Farvelamper, der viser alarmens tilstand: når den ændres (tilkoblet, afvæbnet, udgangsforsinkelse, udløst...), får lamperne i nogle sekunder farven fra den nye tilstand og vender derefter præcis tilbage til, som de var (tændt eller slukket, lysstyrke og farve).",
+      "enabled": {
+        "heading": "Brug indikatorlysene",
+        "description": "Slår hele funktionen til eller fra."
+      },
+      "lights": {
+        "heading": "Lamper og stik",
+        "description": "Lamperne eller stikkene, der viser tilstanden. Der kan vælges flere: farvelamper får farven, lamper uden farve og stik blinker. Bagefter vender hver tilbage præcis til, som den var (tændt eller slukket, lysstyrke og farve)."
+      },
+      "duration": {
+        "heading": "Varighed (sekunder)",
+        "description": "Hvor længe farven vises, før lamperne vender tilbage til det, de gjorde."
+      },
+      "brightness": {
+        "heading": "Lysstyrke (%)",
+        "description": "Lampernes lysstyrke, mens farven vises."
+      },
+      "test": "Test",
+      "states": {
+        "title": "Farve for hver tilstand",
+        "description": "Vælg en farve til de tilstande, du vil se, og slå de andre fra. Lamper, der ikke kan vise farver, blinker i stedet, så mange gange som angivet (0 = de forbliver bare tændt). Knappen Test viser det med det samme.",
+        "names": {
+          "disarmed": "Afvæbnet",
+          "armed_home": "Tilkoblet (hjemme)",
+          "armed_away": "Tilkoblet (ude)",
+          "armed_night": "Tilkoblet (nat)",
+          "armed_custom_bypass": "Tilkoblet (brugerdefineret)",
+          "armed_vacation": "Tilkoblet (ferie)",
+          "arming": "Udgangsforsinkelse (tilkobler)",
+          "pending": "Indgangsforsinkelse (afventer)",
+          "triggered": "Alarm udløst"
+        }
+      },
+      "title": "Lys",
+      "heading": "Indikatorlys",
+      "disabled_warning": "Indikatorlysene er slukket: de reagerer ikke på alarmen. Test-knapperne nedenfor virker alligevel. Slå “Brug indikatorlysene” til for at bruge dem.",
+      "last_change": {
+        "title": "Seneste alarmændring set",
+        "none": "Ingen alarmændring set, siden Home Assistant startede.",
+        "results": {
+          "shown": "lamper tændt",
+          "disabled": "ignoreret, indikatorlysene er slukket",
+          "state_disabled": "ignoreret, denne tilstand er slukket",
+          "no_lights": "ignoreret, ingen tilgængelig lampe",
+          "other_origin": "ignoreret, alarmen kom ikke fra en af de valgte tilstande"
+        }
+      },
+      "blink_interval": {
+        "heading": "Blinkhastighed (sekunder)",
+        "description": "For lamper uden farve: hvor længe de er tændt og derefter slukket ved hvert blink."
+      },
+      "blinks": "Blink",
+      "only_from": {
+        "heading": "Afvæbnet: kun efter disse tilstande",
+        "description": "Vis farven “Afvæbnet” kun, når alarmen lige før var i en af disse tilstande (også hvis den blev udløst imellem). Tom = efter enhver tilstand. Vælg for eksempel “Ude” for kun at se lysene, når du kommer hjem."
+      }
+    },
+    "notifications": {
+      "title": "Notifikationer"
     }
   }
 }

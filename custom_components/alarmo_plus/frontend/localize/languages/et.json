@@ -25,6 +25,10 @@
         "label": "Filter items",
         "item": "Filter by {name}",
         "hidden_items": "{number} {number, plural,\n  one {item is}\n  other {items are}\n} hidden"
+      },
+      "search": {
+        "label": "Otsi",
+        "clear": "Tühjenda otsing"
       }
     }
   },
@@ -131,6 +135,18 @@
           "actions": {
             "add": "Lisa"
           }
+        },
+        "import_alarmo": {
+          "title": "Impordi Alarmost",
+          "description": "Leiti algne Alarmo konfiguratsioon. Import kopeerib selle alad, andurid, koodid, automatiseeringud ja seaded Alarmo Plusi. Seejärel eemaldatakse algne Alarmo kirje, et Alarmo Plus võtaks üle selle olemid (imporditud andmete koopia jääb kausta .storage/alarmo_plus.import_backup).",
+          "action": "Impordi Alarmost",
+          "confirm": "Kas importida Alarmo konfiguratsioon ja eemaldada algne Alarmo kirje? Teie praegune Alarmo Plusi konfiguratsioon asendatakse.",
+          "done": "Import tehtud: alasid {areas}, andureid {sensors}. Taaskäivitage nüüd Home Assistant ja eemaldage seejärel algsed Alarmo failid.",
+          "failed": "Import ebaõnnestus."
+        },
+        "panel_access": {
+          "title": "Paneeli ligipääs",
+          "description": "Administraatoritel on alati ligipääs. Andke Alarmo paneelile ligipääs neile teistele Home Assistanti kasutajatele:"
         }
       },
       "dialogs": {
@@ -159,14 +175,39 @@
     },
     "sensors": {
       "title": "Andurid",
+      "tabs": {
+        "normal": "Tavaline alarm",
+        "silent": "Vaikne alarm",
+        "add": "Lisa andur"
+      },
       "cards": {
         "sensors": {
+          "no_silent_items": "Vaikseid andureid pole. Lisage need vahelehelt „Lisa andur“.",
           "description": "Kasutusel olevad andurid. Klõpsa olemil, et seadistada.",
           "table": {
             "no_items": "Andureid pole lisatud. Alustuseks lisa mõni andur.",
             "no_area_warning": "Sensor is not assigned to any area.",
             "arm_modes": "Valvestamise olek",
-            "always_on": "(alati)"
+            "always_on": "(alati)",
+            "type": "Tüüp",
+            "area": "Ala"
+          },
+          "health": {
+            "title": "Seisukord",
+            "alert_title": "Tähelepanu vajavad andurid",
+            "status": {
+              "ok": "Korras",
+              "watch": "Jälgi",
+              "check": "Kontrolli",
+              "failed": "Ei vasta"
+            },
+            "reasons": {
+              "battery_low": "aku tühi",
+              "unavailable": "pole saadaval",
+              "entity_missing": "olemit ei leitud",
+              "silent": "vaikinud {time}"
+            },
+            "usually": "(tavaliselt iga {time} järel)"
           }
         },
         "add_sensors": {
@@ -177,6 +218,7 @@
             "type": "Detected type"
           },
           "actions": {
+            "silent_option": "Lisa vaikse alarmi andurina",
             "add_to_alarm": "Lisa valvesüsteemile",
             "filter_supported": "Hide items with unknown type"
           }
@@ -266,6 +308,10 @@
             "trigger_unavailable": {
               "heading": "Andurite saadavus",
               "description": "Käivita häire kui andur muutub kättesaamatuks."
+            },
+            "silent": {
+              "heading": "Vaikne käivitus",
+              "description": "Kui see andur alarmi käivitab, on alarm vaikne: toiminguid, mis on seatud „ainult tavalised alarmid“, ei käivitata. Kasutage oma toimingute valikut „Vaiksed alarmid“, et valida, mis juhtub."
             }
           },
           "actions": {
@@ -343,6 +389,10 @@
               "description": "Kasutajaliidese koodi tüübid.",
               "code_format_number": "PIN kood",
               "code_format_text": "Salasõna"
+            },
+            "push_actions_without_code": {
+              "heading": "Luba märguandenupud ilma koodita",
+              "description": "Märguande nupud (kaitse maha, kaitse peale, sunni kaitse peale...) ei saa koodi küsida. Kui kood on nõutav, jäetakse need tähelepanuta, kui te seda ei sisse lülita. Igaüks, kes saab sellist nuppu registreeritud telefonis vajutada või vastava sündmuse käivitada, saab siis kaitse peale või maha panna ilma koodita."
             }
           }
         },
@@ -466,6 +516,14 @@
                 "pending": {
                   "name": "Sisenemise viide rakendus",
                   "description": "Märgati sisenemist, häire rakendub peale viidet."
+                },
+                "sensor_problem": {
+                  "name": "Andur vajab tähelepanu",
+                  "description": "Alarmo kasutatava anduri aku on tühi või see lõpetas suhtlemise."
+                },
+                "sensor_ok": {
+                  "name": "Andur on taas korras",
+                  "description": "Andur, mis vajas tähelepanu, annab taas normaalselt teada."
                 }
               }
             },
@@ -475,7 +533,11 @@
             },
             "title": {
               "heading": "Päis",
-              "description": "Teavitussõnumi päis"
+              "description": "Teavitussõnumi päis",
+              "placeholders": {
+                "sensor_problem": "Alarmi andur vajab tähelepanu",
+                "sensor_ok": "Alarmi andur on taas korras"
+              }
             },
             "message": {
               "heading": "Sisu",
@@ -488,7 +550,9 @@
                 "untriggered": "The alarm is not longer triggered.",
                 "arm_failure": "The alarm could not be armed right now, due to: {{open_sensors}}.",
                 "arming": "The alarm will be armed soon, please leave the house.",
-                "pending": "The alarm is about to trigger, disarm it quickly!"
+                "pending": "The alarm is about to trigger, disarm it quickly!",
+                "sensor_problem": "Tähelepanu vajav andur: {{sensor_name}} ({{sensor_reason}}).",
+                "sensor_ok": "{{sensor_name}} on taas korras."
               }
             },
             "open_sensors_format": {
@@ -521,17 +585,24 @@
                 "untriggered": "Notify {target} when triggering stops",
                 "arm_failure": "Notify {target} on failure",
                 "arming": "Notify {target} when leaving",
-                "pending": "Notify {target} when arriving"
+                "pending": "Notify {target} when arriving",
+                "sensor_problem": "Teavita {target}, kui andur vajab tähelepanu",
+                "sensor_ok": "Teavita {target}, kui andur on taas korras"
               }
             },
             "delete": {
               "heading": "Delete automation",
               "description": "Permanently remove this automation"
+            },
+            "extra_targets": {
+              "heading": "Täiendavad saajad",
+              "description": "Valikuline. Need saajad saavad sama märguande, näiteks teiste pereliikmete telefonid."
             }
           },
           "actions": {
             "test": "Try it"
-          }
+          },
+          "test_prefix": "[TEST]"
         },
         "new_action": {
           "title": "Loo toiming",
@@ -568,12 +639,457 @@
                 "untriggered": "Set {entity} to {state} when triggering stops",
                 "arm_failure": "Set {entity} to {state} on failure",
                 "arming": "Set {entity} to {state} when leaving",
-                "pending": "Set {entity} to {state} when arriving"
+                "pending": "Set {entity} to {state} when arriving",
+                "sensor_problem": "Sea {entity} olekusse {state}, kui andur vajab tähelepanu",
+                "sensor_ok": "Sea {entity} olekusse {state}, kui andur on taas korras"
               }
             }
           }
+        },
+        "filters": {
+          "sensors": {
+            "heading": "Ainult nende andurite jaoks",
+            "description": "Valikuline. Toiming käivitatakse ainult siis, kui sündmuse põhjustas üks neist anduritest. Jätke tühjaks mis tahes anduri jaoks."
+          },
+          "silent": {
+            "heading": "Vaiksed alarmid",
+            "description": "Valige, kas toiming käivitatakse tavaliste alarmide, vaiksete alarmide või mõlema korral. Sireenid tuleks piirata tavaliste alarmidega.",
+            "any": "Tavalised ja vaiksed",
+            "normal": "Ainult tavalised alarmid",
+            "silent": "Ainult vaiksed alarmid"
+          }
+        }
+      },
+      "table": {
+        "event": "Sündmus",
+        "area": "Ala"
+      }
+    },
+    "presence": {
+      "title": "Kohaloleku simulatsioon",
+      "cards": {
+        "simulations": {
+          "description": "Esitab mõne päeva pärast teie valgustite, ruloode ja muude seadmete salvestatud käitumise, et maja näeks asustatud välja, kui te ära olete.",
+          "no_items": "Kohaloleku simulatsioone pole veel.",
+          "imported": "{number, plural,\n  =0 {Pole simulatsioone, mida importida.}\n  one {# simulatsioon imporditud.}\n  other {# simulatsiooni imporditud.}\n}",
+          "fields": {
+            "entities": "Olemid",
+            "status": "Aktiivne",
+            "lighting": "Lambid",
+            "shutters": "Rulood",
+            "modes": "Automaatne käivitus",
+            "next": "Järgmine toiming"
+          },
+          "actions": {
+            "new_simulation": "Uus simulatsioon",
+            "import": "Impordi presence_simulation'ist"
+          },
+          "manual": "Käsitsi"
+        },
+        "editor": {
+          "title_new": "Uus simulatsioon",
+          "title_edit": "Muuda simulatsiooni",
+          "description": "Simulatsioon esitab valitud olemite ajalugu. Lülitage see sisse selle lülitiga (või teenusega alarmo.presence_start), näiteks Alarmo automatiseeringust.",
+          "fields": {
+            "name": {
+              "heading": "Nimi",
+              "description": "Lüliti nimi, mis selle simulatsiooni käivitab ja peatab."
+            },
+            "entities": {
+              "heading": "Olemid",
+              "description": "Valgustid, rulood, lülitid... mida simuleerida. Rühmad laiendatakse nende liikmeteks."
+            },
+            "labels": {
+              "heading": "Sildid",
+              "description": "Simuleeritakse ka kõiki olemeid, millel on üks neist siltidest."
+            },
+            "delta": {
+              "heading": "Ajaloo päevi",
+              "description": "Salvestatud ajaloo päevade arv, millest võetakse (14 või rohkem annab rohkem variatsiooni). Recorder peab säilitama vähemalt nii palju päevi."
+            },
+            "random": {
+              "heading": "Juhuslik nihe (sekundit)",
+              "description": "Iga sündmust nihutatakse juhusliku aja võrra kuni selle väärtuseni. 0 lülitab välja."
+            },
+            "brightness": {
+              "heading": "Valguse eredus (%)",
+              "description": "Valgustite püsiv eredus. 0 säilitab salvestatud ereduse."
+            },
+            "interval": {
+              "heading": "Pärimisintervall (sekundit)",
+              "description": "Kui kiiresti peatamistaotlus märgatakse. Väiksemad väärtused kasutavad rohkem ressursse."
+            },
+            "restore_states": {
+              "heading": "Taasta olekud",
+              "description": "Pane lambid ja muud seadmed simulatsiooni peatudes tagasi eelmisesse olekusse (ruloodel on oma seade)."
+            },
+            "unavailable_as_off": {
+              "heading": "Pole saadaval tähendab väljas",
+              "description": "Vajalik seadmetele, mis muutuvad väljalülitumise asemel kättesaamatuks."
+            },
+            "modes": {
+              "heading": "Alarmi režiimid",
+              "description": "Simulatsioon käivitub ise, kui alarm siseneb ühte neist režiimidest, ja peatub, kui see neist väljub. Jätke tühjaks, et käivitada ainult käsitsi."
+            },
+            "keep_on_entities": {
+              "heading": "Sisselülitatuks jäävad lambid",
+              "description": "Lambid, mis jäävad põlema, kui need on pimedas (õhtul/öösel) juba sees, selle asemel et simulatsioon need välja lülitaks."
+            },
+            "illuminance_entity": {
+              "heading": "Valgustugevuse andur",
+              "description": "Valikuline. Pime tähendab, et andur näitab vähem kui allpool seatud pimeduse lävi (anduri enda ühikus, tavaliselt luks – kohandage oma anduri järgi). Ilma andurita tähendab pime, et päike on silmapiiri all."
+            },
+            "illuminance_threshold": {
+              "heading": "Pimeduse lävi (lx)",
+              "description": "Sellest väärtusest allpool loetakse ruum pimedaks. Kasutage oma anduri ühikut (enamasti luks). Kasutatakse ainult siis, kui on valitud valgustugevuse andur."
+            },
+            "variety": {
+              "heading": "Varieeri päevi",
+              "description": "Iga simulatsiooni päev esitab ajaloost juhuslikult valitud salvestatud päeva, mitte kunagi kaks korda järjest sama, selle asemel et „sama nädalapäev eelmisel nädalal“. See väldib, et neljapäev näeks nädal nädala järel täpselt välja nagu eelmine neljapäev."
+            },
+            "same_day_type": {
+              "heading": "Tööpäevad nagu tööpäevad",
+              "description": "Tööpäev esitab teist tööpäeva, nädalavahetuse päev esitab nädalavahetuse päeva (kuid mitte tingimata sama nädalapäeva). Lülitage välja, et valida kõigi päevade hulgast."
+            }
+          },
+          "errors": {
+            "no_name": "Sisestage nimi.",
+            "no_entities": "Valige vähemalt üks olem või silt."
+          },
+          "status": {
+            "title": "Olek",
+            "running": "Simulatsioon töötab.",
+            "stopped": "Simulatsioon on peatatud.",
+            "active": "Aktiivsed olemid",
+            "snapshot_ready": "Salvestatud ajalugu: {number} sündmust salvestatud kuupäeval {date}.",
+            "snapshot_missing": "Salvestatud ajalugu pole: kasutatakse recorderit.",
+            "automatic": "Käivitas alarmi režiim",
+            "next": "Järgmised sündmused",
+            "shutters_next": "Ruloode järgmine liikumine",
+            "shutter_open": "avanevad",
+            "shutter_close": "sulguvad",
+            "shutters_heat": "langetatud kuuma tõttu",
+            "source_day": "Täna esitatakse"
+          },
+          "actions": {
+            "start": "Käivita",
+            "stop": "Peata",
+            "snapshot": "Salvesta ajalugu kohe",
+            "help": "Käivita / Peata käitavad simulatsiooni kohe, nagu lüliti (kasulik testimiseks). Salvesta ajalugu kohe salvestab viimaste päevade ajaloo kohalikult, et simulatsioon töötaks ka siis, kui recorder need kustutab."
+          },
+          "sections": {
+            "general": {
+              "title": "Üldine",
+              "description": "Nimi, automaatne käivitus alarmiga ja kuidas simulatsioon töötab."
+            },
+            "automatic": {
+              "title": "Automaatne käivitus",
+              "description": "Laske alarmil simulatsioon ise käivitada ja peatada."
+            },
+            "behavior": {
+              "title": "Käitumine",
+              "description": "Kuidas ajalugu esitatakse."
+            },
+            "night": {
+              "title": "Öösel põlema jäävad lambid",
+              "description": "Lambid, mis jäävad põlema, kui need on pimedas juba sees."
+            },
+            "shutters": {
+              "title": "Rulood",
+              "description": "Avab elektrilised rulood hommikul ja sulgeb need õhtul, nagu seal elav inimene, ning langetab need, kui on kuum ja ere."
+            },
+            "lighting": {
+              "title": "Valgustus ja seadmed",
+              "description": "Simuleeritavad lambid ja muud seadmed, nende eredus ja öösel põlema jäävad lambid."
+            },
+            "realism": {
+              "title": "Realism",
+              "description": "Kuidas salvestatud ajalugu esitatakse, et see ei näeks korduv välja."
+            }
+          },
+          "shutters": {
+            "enabled": {
+              "heading": "Simuleeri rulood",
+              "description": "Valitud rulood järgivad simulatsiooni töötamise ajal seda ajakava, selle asemel et esitada oma ajalugu."
+            },
+            "entities": {
+              "heading": "Rulood",
+              "description": "Cover-olemid, mida avada ja sulgeda."
+            },
+            "open": {
+              "heading": "Avamine",
+              "description": "Millal rulood hommikul avanevad."
+            },
+            "close": {
+              "heading": "Sulgemine",
+              "description": "Millal rulood õhtul sulguvad."
+            },
+            "modes": {
+              "sunrise": "Päikesetõusu ajal",
+              "sunset": "Päikeseloojangu ajal",
+              "time": "Kindlal kellaajal"
+            },
+            "offset": {
+              "heading": "Nihe (minutit)",
+              "description": "Minutit pärast päikesetõusu/-loojangut (negatiivne = enne)."
+            },
+            "time": {
+              "heading": "Kellaaeg",
+              "description": "Kellaaeg (TT:MM)."
+            },
+            "random": {
+              "heading": "Juhuslik nihe (minutit)",
+              "description": "Avamist ja sulgemist nihutatakse kuni nii mitme minuti võrra, igal päeval erinevalt."
+            },
+            "stagger": {
+              "heading": "Viivitus ruloode vahel (sekundit)",
+              "description": "Rulood liiguvad üksteise järel, mõne sekundi vahega, selle viivituse piires."
+            },
+            "open_position": {
+              "heading": "Avatud asend (%)",
+              "description": "100 = täielikult avatud."
+            },
+            "closed_position": {
+              "heading": "Suletud asend (%)",
+              "description": "0 = täielikult suletud."
+            },
+            "heat": {
+              "heading": "Langeta need, kui on kuum ja ere",
+              "description": "Päeval langetab rulood antud asendisse, kui on ere ja kuum, ning tõstab need seejärel uuesti üles (vajab rulood, mis teatavad oma asendist). Ilma anduriteta toetub see ilmale ja päikesele.",
+              "source_info": "Temperatuur on alati vajalik, et rulood ei langeks kunagi külmal päikesepaistelisel päeval: see pärineb teie temperatuuriandurilt või muidu ilmaolemilt. „Ere“ pärineb teie valgusandurilt või muidu päikeselt (Home Assistant arvutab selle kõrguse teie kodu asukoha järgi, Seaded > Üldine > Kaart) ja päikeselisest või osaliselt pilvisest ilmast."
+            },
+            "heat_position": {
+              "heading": "Asend kuumuse korral (%)",
+              "description": "Kui kaugele rulood päikese käes langetatakse."
+            },
+            "lux_entity": {
+              "heading": "Valgusandur",
+              "description": "Välisvalgustugevuse andur (valikuline)."
+            },
+            "lux_threshold": {
+              "heading": "Heleduse lävi",
+              "description": "Langetatakse sellest väärtusest kõrgemal (enamiku andurite puhul luks, otsese päikese käes umbes 30000)."
+            },
+            "temp_entity": {
+              "heading": "Temperatuuriandur",
+              "description": "Välis- või toatemperatuuri andur (valikuline). Kui mõlemad andurid on seatud, peavad mõlemad olema oma läve kohal."
+            },
+            "temp_threshold": {
+              "heading": "Soovitud temperatuur (°C)",
+              "description": "Rulood langetatakse sellest temperatuurist alates, mõõdetuna teie temperatuuriandurilt või selle puudumisel ilmaolemilt. Tõstke seda, kui need langevad liiga vara, langetage, kui liiga hilja."
+            },
+            "restore": {
+              "heading": "Taasta rulood peatudes",
+              "description": "Paneb rulood tagasi sinna, kus need olid enne simulatsiooni algust. Sõltumatu valikust „Taasta olekud“, mis puudutab ainult lampe ja muid seadmeid."
+            },
+            "weather_entity": {
+              "heading": "Ilm",
+              "description": "Ilmaolem, mida kasutatakse, kui andurit pole. Tühi = esimene saadaolev, tavaliselt teie kodu asukohale loodud olem."
+            },
+            "sun_elevation_min": {
+              "heading": "Päikese minimaalne kõrgus (°)",
+              "description": "Ilma valgusandurita peab päike olema silmapiirist vähemalt nii kõrgel (umbes 25° suvel keskpäeva paiku). 0 ignoreerib päikese kõrgust."
+            },
+            "no_source_warning": "Langetamine kuumuse korral on sisse lülitatud, kuid temperatuuri ei saa teada: temperatuuriandurit ega ilmaolemit pole. Rulood ei langeta kunagi. Valige temperatuuriandur või lisage Home Assistantis ilmaintegratsioon.",
+            "heat_now": "Praegu mõõdetud",
+            "bright": "ere",
+            "not_bright": "pole ere",
+            "hot": "kuum",
+            "not_hot": "pole kuum"
+          },
+          "tabs": {
+            "status": "Olek",
+            "general": "Üldine",
+            "lighting": "Valgustus",
+            "shutters": "Rulood",
+            "realism": "Realism"
+          }
         }
       }
+    },
+    "health": {
+      "title": "Seisukord",
+      "description": "Teie Alarmo andurite taga olevate seadmete aku ja side. Tähelepanu vajav andur kuvatakse siin, vahelehel Andurid, entiteedis binary_sensor.alarmo_plus_sensor_problems ning see võib käivitada toimingu või märguande (vahekaart Toimingud, sündmus „Andur vajab tähelepanu“).",
+      "no_items": "Andureid pole veel seadistatud.",
+      "summary": {
+        "ok": "{number} korras",
+        "watch": "{number} jälgida",
+        "problem": "{number} vajab tähelepanu"
+      },
+      "columns": {
+        "status": "Olek",
+        "battery": "Aku",
+        "last_seen": "Viimane teade",
+        "heartbeat": "Südamelöök (7 päeva)"
+      },
+      "status": {
+        "ok": "Korras",
+        "learning": "Õpib",
+        "watch": "Jälgi",
+        "check": "Kontrolli",
+        "failed": "Ei vasta"
+      },
+      "reasons": {
+        "battery_low": "aku tühi",
+        "unavailable": "ei vasta",
+        "entity_missing": "olemit ei leitud",
+        "silent": "vaikinud {time}"
+      },
+      "usually": "tavaliselt iga {time} järel",
+      "settings": {
+        "title": "Seaded",
+        "rhythm": {
+          "heading": "Õpi teadete rütmi",
+          "description": "Õpib, kui tihti iga seade end teatab, ja märgib seadme, mis vaikib palju kauem kui tavaliselt, nagu Pulse'i integratsioon. Seadmed, mis teatavad ainult sündmuste korral, märgitakse 2 päeva (jälgi) ja 7 päeva (kontrolli) järel."
+        }
+      },
+      "how": {
+        "title": "Kuidas see töötab",
+        "intro": "Alarmo ainult kuulab, see ei küsi seadmelt kunagi midagi (ei kasuta akut ega raadiot). Olek on halvim järgmistest:",
+        "battery": "Aku: 20 % või vähem = jälgi, 10 % või vähem = kontrolli (või seadme lipp „aku tühi“).",
+        "unavailable": "Side: 20 minutit kättesaamatu = kontrolli, 2 tundi = ei vasta.",
+        "rhythm": "Rütm (kui sisse lülitatud): vaikinud 2,5 korda tavalisest vahest (vähemalt 45 min) = jälgi, 4 korda (2 h) = kontrolli, 8 korda (6 h) = ei vasta. Rütmi tundmiseks on vaja umbes 7 teadet.",
+        "pulse": "Kui Pulse'i integratsioon on paigaldatud, kasutatakse ka selle otsust seadme kohta.",
+        "report": "Märguande saamiseks looge vahelehel Toimingud toiming või märguanne sündmusega „Andur vajab tähelepanu“. Saadaval on kohatäited {{sensor_name}}, {{sensor_reason}} ja {{problem_sensors}}."
+      },
+      "heading": "Anduri seisukord",
+      "heartbeat_label": "Seadme teated viimase 7 päeva jooksul: üks tulp 2 tunni kohta, punane = midagi ei saadud, hall = ei jälgita",
+      "notifications": {
+        "title": "Märguanded",
+        "description": "Valige, millal teid tähelepanu vajavast andurist teavitatakse: kohe, päevakokkuvõttes või mitte kunagi, iga probleemi liigi kohta. Sõnumid lähevad teie telefonidesse (Companioni rakendus), kui te ei vali teisi saajaid. Andur, mis ei vasta, ilmub ka Home Assistanti jaotisesse Seaded > Parandused.",
+        "phone": "Telefon (Companioni rakendus)",
+        "targets": {
+          "heading": "Saajad",
+          "description": "Jätke tühjaks, et teavitada kõiki Companioni rakendusega telefone. Teised märguandeteenused saavad ainult pealkirja ja teksti."
+        },
+        "levels": {
+          "now": "Kohe",
+          "daily": "Päevakokkuvõttes",
+          "off": "Mitte kunagi"
+        },
+        "kinds": {
+          "failed": {
+            "heading": "Andur ei vasta",
+            "description": "Kättesaamatu 2 tundi või vaikinud palju kauem kui tavaliselt."
+          },
+          "check": {
+            "heading": "Kontrollitav andur",
+            "description": "Kättesaamatu 20 minutit või vaikinud kaua."
+          },
+          "battery": {
+            "heading": "Aku tühi",
+            "description": "Aku on 10 % või vähem või seade ütleb, et see on tühi."
+          }
+        },
+        "summary_time": {
+          "heading": "Päevakokkuvõtte kellaaeg",
+          "description": "Üks sõnum kõigi kokkuvõtet ootavate probleemidega. Midagi ei saadeta, kui pole millestki teatada."
+        },
+        "quiet": {
+          "heading": "Vaikne aeg",
+          "description": "Sõnumeid hoitakse nendel tundidel tagasi ja saadetakse hiljem (ainult viimane anduri kohta). Kriitilisi hoiatusi ei hoita tagasi.",
+          "to": "kuni"
+        },
+        "recovered": {
+          "heading": "Teata, kui see taas töötab",
+          "description": "Saadab sõnumi, kui andur, millest teid teavitati, on taas normaalne."
+        },
+        "critical": {
+          "heading": "Kriitiline hoiatus",
+          "description": "Andur, mis ei vasta, saadetakse telefonidesse kriitilise hoiatusena (ignoreerib hääletut režiimi ja vaikset aega)."
+        },
+        "repairs": {
+          "heading": "Näita jaotises Parandused",
+          "description": "Andur, mis ei vasta, ilmub Home Assistanti jaotisesse Seaded > Parandused ja kaob ise, kui see taas teatab."
+        },
+        "weekly": {
+          "heading": "Nädalaülevaade",
+          "description": "Kord nädalas kokkuvõtte ajal: mitu andurit on korras ja millised mitte."
+        },
+        "weekly_day": {
+          "heading": "Nädalaülevaate päev"
+        },
+        "days": {
+          "0": "Esmaspäev",
+          "1": "Teisipäev",
+          "2": "Kolmapäev",
+          "3": "Neljapäev",
+          "4": "Reede",
+          "5": "Laupäev",
+          "6": "Pühapäev"
+        },
+        "send_test": "Saada testmärguanne",
+        "send_summary": "Saada kokkuvõte kohe",
+        "simulate": "Simuleeri anduri probleemi",
+        "simulate_help": "Loob võlts-probleemi „andur ei vasta“: saate märguande valitud saajatele ja parenduse jaotises Seaded > Parandused Home Assistantis, mis kaob ise 2 minuti pärast."
+      },
+      "tabs": {
+        "status": "Andurid",
+        "notifications": "Märguanded",
+        "settings": "Seaded",
+        "how": "Kuidas see töötab"
+      }
+    },
+    "indicators": {
+      "description": "Värvilised lambid, mis näitavad alarmi olekut: kui see muutub (kaitse peal, kaitse maha, väljumisviivitus, käivitunud...), võtavad lambid mõneks sekundiks uue oleku värvi ja lähevad siis täpselt tagasi sellisesse olekusse, nagu olid (sees või väljas, eredus ja värv).",
+      "enabled": {
+        "heading": "Kasuta märgutulesid",
+        "description": "Lülitab kogu funktsiooni sisse või välja."
+      },
+      "lights": {
+        "heading": "Lambid ja pistikud",
+        "description": "Lambid või pistikud, mis olekut näitavad. Valida võib mitu: värvilised lambid võtavad värvi, värvita lambid ja pistikud vilguvad. Seejärel läheb igaüks täpselt tagasi sellisesse olekusse, nagu oli (sees või väljas, eredus ja värv)."
+      },
+      "duration": {
+        "heading": "Kestus (sekundit)",
+        "description": "Kui kaua värvi näidatakse, enne kui lambid lähevad tagasi sellesse, mida nad tegid."
+      },
+      "brightness": {
+        "heading": "Eredus (%)",
+        "description": "Lampide eredus, kui värvi näidatakse."
+      },
+      "test": "Testi",
+      "states": {
+        "title": "Iga oleku värv",
+        "description": "Valige värv olekutele, mida soovite näha, ja lülitage teised välja. Lambid, mis ei saa värve näidata, vilguvad selle asemel nii mitu korda, kui on märgitud (0 = jäävad lihtsalt põlema). Nupp Testi näitab seda kohe.",
+        "names": {
+          "disarmed": "Kaitse maha",
+          "armed_home": "Kaitse peal (kodus)",
+          "armed_away": "Kaitse peal (ära)",
+          "armed_night": "Kaitse peal (öö)",
+          "armed_custom_bypass": "Kaitse peal (kohandatud)",
+          "armed_vacation": "Kaitse peal (puhkus)",
+          "arming": "Väljumisviivitus (kaitse peale panek)",
+          "pending": "Sisenemisviivitus (ootel)",
+          "triggered": "Alarm käivitunud"
+        }
+      },
+      "title": "Tuled",
+      "heading": "Märgutuled",
+      "disabled_warning": "Märgutuled on välja lülitatud: need ei reageeri alarmile. Allolevad Testi-nupud töötavad siiski. Lülitage sisse „Kasuta märgutulesid“, et neid kasutada.",
+      "last_change": {
+        "title": "Viimane nähtud alarmi muutus",
+        "none": "Home Assistanti käivitamisest saadik pole alarmi muutust nähtud.",
+        "results": {
+          "shown": "lambid süüdatud",
+          "disabled": "ignoreeritud, märgutuled on välja lülitatud",
+          "state_disabled": "ignoreeritud, see olek on välja lülitatud",
+          "no_lights": "ignoreeritud, saadaolevat lampi pole",
+          "other_origin": "ignoreeritud, alarm ei tulnud ühestki valitud režiimist"
+        }
+      },
+      "blink_interval": {
+        "heading": "Vilkumiskiirus (sekundit)",
+        "description": "Värvita lampide jaoks: kui kaua need iga vilgutuse ajal põlevad ja siis kustuvad."
+      },
+      "blinks": "Vilkumised",
+      "only_from": {
+        "heading": "Kaitse maha: ainult pärast neid režiime",
+        "description": "Näita värvi „Kaitse maha“ ainult siis, kui alarm oli vahetult enne ühes neist režiimidest (ka siis, kui see vahepeal käivitus). Tühi = pärast mis tahes režiimi. Valige näiteks „Ära“, et näha tulesid ainult koju tulles."
+      }
+    },
+    "notifications": {
+      "title": "Märguanded"
     }
   }
 }

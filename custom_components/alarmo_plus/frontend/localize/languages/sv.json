@@ -25,6 +25,10 @@
         "label": "Filtrera sensorer",
         "item": "Filtrera med {name}",
         "hidden_items": "{number} {number, plural,\n  en {item is}\n  other {items are}\n} dolda"
+      },
+      "search": {
+        "label": "Sök",
+        "clear": "Rensa sökningen"
       }
     }
   },
@@ -131,6 +135,18 @@
           "actions": {
             "add": "Lägg till"
           }
+        },
+        "import_alarmo": {
+          "title": "Importera från Alarmo",
+          "description": "En ursprunglig Alarmo-konfiguration hittades. Importen kopierar dess områden, sensorer, koder, automatiseringar och inställningar till Alarmo Plus. Den ursprungliga Alarmo-posten tas sedan bort så att Alarmo Plus tar över dess entiteter (en kopia av de importerade uppgifterna sparas i .storage/alarmo_plus.import_backup).",
+          "action": "Importera från Alarmo",
+          "confirm": "Importera Alarmo-konfigurationen och ta bort den ursprungliga Alarmo-posten? Din nuvarande Alarmo Plus-konfiguration ersätts.",
+          "done": "Importen klar: {areas} område(n), {sensors} sensor(er). Starta om Home Assistant nu och avinstallera sedan de ursprungliga Alarmo-filerna.",
+          "failed": "Importen misslyckades."
+        },
+        "panel_access": {
+          "title": "Åtkomst till panelen",
+          "description": "Administratörer har alltid åtkomst. Ge dessa andra Home Assistant-användare åtkomst till Alarmo-panelen:"
         }
       },
       "dialogs": {
@@ -159,14 +175,39 @@
     },
     "sensors": {
       "title": "Sensorer",
+      "tabs": {
+        "normal": "Normalt larm",
+        "silent": "Tyst larm",
+        "add": "Lägg till en sensor"
+      },
       "cards": {
         "sensors": {
+          "no_silent_items": "Inga tysta sensorer. Lägg till några från fliken ”Lägg till en sensor”.",
           "description": "Nuvarande konfigurerade sensorer. Klicka på ett entity för att göra förändringar.",
           "table": {
             "no_items": "Det finns inga sensorer att visa här.",
             "no_area_warning": "Sensor är inte tilldelat till något område.",
             "arm_modes": "Larmläge",
-            "always_on": "(Alltid)"
+            "always_on": "(Alltid)",
+            "type": "Typ",
+            "area": "Område"
+          },
+          "health": {
+            "title": "Hälsa",
+            "alert_title": "Sensorer som behöver uppmärksamhet",
+            "status": {
+              "ok": "OK",
+              "watch": "Bevaka",
+              "check": "Kontrollera",
+              "failed": "Svarar inte"
+            },
+            "reasons": {
+              "battery_low": "lågt batteri",
+              "unavailable": "inte tillgänglig",
+              "entity_missing": "entiteten hittades inte",
+              "silent": "tyst i {time}"
+            },
+            "usually": "(vanligtvis var {time})"
           }
         },
         "add_sensors": {
@@ -177,6 +218,7 @@
             "type": "Detekteringstyp"
           },
           "actions": {
+            "silent_option": "Lägg till som sensor för tyst larm",
             "add_to_alarm": "Addera till larmet",
             "filter_supported": "Dölj sensorer av typen unknown"
           }
@@ -266,6 +308,10 @@
             "trigger_unavailable": {
               "heading": "Trigga vid otillgänglig",
               "description": "Detta kommer aktiveras när sensorns status blir 'unavailable'."
+            },
+            "silent": {
+              "heading": "Tyst utlösning",
+              "description": "När den här sensorn utlöser larmet är larmet tyst: åtgärder inställda på ”endast normala larm” körs inte. Använd alternativet ”Tysta larm” i dina åtgärder för att välja vad som händer."
             }
           },
           "actions": {
@@ -343,6 +389,10 @@
               "description": "Ändra inmatningstyp för Lovelace alarm kortet.",
               "code_format_number": "Pinkod",
               "code_format_text": "Lösenord"
+            },
+            "push_actions_without_code": {
+              "heading": "Tillåt aviseringsknappar utan kod",
+              "description": "Knapparna i en avisering (avlarma, tillkoppla, tvinga tillkoppling...) kan inte be om en kod. När en kod krävs ignoreras de om du inte slår på detta. Den som kan trycka på en sådan knapp på en registrerad telefon, eller utlösa motsvarande händelse, kan då tillkoppla eller avlarma utan kod."
             }
           }
         },
@@ -466,6 +516,14 @@
                 "pending": {
                   "name": "Ankomst fördröjning startas",
                   "description": "Ankomst fördröjning startas, larmet kommer triggas snart."
+                },
+                "sensor_problem": {
+                  "name": "En sensor behöver uppmärksamhet",
+                  "description": "En sensor som Alarmo använder har lågt batteri eller har slutat kommunicera."
+                },
+                "sensor_ok": {
+                  "name": "En sensor fungerar igen",
+                  "description": "En sensor som behövde uppmärksamhet rapporterar normalt igen."
                 }
               }
             },
@@ -475,7 +533,11 @@
             },
             "title": {
               "heading": "Titel",
-              "description": "Titel för notifikationsmeddelandet"
+              "description": "Titel för notifikationsmeddelandet",
+              "placeholders": {
+                "sensor_problem": "Larmsensor behöver uppmärksamhet",
+                "sensor_ok": "Larmsensor fungerar igen"
+              }
             },
             "message": {
               "heading": "Meddelande",
@@ -488,7 +550,9 @@
                 "untriggered": "Larmet inte längre utlöst.",
                 "arm_failure": "Larmet kunde inte aktiveras nu, detta på grund av: {{open_sensors}}.",
                 "arming": "Larmet kommer aktiveras snart, lämna huset.",
-                "pending": "Larmet kommer snart utlösas, inaktivera larmet snarast!"
+                "pending": "Larmet kommer snart utlösas, inaktivera larmet snarast!",
+                "sensor_problem": "Sensor som behöver uppmärksamhet: {{sensor_name}} ({{sensor_reason}}).",
+                "sensor_ok": "{{sensor_name}} fungerar igen."
               }
             },
             "open_sensors_format": {
@@ -521,17 +585,24 @@
                 "untriggered": "Notifiera {target} när larm inte längre utlöst",
                 "arm_failure": "Notifiera {target} vid fel av larm",
                 "arming": "Notifiera {target} vid utpassering",
-                "pending": "Notifiera {target} vid ankomst"
+                "pending": "Notifiera {target} vid ankomst",
+                "sensor_problem": "Avisera {target} när en sensor behöver uppmärksamhet",
+                "sensor_ok": "Avisera {target} när en sensor fungerar igen"
               }
             },
             "delete": {
               "heading": "Ta bort automation",
               "description": "Ta bort automation permanent"
+            },
+            "extra_targets": {
+              "heading": "Ytterligare mottagare",
+              "description": "Valfritt. Dessa mottagare får samma avisering, till exempel telefonerna hos andra familjemedlemmar."
             }
           },
           "actions": {
             "test": "Testa"
-          }
+          },
+          "test_prefix": "[TEST]"
         },
         "new_action": {
           "title": "Konfigurera action",
@@ -568,12 +639,457 @@
                 "untriggered": "Sätt {entity} till {state} när larmet inte längre utlöst",
                 "arm_failure": "Sätt {entity} till {state} vid fel av larmet",
                 "arming": "Sätt {entity} till {state} vid utpassering",
-                "pending": "Sätt {entity} till {state} vid ankomst"
+                "pending": "Sätt {entity} till {state} vid ankomst",
+                "sensor_problem": "Sätt {entity} till {state} när en sensor behöver uppmärksamhet",
+                "sensor_ok": "Sätt {entity} till {state} när en sensor fungerar igen"
               }
             }
           }
+        },
+        "filters": {
+          "sensors": {
+            "heading": "Endast för dessa sensorer",
+            "description": "Valfritt. Åtgärden körs bara när en av dessa sensorer orsakade händelsen. Lämna tomt för valfri sensor."
+          },
+          "silent": {
+            "heading": "Tysta larm",
+            "description": "Välj om åtgärden körs för normala larm, tysta larm eller båda. Sirener bör begränsas till normala larm.",
+            "any": "Normala och tysta",
+            "normal": "Endast normala larm",
+            "silent": "Endast tysta larm"
+          }
+        }
+      },
+      "table": {
+        "event": "Händelse",
+        "area": "Område"
+      }
+    },
+    "presence": {
+      "title": "Närvarosimulering",
+      "cards": {
+        "simulations": {
+          "description": "Spelar upp den inspelade användningen av dina lampor, rullgardiner och andra enheter några dagar senare, så att huset ser bebott ut medan du är borta.",
+          "no_items": "Det finns inga närvarosimuleringar ännu.",
+          "imported": "{number, plural,\n  =0 {Ingen simulering att importera.}\n  one {# simulering importerad.}\n  other {# simuleringar importerade.}\n}",
+          "fields": {
+            "entities": "Entiteter",
+            "status": "Aktiv",
+            "lighting": "Lampor",
+            "shutters": "Rullgardiner",
+            "modes": "Automatisk start",
+            "next": "Nästa åtgärd"
+          },
+          "actions": {
+            "new_simulation": "Ny simulering",
+            "import": "Importera från presence_simulation"
+          },
+          "manual": "Manuell"
+        },
+        "editor": {
+          "title_new": "Ny simulering",
+          "title_edit": "Redigera simulering",
+          "description": "En simulering spelar upp historiken för de valda entiteterna. Slå på den med dess strömbrytare (eller tjänsten alarmo.presence_start), till exempel från en Alarmo-automatisering.",
+          "fields": {
+            "name": {
+              "heading": "Namn",
+              "description": "Namn på strömbrytaren som startar och stoppar den här simuleringen."
+            },
+            "entities": {
+              "heading": "Entiteter",
+              "description": "Lampor, rullgardiner, strömbrytare... att simulera. Grupper expanderas till sina medlemmar."
+            },
+            "labels": {
+              "heading": "Etiketter",
+              "description": "Alla entiteter med någon av dessa etiketter simuleras också."
+            },
+            "delta": {
+              "heading": "Dagar av historik",
+              "description": "Antal dagar inspelad historik att hämta från (14 eller fler ger mer variation). Recordern måste spara minst så många dagar."
+            },
+            "random": {
+              "heading": "Slumpmässig förskjutning (sekunder)",
+              "description": "Varje händelse förskjuts med en slumpmässig tid upp till detta värde. 0 stänger av det."
+            },
+            "brightness": {
+              "heading": "Ljusstyrka (%)",
+              "description": "Fast ljusstyrka för lampor. 0 behåller den inspelade ljusstyrkan."
+            },
+            "interval": {
+              "heading": "Pollingintervall (sekunder)",
+              "description": "Hur snabbt en stoppbegäran upptäcks. Lägre värden använder mer resurser."
+            },
+            "restore_states": {
+              "heading": "Återställ tillstånd",
+              "description": "Sätt tillbaka lamporna och andra enheter i sitt tidigare tillstånd när simuleringen stoppar (rullgardinerna har en egen inställning)."
+            },
+            "unavailable_as_off": {
+              "heading": "Otillgänglig betyder av",
+              "description": "Behövs för enheter som blir otillgängliga i stället för att stängas av."
+            },
+            "modes": {
+              "heading": "Larmlägen",
+              "description": "Simuleringen startar av sig själv när larmet går in i något av dessa lägen och stoppar när det lämnar dem. Lämna tomt för att bara starta den manuellt."
+            },
+            "keep_on_entities": {
+              "heading": "Lampor som förblir tända",
+              "description": "Lampor som förblir tända om de redan är tända när det är mörkt (kväll/natt), i stället för att släckas av simuleringen."
+            },
+            "illuminance_entity": {
+              "heading": "Ljussensor",
+              "description": "Valfritt. Mörkt betyder att sensorn visar under mörkertröskeln som anges precis nedanför (i sensorns egen enhet, vanligtvis lux – anpassa till din sensor). Utan sensor betyder mörkt att solen är under horisonten."
+            },
+            "illuminance_threshold": {
+              "heading": "Mörkertröskel (lx)",
+              "description": "Under det här värdet anses rummet vara mörkt. Använd din sensors enhet (lux för de flesta). Används bara när en ljussensor är vald."
+            },
+            "variety": {
+              "heading": "Variera dagarna",
+              "description": "Varje dag i simuleringen spelar upp en inspelad dag som slumpas ur historiken, aldrig samma två gånger i rad, i stället för ”samma veckodag förra veckan”. Det undviker att en torsdag ser exakt ut som den förra torsdagen, vecka efter vecka."
+            },
+            "same_day_type": {
+              "heading": "Vardagar som vardagar",
+              "description": "En vardag spelar upp en annan vardag, en helgdag spelar upp en helgdag (men inte nödvändigtvis samma veckodag). Stäng av för att välja bland alla dagar."
+            }
+          },
+          "errors": {
+            "no_name": "Ange ett namn.",
+            "no_entities": "Välj minst en entitet eller etikett."
+          },
+          "status": {
+            "title": "Status",
+            "running": "Simuleringen körs.",
+            "stopped": "Simuleringen är stoppad.",
+            "active": "Aktiva entiteter",
+            "snapshot_ready": "Sparad historik: {number} händelser inspelade {date}.",
+            "snapshot_missing": "Ingen sparad historik: recordern används.",
+            "automatic": "Startad av larmläget",
+            "next": "Nästa händelser",
+            "shutters_next": "Nästa rullgardinsrörelse",
+            "shutter_open": "öppnas",
+            "shutter_close": "stängs",
+            "shutters_heat": "sänkta på grund av värmen",
+            "source_day": "Idag spelas upp"
+          },
+          "actions": {
+            "start": "Starta",
+            "stop": "Stoppa",
+            "snapshot": "Spara historiken nu",
+            "help": "Starta / Stoppa kör simuleringen direkt, som strömbrytaren (användbart för att testa). Spara historiken nu lagrar de senaste dagarnas historik lokalt, så att simuleringen fortsätter fungera även om recordern rensar dem."
+          },
+          "sections": {
+            "general": {
+              "title": "Allmänt",
+              "description": "Namn, automatisk start med larmet och hur simuleringen körs."
+            },
+            "automatic": {
+              "title": "Automatisk start",
+              "description": "Låt larmet starta och stoppa simuleringen själv."
+            },
+            "behavior": {
+              "title": "Beteende",
+              "description": "Hur historiken spelas upp."
+            },
+            "night": {
+              "title": "Lampor tända på natten",
+              "description": "Lampor som förblir tända om de redan är tända när det är mörkt."
+            },
+            "shutters": {
+              "title": "Rullgardiner",
+              "description": "Öppnar de elektriska rullgardinerna på morgonen och stänger dem på kvällen, som någon som bor där, och sänker dem när det är varmt och ljust."
+            },
+            "lighting": {
+              "title": "Belysning och enheter",
+              "description": "Lamporna och andra enheter att simulera, deras ljusstyrka och lamporna som förblir tända på natten."
+            },
+            "realism": {
+              "title": "Realism",
+              "description": "Hur den inspelade historiken spelas upp så att den inte ser upprepad ut."
+            }
+          },
+          "shutters": {
+            "enabled": {
+              "heading": "Simulera rullgardinerna",
+              "description": "De valda rullgardinerna följer det här schemat medan simuleringen körs, i stället för att spela upp sin historik."
+            },
+            "entities": {
+              "heading": "Rullgardiner",
+              "description": "Cover-entiteterna som ska öppnas och stängas."
+            },
+            "open": {
+              "heading": "Öppning",
+              "description": "När rullgardinerna öppnas på morgonen."
+            },
+            "close": {
+              "heading": "Stängning",
+              "description": "När rullgardinerna stängs på kvällen."
+            },
+            "modes": {
+              "sunrise": "Runt soluppgången",
+              "sunset": "Runt solnedgången",
+              "time": "Vid en fast tid"
+            },
+            "offset": {
+              "heading": "Förskjutning (minuter)",
+              "description": "Minuter efter soluppgång/solnedgång (negativ = före)."
+            },
+            "time": {
+              "heading": "Tid",
+              "description": "Tid på dagen (TT:MM)."
+            },
+            "random": {
+              "heading": "Slumpmässig förskjutning (minuter)",
+              "description": "Öppning och stängning förskjuts med upp till så många minuter, olika varje dag."
+            },
+            "stagger": {
+              "heading": "Fördröjning mellan rullgardiner (sekunder)",
+              "description": "Rullgardinerna rör sig efter varandra, med några sekunders mellanrum, inom den här fördröjningen."
+            },
+            "open_position": {
+              "heading": "Öppet läge (%)",
+              "description": "100 = helt öppen."
+            },
+            "closed_position": {
+              "heading": "Stängt läge (%)",
+              "description": "0 = helt stängd."
+            },
+            "heat": {
+              "heading": "Sänk dem när det är varmt och ljust",
+              "description": "Under dagen sänks rullgardinerna till det angivna läget när det är ljust och varmt, och höjs sedan igen (kräver rullgardiner som rapporterar sitt läge). Utan sensorer utgår den från vädret och solen.",
+              "source_info": "Temperaturen behövs alltid, så att rullgardinerna aldrig sänks en kall solig dag: den kommer från din temperatursensor eller annars från väderentiteten. ”Ljust” kommer från din ljussensor eller annars från solen (Home Assistant beräknar dess höjd utifrån ditt hems plats, Inställningar > Allmänt > Karta) och soligt eller delvis molnigt väder."
+            },
+            "heat_position": {
+              "heading": "Läge vid värme (%)",
+              "description": "Hur långt rullgardinerna sänks i solen."
+            },
+            "lux_entity": {
+              "heading": "Ljussensor",
+              "description": "Ljussensor utomhus (valfritt)."
+            },
+            "lux_threshold": {
+              "heading": "Ljusstyrketröskel",
+              "description": "Sänks över det här värdet (lux för de flesta sensorer, omkring 30000 i direkt solljus)."
+            },
+            "temp_entity": {
+              "heading": "Temperatursensor",
+              "description": "Temperatursensor utomhus eller i rummet (valfritt). När båda sensorerna är satta måste båda vara över sin tröskel."
+            },
+            "temp_threshold": {
+              "heading": "Måltemperatur (°C)",
+              "description": "Rullgardinerna sänks från den här temperaturen, uppmätt av din temperatursensor eller, utan en sådan, av väderentiteten. Höj den om de sänks för tidigt, sänk den om för sent."
+            },
+            "restore": {
+              "heading": "Återställ rullgardinerna när den stoppar",
+              "description": "Sätter tillbaka rullgardinerna där de var innan simuleringen startade. Oberoende av ”Återställ tillstånd”, som bara gäller lamporna och andra enheter."
+            },
+            "weather_entity": {
+              "heading": "Väder",
+              "description": "Väderentitet som används när det inte finns någon sensor. Tom = den första tillgängliga, vanligtvis den som skapats för ditt hems plats."
+            },
+            "sun_elevation_min": {
+              "heading": "Lägsta solhöjd (°)",
+              "description": "Utan ljussensor måste solen stå minst så högt över horisonten (omkring 25° på sommaren vid middagstid). 0 ignorerar solens höjd."
+            },
+            "no_source_warning": "Sänkning vid värme är på men ingen temperatur kan fastställas: det finns ingen temperatursensor och ingen väderentitet. Rullgardinerna sänks aldrig. Välj en temperatursensor eller lägg till en väderintegration i Home Assistant.",
+            "heat_now": "Uppmätt just nu",
+            "bright": "ljust",
+            "not_bright": "inte ljust",
+            "hot": "varmt",
+            "not_hot": "inte varmt"
+          },
+          "tabs": {
+            "status": "Status",
+            "general": "Allmänt",
+            "lighting": "Belysning",
+            "shutters": "Rullgardiner",
+            "realism": "Realism"
+          }
         }
       }
+    },
+    "health": {
+      "title": "Hälsa",
+      "description": "Batteri och kommunikation för enheterna bakom dina Alarmo-sensorer. En sensor som behöver uppmärksamhet visas här, på fliken Sensorer, i binary_sensor.alarmo_plus_sensor_problems och kan starta en åtgärd eller avisering (fliken Åtgärder, händelsen ”En sensor behöver uppmärksamhet”).",
+      "no_items": "Inga sensorer är konfigurerade ännu.",
+      "summary": {
+        "ok": "{number} i ordning",
+        "watch": "{number} att bevaka",
+        "problem": "{number} behöver uppmärksamhet"
+      },
+      "columns": {
+        "status": "Status",
+        "battery": "Batteri",
+        "last_seen": "Senaste rapport",
+        "heartbeat": "Hjärtslag (7 dagar)"
+      },
+      "status": {
+        "ok": "I ordning",
+        "learning": "Lär sig",
+        "watch": "Bevaka",
+        "check": "Kontrollera",
+        "failed": "Svarar inte"
+      },
+      "reasons": {
+        "battery_low": "lågt batteri",
+        "unavailable": "svarar inte",
+        "entity_missing": "entiteten hittades inte",
+        "silent": "tyst i {time}"
+      },
+      "usually": "vanligtvis var {time}",
+      "settings": {
+        "title": "Inställningar",
+        "rhythm": {
+          "heading": "Lär dig rapporteringsrytmen",
+          "description": "Lär sig hur ofta varje enhet hör av sig och flaggar en enhet som är tyst mycket längre än vanligt, som integrationen Pulse. Enheter som bara rapporterar vid händelser flaggas efter 2 dagar (bevaka) och 7 dagar (kontrollera)."
+        }
+      },
+      "how": {
+        "title": "Så fungerar det",
+        "intro": "Alarmo lyssnar bara, det frågar aldrig en enhet om något (ingen batteri- eller radioanvändning). Statusen är den sämsta av:",
+        "battery": "Batteri: 20 % eller mindre = bevaka, 10 % eller mindre = kontrollera (eller enhetens flagga ”lågt batteri”).",
+        "unavailable": "Kommunikation: otillgänglig i 20 minuter = kontrollera, i 2 timmar = svarar inte.",
+        "rhythm": "Rytm (om aktiverad): tyst i 2,5 gånger det vanliga intervallet (minst 45 min) = bevaka, 4 gånger (2 h) = kontrollera, 8 gånger (6 h) = svarar inte. Cirka 7 rapporter behövs för att känna till rytmen.",
+        "pulse": "Om integrationen Pulse är installerad används också dess bedömning av enheten.",
+        "report": "För att bli aviserad, skapa en åtgärd eller avisering på fliken Åtgärder med händelsen ”En sensor behöver uppmärksamhet”. Platshållarna {{sensor_name}}, {{sensor_reason}} och {{problem_sensors}} finns tillgängliga."
+      },
+      "heading": "Sensorernas hälsa",
+      "heartbeat_label": "Enhetens rapporter de senaste 7 dagarna: en stapel per 2 timmar, röd = inget mottaget, grå = inte följd",
+      "notifications": {
+        "title": "Aviseringar",
+        "description": "Välj när du får veta att en sensor behöver uppmärksamhet: direkt, i en daglig sammanfattning eller aldrig, för varje sorts problem. Meddelanden går till dina telefoner (Companion-appen) om du inte väljer andra mottagare. En sensor som inte svarar visas också i Inställningar > Reparationer i Home Assistant.",
+        "phone": "Telefon (Companion-appen)",
+        "targets": {
+          "heading": "Mottagare",
+          "description": "Lämna tomt för att avisera alla telefoner med Companion-appen. Andra aviseringstjänster får bara rubriken och texten."
+        },
+        "levels": {
+          "now": "Direkt",
+          "daily": "I den dagliga sammanfattningen",
+          "off": "Aldrig"
+        },
+        "kinds": {
+          "failed": {
+            "heading": "Sensor svarar inte",
+            "description": "Otillgänglig i 2 timmar eller tyst mycket längre än vanligt."
+          },
+          "check": {
+            "heading": "Sensor att kontrollera",
+            "description": "Otillgänglig i 20 minuter eller tyst under lång tid."
+          },
+          "battery": {
+            "heading": "Lågt batteri",
+            "description": "Batteriet är på 10 % eller mindre, eller enheten säger att det är lågt."
+          }
+        },
+        "summary_time": {
+          "heading": "Tid för den dagliga sammanfattningen",
+          "description": "Ett meddelande med alla problem som väntar på sammanfattningen. Inget skickas när det inte finns något att rapportera."
+        },
+        "quiet": {
+          "heading": "Tysta timmar",
+          "description": "Meddelanden hålls tillbaka under dessa timmar och skickas efteråt (bara det senaste per sensor). Kritiska varningar hålls inte tillbaka.",
+          "to": "till"
+        },
+        "recovered": {
+          "heading": "Berätta när det fungerar igen",
+          "description": "Skickar ett meddelande när en sensor som du fått veta om är tillbaka till det normala."
+        },
+        "critical": {
+          "heading": "Kritisk varning",
+          "description": "En sensor som inte svarar skickas som kritisk varning till telefoner (ignorerar tyst läge och tysta timmar)."
+        },
+        "repairs": {
+          "heading": "Visa i Reparationer",
+          "description": "En sensor som inte svarar visas i Inställningar > Reparationer i Home Assistant och försvinner av sig själv när den rapporterar igen."
+        },
+        "weekly": {
+          "heading": "Veckoöversikt",
+          "description": "En gång i veckan, vid sammanfattningens tid: hur många sensorer som är i ordning och vilka som inte är det."
+        },
+        "weekly_day": {
+          "heading": "Dag för veckoöversikten"
+        },
+        "days": {
+          "0": "Måndag",
+          "1": "Tisdag",
+          "2": "Onsdag",
+          "3": "Torsdag",
+          "4": "Fredag",
+          "5": "Lördag",
+          "6": "Söndag"
+        },
+        "send_test": "Skicka en testavisering",
+        "send_summary": "Skicka sammanfattningen nu",
+        "simulate": "Simulera ett sensorproblem",
+        "simulate_help": "Skapar ett falskt problem ”sensor svarar inte”: du får aviseringen hos de valda mottagarna och en reparation i Inställningar > Reparationer i Home Assistant, som försvinner av sig själv efter 2 minuter."
+      },
+      "tabs": {
+        "status": "Sensorer",
+        "notifications": "Aviseringar",
+        "settings": "Inställningar",
+        "how": "Så fungerar det"
+      }
+    },
+    "indicators": {
+      "description": "Färglampor som visar larmets tillstånd: när det ändras (tillkopplat, avlarmat, utgångsfördröjning, utlöst...) tar lamporna det nya tillståndets färg i några sekunder och återgår sedan exakt till hur de var (tända eller släckta, ljusstyrka och färg).",
+      "enabled": {
+        "heading": "Använd indikatorlamporna",
+        "description": "Slår på eller av hela funktionen."
+      },
+      "lights": {
+        "heading": "Lampor och uttag",
+        "description": "Lamporna eller uttagen som visar tillståndet. Flera kan väljas: färglampor tar färgen, lampor utan färg och uttag blinkar. Därefter återgår var och en exakt till hur den var (tänd eller släckt, ljusstyrka och färg)."
+      },
+      "duration": {
+        "heading": "Varaktighet (sekunder)",
+        "description": "Hur länge färgen visas innan lamporna återgår till vad de gjorde."
+      },
+      "brightness": {
+        "heading": "Ljusstyrka (%)",
+        "description": "Lampornas ljusstyrka medan färgen visas."
+      },
+      "test": "Testa",
+      "states": {
+        "title": "Färg för varje tillstånd",
+        "description": "Välj en färg för de tillstånd du vill se och stäng av de andra. Lampor som inte kan visa färger blinkar i stället, så många gånger som anges (0 = de förblir bara tända). Knappen Testa visar det direkt.",
+        "names": {
+          "disarmed": "Avlarmat",
+          "armed_home": "Tillkopplat (hemma)",
+          "armed_away": "Tillkopplat (borta)",
+          "armed_night": "Tillkopplat (natt)",
+          "armed_custom_bypass": "Tillkopplat (anpassat)",
+          "armed_vacation": "Tillkopplat (semester)",
+          "arming": "Utgångsfördröjning (tillkoppling)",
+          "pending": "Ingångsfördröjning (väntar)",
+          "triggered": "Larm utlöst"
+        }
+      },
+      "title": "Lampor",
+      "heading": "Indikatorlampor",
+      "disabled_warning": "Indikatorlamporna är avstängda: de reagerar inte på larmet. Testa-knapparna nedan fungerar ändå. Slå på ”Använd indikatorlamporna” för att använda dem.",
+      "last_change": {
+        "title": "Senaste larmändring som sågs",
+        "none": "Ingen larmändring har setts sedan Home Assistant startade.",
+        "results": {
+          "shown": "lampor tända",
+          "disabled": "ignorerat, indikatorlamporna är avstängda",
+          "state_disabled": "ignorerat, det här tillståndet är avstängt",
+          "no_lights": "ignorerat, ingen tillgänglig lampa",
+          "other_origin": "ignorerat, larmet kom inte från något av de valda lägena"
+        }
+      },
+      "blink_interval": {
+        "heading": "Blinkhastighet (sekunder)",
+        "description": "För lampor utan färg: hur länge de är tända och sedan släckta vid varje blinkning."
+      },
+      "blinks": "Blinkningar",
+      "only_from": {
+        "heading": "Avlarmat: endast efter dessa lägen",
+        "description": "Visa färgen ”Avlarmat” bara när larmet precis innan var i något av dessa lägen (även om det utlöstes emellan). Tomt = efter vilket läge som helst. Välj till exempel ”Borta” för att bara se lamporna när du kommer hem."
+      }
+    },
+    "notifications": {
+      "title": "Aviseringar"
     }
   }
 }

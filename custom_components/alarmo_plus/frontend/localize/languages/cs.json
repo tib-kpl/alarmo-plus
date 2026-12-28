@@ -25,6 +25,10 @@
         "label": "Filtrovat položky",
         "item": "Filtrovat podle {name}",
         "hidden_items": "{number} {number, plural,\n  one {položka je}\n  other {položky jsou}\n} skryté"
+      },
+      "search": {
+        "label": "Hledat",
+        "clear": "Vymazat hledání"
       }
     }
   },
@@ -131,6 +135,18 @@
           "actions": {
             "add": "Přidat"
           }
+        },
+        "import_alarmo": {
+          "title": "Import z Alarma",
+          "description": "Byla nalezena původní konfigurace Alarma. Import zkopíruje její oblasti, senzory, kódy, automatizace a nastavení do Alarma Plus. Původní záznam Alarma se poté odstraní, aby jeho entity převzal Alarmo Plus (kopie importovaných dat zůstane v .storage/alarmo_plus.import_backup).",
+          "action": "Importovat z Alarma",
+          "confirm": "Importovat konfiguraci Alarma a odstranit původní záznam Alarma? Vaše současná konfigurace Alarma Plus bude nahrazena.",
+          "done": "Import dokončen: oblastí {areas}, senzorů {sensors}. Nyní restartujte Home Assistant a poté odinstalujte původní soubory Alarma.",
+          "failed": "Import se nezdařil."
+        },
+        "panel_access": {
+          "title": "Přístup k panelu",
+          "description": "Správci mají přístup vždy. Udělte přístup k panelu Alarmo těmto dalším uživatelům Home Assistantu:"
         }
       },
       "dialogs": {
@@ -159,14 +175,39 @@
     },
     "sensors": {
       "title": "Senzory",
+      "tabs": {
+        "normal": "Běžný poplach",
+        "silent": "Tichý poplach",
+        "add": "Přidat senzor"
+      },
       "cards": {
         "sensors": {
+          "no_silent_items": "Žádné tiché senzory. Přidejte je na kartě „Přidat senzor“.",
           "description": "Aktuálně nastavené senzory. Pro změnu klikněte na položku.",
           "table": {
             "no_items": "Žádné senzory k zobrazení.",
             "no_area_warning": "Senzor není přiřazen k žádné zóně",
             "arm_modes": "Režimy alarmu",
-            "always_on": "(Vždy)"
+            "always_on": "(Vždy)",
+            "type": "Typ",
+            "area": "Oblast"
+          },
+          "health": {
+            "title": "Stav",
+            "alert_title": "Senzory vyžadující pozornost",
+            "status": {
+              "ok": "V pořádku",
+              "watch": "Sledovat",
+              "check": "Zkontrolovat",
+              "failed": "Neodpovídá"
+            },
+            "reasons": {
+              "battery_low": "vybitá baterie",
+              "unavailable": "nedostupný",
+              "entity_missing": "entita nenalezena",
+              "silent": "bez hlášení {time}"
+            },
+            "usually": "(obvykle každých {time})"
           }
         },
         "add_sensors": {
@@ -177,6 +218,7 @@
             "type": "Zjištěný typ"
           },
           "actions": {
+            "silent_option": "Přidat jako senzor tichého poplachu",
             "add_to_alarm": "Přidat do alarmu",
             "filter_supported": "Skrýt položky neznámého typu"
           }
@@ -266,6 +308,10 @@
             "trigger_unavailable": {
               "heading": "Spustit alarm při nedostupnosti",
               "description": "Pokud stav senzoru není dostupný, spustí alarm."
+            },
+            "silent": {
+              "heading": "Tiché spuštění",
+              "description": "Když tento senzor spustí poplach, je tichý: akce nastavené na „pouze běžné poplachy“ se neprovedou. Pomocí volby „Tiché poplachy“ u svých akcí vyberte, co se stane."
             }
           },
           "actions": {
@@ -343,6 +389,10 @@
               "description": "Nastaví typ klávesnice pro kartu alarmu v Lovelace.",
               "code_format_number": "Pin",
               "code_format_text": "Heslo"
+            },
+            "push_actions_without_code": {
+              "heading": "Povolit tlačítka oznámení bez kódu",
+              "description": "Tlačítka oznámení (odjistit, zajistit, vynutit zajištění...) nemohou vyžadovat kód. Pokud je kód vyžadován, jsou ignorována, dokud tuto volbu nezapnete. Kdokoli, kdo může takové tlačítko stisknout na registrovaném telefonu nebo vyvolat příslušnou událost, pak může zajistit nebo odjistit bez kódu."
             }
           }
         },
@@ -466,6 +516,14 @@
                 "pending": {
                   "name": "Čas na příchod",
                   "description": "Začal odpočet času na příchod."
+                },
+                "sensor_problem": {
+                  "name": "Senzor vyžaduje pozornost",
+                  "description": "Senzor používaný Alarmem má vybitou baterii nebo přestal komunikovat."
+                },
+                "sensor_ok": {
+                  "name": "Senzor je opět v pořádku",
+                  "description": "Senzor, který vyžadoval pozornost, opět hlásí normálně."
                 }
               }
             },
@@ -475,7 +533,11 @@
             },
             "title": {
               "heading": "Nadpis",
-              "description": "Nadpis notifikace"
+              "description": "Nadpis notifikace",
+              "placeholders": {
+                "sensor_problem": "Senzor alarmu vyžaduje pozornost",
+                "sensor_ok": "Senzor alarmu je opět v pořádku"
+              }
             },
             "message": {
               "heading": "Zpráva",
@@ -488,7 +550,9 @@
                 "untriggered": "Alarm byl ukončen.",
                 "arm_failure": "Alarm nemohl být zajištěný v tuto chvíli, kvůli: {{open_sensors}}.",
                 "arming": "Probíhá zajištění alarmu, můžete opustit dům.",
-                "pending": "Alarm bude brzy spuštěný, rychle ho deaktivujte!"
+                "pending": "Alarm bude brzy spuštěný, rychle ho deaktivujte!",
+                "sensor_problem": "Senzor vyžadující pozornost: {{sensor_name}} ({{sensor_reason}}).",
+                "sensor_ok": "{{sensor_name}} je opět v pořádku."
               }
             },
             "open_sensors_format": {
@@ -521,17 +585,24 @@
                 "untriggered": "Upozornit {target} když se alarm ukončí",
                 "arm_failure": "Upozornit {target} při chybě v zajištění",
                 "arming": "Upozornit {target} při odchodu",
-                "pending": "Upozornit {target} při příchodu"
+                "pending": "Upozornit {target} při příchodu",
+                "sensor_problem": "Upozornit {target}, když senzor vyžaduje pozornost",
+                "sensor_ok": "Upozornit {target}, když je senzor opět v pořádku"
               }
             },
             "delete": {
               "heading": "Odstranit automatizaci",
               "description": "Trvale odstranit tuto automatizaci"
+            },
+            "extra_targets": {
+              "heading": "Další příjemci",
+              "description": "Volitelné. Tito příjemci dostanou stejné oznámení, například telefony ostatních členů rodiny."
             }
           },
           "actions": {
             "test": "Vyzkoušet"
-          }
+          },
+          "test_prefix": "[TEST]"
         },
         "new_action": {
           "title": "Nastavení akce",
@@ -568,12 +639,457 @@
                 "untriggered": "Nastav {entity} na {state} když se alarm ukončí",
                 "arm_failure": "Nastav {entity} na {state} při chybě v zajištění",
                 "arming": "Nastav {entity} na {state} při odchod",
-                "pending": "Nastav {entity} na {state} při příchodu"
+                "pending": "Nastav {entity} na {state} při příchodu",
+                "sensor_problem": "Nastavit {entity} na {state}, když senzor vyžaduje pozornost",
+                "sensor_ok": "Nastavit {entity} na {state}, když je senzor opět v pořádku"
               }
             }
           }
+        },
+        "filters": {
+          "sensors": {
+            "heading": "Pouze pro tyto senzory",
+            "description": "Volitelné. Akce se provede, jen když událost způsobil jeden z těchto senzorů. Nechte prázdné pro libovolný senzor."
+          },
+          "silent": {
+            "heading": "Tiché poplachy",
+            "description": "Zvolte, zda se akce provede pro běžné poplachy, tiché poplachy, nebo obojí. Sirény by měly být omezeny na běžné poplachy.",
+            "any": "Běžné i tiché",
+            "normal": "Pouze běžné poplachy",
+            "silent": "Pouze tiché poplachy"
+          }
+        }
+      },
+      "table": {
+        "event": "Událost",
+        "area": "Oblast"
+      }
+    },
+    "presence": {
+      "title": "Simulace přítomnosti",
+      "cards": {
+        "simulations": {
+          "description": "Za několik dní přehraje zaznamenané chování vašich světel, rolet a dalších zařízení, aby dům vypadal obydleně, zatímco jste pryč.",
+          "no_items": "Zatím nejsou žádné simulace přítomnosti.",
+          "imported": "{number, plural,\n  =0 {Žádná simulace k importu.}\n  one {Importována # simulace.}\n  few {Importovány # simulace.}\n  many {Importováno # simulace.}\n  other {Importováno # simulací.}\n}",
+          "fields": {
+            "entities": "Entity",
+            "status": "Aktivní",
+            "lighting": "Lampy",
+            "shutters": "Rolety",
+            "modes": "Automatický start",
+            "next": "Další akce"
+          },
+          "actions": {
+            "new_simulation": "Nová simulace",
+            "import": "Importovat z presence_simulation"
+          },
+          "manual": "Ručně"
+        },
+        "editor": {
+          "title_new": "Nová simulace",
+          "title_edit": "Upravit simulaci",
+          "description": "Simulace přehrává historii vybraných entit. Zapněte ji jejím přepínačem (nebo službou alarmo.presence_start), například z automatizace Alarma.",
+          "fields": {
+            "name": {
+              "heading": "Název",
+              "description": "Název přepínače, který tuto simulaci spouští a zastavuje."
+            },
+            "entities": {
+              "heading": "Entity",
+              "description": "Světla, rolety, přepínače... k simulaci. Skupiny se rozbalí na své členy."
+            },
+            "labels": {
+              "heading": "Štítky",
+              "description": "Simulují se i všechny entity s některým z těchto štítků."
+            },
+            "delta": {
+              "heading": "Dny historie",
+              "description": "Počet dní zaznamenané historie, ze kterých se čerpá (14 a více dává větší rozmanitost). Recorder musí uchovávat alespoň tolik dní."
+            },
+            "random": {
+              "heading": "Náhodný posun (sekundy)",
+              "description": "Každá událost se posune o náhodnou dobu až do této hodnoty. 0 to vypne."
+            },
+            "brightness": {
+              "heading": "Jas světel (%)",
+              "description": "Pevný jas pro světla. 0 zachová zaznamenaný jas."
+            },
+            "interval": {
+              "heading": "Interval dotazování (sekundy)",
+              "description": "Jak rychle se zaznamená požadavek na zastavení. Menší hodnoty spotřebují více prostředků."
+            },
+            "restore_states": {
+              "heading": "Obnovit stavy",
+              "description": "Po zastavení simulace vrátit lampy a další zařízení do předchozího stavu (rolety mají vlastní nastavení)."
+            },
+            "unavailable_as_off": {
+              "heading": "Nedostupné znamená vypnuté",
+              "description": "Potřebné pro zařízení, která se místo vypnutí stanou nedostupnými."
+            },
+            "modes": {
+              "heading": "Režimy alarmu",
+              "description": "Simulace se spustí sama, když alarm vstoupí do jednoho z těchto režimů, a zastaví se, když z nich vystoupí. Nechte prázdné pro pouze ruční spuštění."
+            },
+            "keep_on_entities": {
+              "heading": "Lampy zůstávající zapnuté",
+              "description": "Lampy, které zůstanou zapnuté, pokud už svítí, když je tma (večer/noc), místo aby je simulace vypnula."
+            },
+            "illuminance_entity": {
+              "heading": "Senzor osvětlení",
+              "description": "Volitelné. Tma znamená, že senzor ukazuje méně, než je práh tmy nastavený těsně pod tím (v jednotce samotného senzoru, obvykle luxech – přizpůsobte svému senzoru). Bez senzoru tma znamená, že slunce je pod obzorem."
+            },
+            "illuminance_threshold": {
+              "heading": "Práh tmy (lx)",
+              "description": "Pod touto hodnotou se místnost považuje za tmavou. Použijte jednotku svého senzoru (většinou lux). Používá se jen při vybraném senzoru osvětlení."
+            },
+            "variety": {
+              "heading": "Střídat dny",
+              "description": "Každý den simulace přehraje zaznamenaný den náhodně vybraný z historie, nikdy dvakrát po sobě stejný, místo „stejného dne v týdnu minulý týden“. Čtvrtek tak týden po týdnu nevypadá přesně jako předchozí čtvrtek."
+            },
+            "same_day_type": {
+              "heading": "Pracovní dny jako pracovní dny",
+              "description": "Pracovní den přehraje jiný pracovní den, víkendový den přehraje víkendový den (ale ne nutně stejný den v týdnu). Vypněte pro výběr z libovolných dnů."
+            }
+          },
+          "errors": {
+            "no_name": "Zadejte název.",
+            "no_entities": "Vyberte alespoň jednu entitu nebo štítek."
+          },
+          "status": {
+            "title": "Stav",
+            "running": "Simulace běží.",
+            "stopped": "Simulace je zastavena.",
+            "active": "Aktivní entity",
+            "snapshot_ready": "Uložená historie: {number} událostí zaznamenaných {date}.",
+            "snapshot_missing": "Žádná uložená historie: používá se recorder.",
+            "automatic": "Spuštěno režimem alarmu",
+            "next": "Další události",
+            "shutters_next": "Další pohyb rolet",
+            "shutter_open": "otevírání",
+            "shutter_close": "zavírání",
+            "shutters_heat": "spuštěny kvůli horku",
+            "source_day": "Dnes se přehrává"
+          },
+          "actions": {
+            "start": "Spustit",
+            "stop": "Zastavit",
+            "snapshot": "Uložit historii nyní",
+            "help": "Spustit / Zastavit provedou simulaci hned, jako přepínač (užitečné pro vyzkoušení). Uložit historii nyní uloží místně poslední dny historie, aby simulace fungovala, i když je recorder smaže."
+          },
+          "sections": {
+            "general": {
+              "title": "Obecné",
+              "description": "Název, automatický start s alarmem a jak simulace probíhá."
+            },
+            "automatic": {
+              "title": "Automatický start",
+              "description": "Nechte alarm, aby simulaci sám spouštěl a zastavoval."
+            },
+            "behavior": {
+              "title": "Chování",
+              "description": "Jak se historie přehrává."
+            },
+            "night": {
+              "title": "Lampy svítící v noci",
+              "description": "Lampy, které zůstanou zapnuté, pokud už svítí, když je tma."
+            },
+            "shutters": {
+              "title": "Rolety",
+              "description": "Ráno otevírá elektrické rolety a večer je zavírá, jako někdo, kdo tam bydlí, a spouští je, když je horko a jasno."
+            },
+            "lighting": {
+              "title": "Osvětlení a zařízení",
+              "description": "Lampy a další zařízení k simulaci, jejich jas a lampy zůstávající v noci zapnuté."
+            },
+            "realism": {
+              "title": "Realističnost",
+              "description": "Jak se zaznamenaná historie přehrává, aby nevypadala opakovaně."
+            }
+          },
+          "shutters": {
+            "enabled": {
+              "heading": "Simulovat rolety",
+              "description": "Vybrané rolety se během simulace řídí tímto rozvrhem místo přehrávání své historie."
+            },
+            "entities": {
+              "heading": "Rolety",
+              "description": "Entity cover k otevírání a zavírání."
+            },
+            "open": {
+              "heading": "Otevírání",
+              "description": "Kdy se rolety ráno otevírají."
+            },
+            "close": {
+              "heading": "Zavírání",
+              "description": "Kdy se rolety večer zavírají."
+            },
+            "modes": {
+              "sunrise": "Kolem východu slunce",
+              "sunset": "Kolem západu slunce",
+              "time": "V pevný čas"
+            },
+            "offset": {
+              "heading": "Posun (minuty)",
+              "description": "Minuty po východu/západu slunce (záporné = před)."
+            },
+            "time": {
+              "heading": "Čas",
+              "description": "Čas během dne (HH:MM)."
+            },
+            "random": {
+              "heading": "Náhodný posun (minuty)",
+              "description": "Otevírání a zavírání se posouvá až o tolik minut, každý den jinak."
+            },
+            "stagger": {
+              "heading": "Zpoždění mezi roletami (sekundy)",
+              "description": "Rolety se pohybují jedna po druhé, s odstupem několika sekund, v rámci tohoto zpoždění."
+            },
+            "open_position": {
+              "heading": "Otevřená poloha (%)",
+              "description": "100 = zcela otevřeno."
+            },
+            "closed_position": {
+              "heading": "Zavřená poloha (%)",
+              "description": "0 = zcela zavřeno."
+            },
+            "heat": {
+              "heading": "Spouštět je při horku a jasném světle",
+              "description": "Přes den spustí rolety na zadanou polohu, když je jasno a horko, a poté je opět zvedne (vyžaduje rolety hlásící svou polohu). Bez senzorů vychází z počasí a slunce.",
+              "source_info": "Teplota je potřeba vždy, aby se rolety nikdy nespustily za studeného slunečného dne: pochází z vašeho teplotního senzoru, jinak z entity počasí. „Jasno“ pochází z vašeho světelného senzoru, jinak ze slunce (Home Assistant počítá jeho výšku z polohy vašeho domova, Nastavení > Obecné > Mapa) a slunečného nebo polojasného počasí."
+            },
+            "heat_position": {
+              "heading": "Poloha při horku (%)",
+              "description": "Jak hluboko se rolety na slunci spustí."
+            },
+            "lux_entity": {
+              "heading": "Světelný senzor",
+              "description": "Venkovní senzor osvětlení (volitelné)."
+            },
+            "lux_threshold": {
+              "heading": "Práh jasu",
+              "description": "Spustí se nad touto hodnotou (lux u většiny senzorů, asi 30000 na přímém slunci)."
+            },
+            "temp_entity": {
+              "heading": "Teplotní senzor",
+              "description": "Venkovní nebo pokojový teplotní senzor (volitelné). Jsou-li nastaveny oba senzory, oba musí překročit svůj práh."
+            },
+            "temp_threshold": {
+              "heading": "Cílová teplota (°C)",
+              "description": "Rolety se spouštějí od této teploty, měřené vaším teplotním senzorem nebo bez něj entitou počasí. Zvyšte ji, pokud se spouštějí příliš brzy, snižte, pokud příliš pozdě."
+            },
+            "restore": {
+              "heading": "Obnovit rolety při zastavení",
+              "description": "Vrátí rolety tam, kde byly před spuštěním simulace. Nezávislé na „Obnovit stavy“, které se týká jen lamp a dalších zařízení."
+            },
+            "weather_entity": {
+              "heading": "Počasí",
+              "description": "Entita počasí použitá, když není senzor. Prázdné = první dostupná, obvykle ta vytvořená pro polohu vašeho domova."
+            },
+            "sun_elevation_min": {
+              "heading": "Minimální výška slunce (°)",
+              "description": "Bez světelného senzoru musí být slunce nejméně v této výšce nad obzorem (asi 25° v létě kolem poledne). 0 výšku slunce ignoruje."
+            },
+            "no_source_warning": "Spouštění při horku je zapnuté, ale nelze zjistit žádnou teplotu: není teplotní senzor ani entita počasí. Rolety se nikdy nespustí. Vyberte teplotní senzor nebo přidejte integraci počasí v Home Assistantu.",
+            "heat_now": "Aktuálně naměřeno",
+            "bright": "jasno",
+            "not_bright": "není jasno",
+            "hot": "horko",
+            "not_hot": "není horko"
+          },
+          "tabs": {
+            "status": "Stav",
+            "general": "Obecné",
+            "lighting": "Osvětlení",
+            "shutters": "Rolety",
+            "realism": "Realističnost"
+          }
         }
       }
+    },
+    "health": {
+      "title": "Stav",
+      "description": "Baterie a komunikace zařízení za vašimi senzory Alarma. Senzor vyžadující pozornost se zobrazí zde, na kartě Senzory, v binary_sensor.alarmo_plus_sensor_problems a může spustit akci nebo oznámení (karta Akce, událost „Senzor vyžaduje pozornost“).",
+      "no_items": "Zatím nejsou nakonfigurovány žádné senzory.",
+      "summary": {
+        "ok": "{number} v pořádku",
+        "watch": "{number} ke sledování",
+        "problem": "{number} vyžaduje pozornost"
+      },
+      "columns": {
+        "status": "Stav",
+        "battery": "Baterie",
+        "last_seen": "Poslední hlášení",
+        "heartbeat": "Tep (7 dní)"
+      },
+      "status": {
+        "ok": "V pořádku",
+        "learning": "Učení",
+        "watch": "Sledovat",
+        "check": "Zkontrolovat",
+        "failed": "Neodpovídá"
+      },
+      "reasons": {
+        "battery_low": "vybitá baterie",
+        "unavailable": "neodpovídá",
+        "entity_missing": "entita nenalezena",
+        "silent": "bez hlášení {time}"
+      },
+      "usually": "obvykle každých {time}",
+      "settings": {
+        "title": "Nastavení",
+        "rhythm": {
+          "heading": "Učit se rytmus hlášení",
+          "description": "Učí se, jak často se každé zařízení ozývá, a označí zařízení, které mlčí mnohem déle než obvykle, jako integrace Pulse. Zařízení, která hlásí jen při událostech, se označí po 2 dnech (sledovat) a 7 dnech (zkontrolovat)."
+        }
+      },
+      "how": {
+        "title": "Jak to funguje",
+        "intro": "Alarmo jen naslouchá, nikdy se zařízení na nic neptá (bez spotřeby baterie nebo rádia). Stav je nejhorší z:",
+        "battery": "Baterie: 20 % nebo méně = sledovat, 10 % nebo méně = zkontrolovat (nebo příznak „vybitá baterie“ zařízení).",
+        "unavailable": "Komunikace: nedostupné 20 minut = zkontrolovat, 2 hodiny = neodpovídá.",
+        "rhythm": "Rytmus (je-li zapnutý): ticho po dobu 2,5násobku obvyklého odstupu (nejméně 45 min) = sledovat, 4násobku (2 h) = zkontrolovat, 8násobku (6 h) = neodpovídá. K poznání rytmu je potřeba asi 7 hlášení.",
+        "pulse": "Je-li nainstalována integrace Pulse, použije se i její verdikt o zařízení.",
+        "report": "Chcete-li být upozorněni, vytvořte na kartě Akce akci nebo oznámení s událostí „Senzor vyžaduje pozornost“. K dispozici jsou zástupné symboly {{sensor_name}}, {{sensor_reason}} a {{problem_sensors}}."
+      },
+      "heading": "Stav senzorů",
+      "heartbeat_label": "Hlášení zařízení za posledních 7 dní: jeden sloupec na 2 hodiny, červená = nic nepřijato, šedá = nesledováno",
+      "notifications": {
+        "title": "Oznámení",
+        "description": "Zvolte, kdy budete upozorněni na senzor vyžadující pozornost: hned, v denním souhrnu nebo nikdy, pro každý druh problému. Zprávy jdou na vaše telefony (aplikace Companion), pokud nezvolíte jiné příjemce. Senzor, který neodpovídá, se také zobrazí v Nastavení > Opravy v Home Assistantu.",
+        "phone": "Telefon (aplikace Companion)",
+        "targets": {
+          "heading": "Příjemci",
+          "description": "Nechte prázdné pro upozornění všech telefonů s aplikací Companion. Ostatní služby oznámení dostanou jen nadpis a text."
+        },
+        "levels": {
+          "now": "Hned",
+          "daily": "V denním souhrnu",
+          "off": "Nikdy"
+        },
+        "kinds": {
+          "failed": {
+            "heading": "Senzor neodpovídá",
+            "description": "Nedostupný 2 hodiny nebo mlčí mnohem déle než obvykle."
+          },
+          "check": {
+            "heading": "Senzor ke kontrole",
+            "description": "Nedostupný 20 minut nebo dlouho mlčí."
+          },
+          "battery": {
+            "heading": "Vybitá baterie",
+            "description": "Baterie má 10 % nebo méně, nebo zařízení hlásí, že je vybitá."
+          }
+        },
+        "summary_time": {
+          "heading": "Čas denního souhrnu",
+          "description": "Jedna zpráva se všemi problémy čekajícími na souhrn. Když není co hlásit, nic se neodešle."
+        },
+        "quiet": {
+          "heading": "Tiché hodiny",
+          "description": "Zprávy se v těchto hodinách zadrží a odešlou později (jen poslední pro každý senzor). Kritická upozornění se nezadržují.",
+          "to": "do"
+        },
+        "recovered": {
+          "heading": "Oznámit, když opět funguje",
+          "description": "Odešle zprávu, když se senzor, o kterém jste byli informováni, vrátí k normálu."
+        },
+        "critical": {
+          "heading": "Kritické upozornění",
+          "description": "Senzor, který neodpovídá, se odešle na telefony jako kritické upozornění (ignoruje tichý režim a tiché hodiny)."
+        },
+        "repairs": {
+          "heading": "Zobrazit v Opravách",
+          "description": "Senzor, který neodpovídá, se zobrazí v Nastavení > Opravy v Home Assistantu a sám zmizí, když se opět ozve."
+        },
+        "weekly": {
+          "heading": "Týdenní přehled",
+          "description": "Jednou týdně, v čas souhrnu: kolik senzorů je v pořádku a které ne."
+        },
+        "weekly_day": {
+          "heading": "Den týdenního přehledu"
+        },
+        "days": {
+          "0": "Pondělí",
+          "1": "Úterý",
+          "2": "Středa",
+          "3": "Čtvrtek",
+          "4": "Pátek",
+          "5": "Sobota",
+          "6": "Neděle"
+        },
+        "send_test": "Odeslat zkušební oznámení",
+        "send_summary": "Odeslat souhrn nyní",
+        "simulate": "Simulovat problém senzoru",
+        "simulate_help": "Vytvoří falešný problém „senzor neodpovídá“: oznámení dostanete u zvolených příjemců a opravu v Nastavení > Opravy v Home Assistantu, která sama zmizí po 2 minutách."
+      },
+      "tabs": {
+        "status": "Senzory",
+        "notifications": "Oznámení",
+        "settings": "Nastavení",
+        "how": "Jak to funguje"
+      }
+    },
+    "indicators": {
+      "description": "Barevné lampy, které ukazují stav alarmu: když se změní (zajištěno, odjištěno, zpoždění odchodu, spuštěno...), lampy na několik sekund přijmou barvu nového stavu a poté se vrátí přesně do původního stavu (zapnuto nebo vypnuto, jas a barva).",
+      "enabled": {
+        "heading": "Používat indikační světla",
+        "description": "Zapne nebo vypne celou funkci."
+      },
+      "lights": {
+        "heading": "Lampy a zásuvky",
+        "description": "Lampy nebo zásuvky, které ukazují stav. Lze vybrat několik: barevné lampy přijmou barvu, lampy bez barvy a zásuvky blikají. Poté se každá vrátí přesně do původního stavu (zapnuto nebo vypnuto, jas a barva)."
+      },
+      "duration": {
+        "heading": "Doba trvání (sekundy)",
+        "description": "Jak dlouho se barva zobrazuje, než se lampy vrátí k tomu, co dělaly."
+      },
+      "brightness": {
+        "heading": "Jas (%)",
+        "description": "Jas lamp, zatímco se zobrazuje barva."
+      },
+      "test": "Test",
+      "states": {
+        "title": "Barva každého stavu",
+        "description": "Vyberte barvu pro stavy, které chcete vidět, a ostatní vypněte. Lampy, které nemohou zobrazit barvy, místo toho blikají tolikrát, kolikrát je uvedeno (0 = prostě zůstanou svítit). Tlačítko Test to ukáže hned.",
+        "names": {
+          "disarmed": "Odjištěno",
+          "armed_home": "Zajištěno (doma)",
+          "armed_away": "Zajištěno (pryč)",
+          "armed_night": "Zajištěno (noc)",
+          "armed_custom_bypass": "Zajištěno (vlastní)",
+          "armed_vacation": "Zajištěno (dovolená)",
+          "arming": "Zpoždění odchodu (zajišťování)",
+          "pending": "Zpoždění vstupu (čekání)",
+          "triggered": "Alarm spuštěn"
+        }
+      },
+      "title": "Světla",
+      "heading": "Indikační světla",
+      "disabled_warning": "Indikační světla jsou vypnutá: nereagují na alarm. Tlačítka Test níže přesto fungují. Zapněte „Používat indikační světla“, abyste je mohli používat.",
+      "last_change": {
+        "title": "Poslední zaznamenaná změna alarmu",
+        "none": "Od spuštění Home Assistantu nebyla zaznamenána žádná změna alarmu.",
+        "results": {
+          "shown": "lampy rozsvíceny",
+          "disabled": "ignorováno, indikační světla jsou vypnutá",
+          "state_disabled": "ignorováno, tento stav je vypnutý",
+          "no_lights": "ignorováno, žádná dostupná lampa",
+          "other_origin": "ignorováno, alarm nepřišel z jednoho ze zvolených režimů"
+        }
+      },
+      "blink_interval": {
+        "heading": "Rychlost blikání (sekundy)",
+        "description": "Pro lampy bez barvy: jak dlouho zůstanou při každém bliknutí zapnuté a poté vypnuté."
+      },
+      "blinks": "Bliknutí",
+      "only_from": {
+        "heading": "Odjištěno: pouze po těchto režimech",
+        "description": "Zobrazit barvu „Odjištěno“ jen tehdy, když byl alarm těsně předtím v jednom z těchto režimů (i když se mezitím spustil). Prázdné = po libovolném režimu. Například zvolte „Pryč“, abyste světla viděli jen při příchodu domů."
+      }
+    },
+    "notifications": {
+      "title": "Oznámení"
     }
   }
 }

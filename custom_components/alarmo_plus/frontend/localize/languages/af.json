@@ -25,6 +25,10 @@
         "label": "Filter items",
         "item": "Filter volgens {name}",
         "hidden_items": "{number} {number, plural,\n  one {item is}\n  other {items is}\n} versteek"
+      },
+      "search": {
+        "label": "Soek",
+        "clear": "Maak die soektog skoon"
       }
     }
   },
@@ -131,6 +135,18 @@
           "actions": {
             "add": "Voeg by"
           }
+        },
+        "import_alarmo": {
+          "title": "Voer in vanaf Alarmo",
+          "description": "'n Oorspronklike Alarmo-konfigurasie is gevind. Die invoer kopieer sy areas, sensors, kodes, outomatiserings en instellings na Alarmo Plus. Die oorspronklike Alarmo-inskrywing word dan verwyder sodat Alarmo Plus sy entiteite oorneem ('n kopie van die ingevoerde data word in .storage/alarmo_plus.import_backup bewaar).",
+          "action": "Voer in vanaf Alarmo",
+          "confirm": "Die Alarmo-konfigurasie invoer en die oorspronklike Alarmo-inskrywing verwyder? Jou huidige Alarmo Plus-konfigurasie sal vervang word.",
+          "done": "Invoer voltooi: {areas} area(s), {sensors} sensor(e). Herbegin Home Assistant nou en deïnstalleer dan die oorspronklike Alarmo-lêers.",
+          "failed": "Die invoer het misluk."
+        },
+        "panel_access": {
+          "title": "Paneeltoegang",
+          "description": "Administrateurs het altyd toegang. Gee toegang tot die Alarmo-paneel aan hierdie ander Home Assistant-gebruikers:"
         }
       },
       "dialogs": {
@@ -159,14 +175,39 @@
     },
     "sensors": {
       "title": "Sensors",
+      "tabs": {
+        "normal": "Normale alarm",
+        "silent": "Stil alarm",
+        "add": "Voeg 'n sensor by"
+      },
       "cards": {
         "sensors": {
+          "no_silent_items": "Geen stil sensors nie. Voeg 'n paar by vanaf die oortjie “Voeg 'n sensor by”.",
           "description": "Huidig-opgestelde sensors. Kies 'n item om veranderinge te maak.",
           "table": {
             "no_items": "Daar is geen sensors wat hier gewys kan word nie.",
             "no_area_warning": "Sensor is aan geen area gekoppel nie.",
             "arm_modes": "Aktiveer-modusse",
-            "always_on": "(Altyd)"
+            "always_on": "(Altyd)",
+            "type": "Tipe",
+            "area": "Area"
+          },
+          "health": {
+            "title": "Gesondheid",
+            "alert_title": "Sensors wat aandag nodig het",
+            "status": {
+              "ok": "In orde",
+              "watch": "Hou dop",
+              "check": "Kontroleer",
+              "failed": "Reageer nie"
+            },
+            "reasons": {
+              "battery_low": "battery laag",
+              "unavailable": "nie beskikbaar nie",
+              "entity_missing": "entiteit nie gevind nie",
+              "silent": "stil vir {time}"
+            },
+            "usually": "(gewoonlik elke {time})"
           }
         },
         "add_sensors": {
@@ -177,6 +218,7 @@
             "type": "Tipe opgetel"
           },
           "actions": {
+            "silent_option": "Voeg by as stil alarm-sensor",
             "add_to_alarm": "Voeg by die alarm",
             "filter_supported": "Versteek items van onbekende tipes."
           }
@@ -266,6 +308,10 @@
             "trigger_unavailable": {
               "heading": "Registreer voorvan wanneer nie beskikbaar",
               "description": "When the sensor state becomes 'unavailable', this will activate the sensor."
+            },
+            "silent": {
+              "heading": "Stil afsetting",
+              "description": "Wanneer hierdie sensor die alarm afsit, is die alarm stil: aksies wat op “slegs normale alarms” gestel is, word nie uitgevoer nie. Gebruik die opsie “Stil alarms” van jou aksies om te kies wat gebeur."
             }
           },
           "actions": {
@@ -343,6 +389,10 @@
               "description": "Sets the input type for Lovelace alarm card.",
               "code_format_number": "Pinkode",
               "code_format_text": "Wagwoord"
+            },
+            "push_actions_without_code": {
+              "heading": "Laat kennisgewingknoppies sonder kode toe",
+              "description": "Die knoppies van 'n kennisgewing (ontwapen, bewapen, forseer bewapening...) kan nie vir 'n kode vra nie. Wanneer 'n kode vereis word, word hulle geïgnoreer tensy jy dit aanskakel. Enigiemand wat so 'n knoppie op 'n geregistreerde foon kan druk, of die ooreenstemmende gebeurtenis kan afvuur, kan dan sonder die kode bewapen of ontwapen."
             }
           }
         },
@@ -466,6 +516,14 @@
                 "pending": {
                   "name": "Die inkom-wagperiode het begin",
                   "description": "Die inkom-wagperiode het begin en die alarm gaan binnekort afgaan."
+                },
+                "sensor_problem": {
+                  "name": "'n Sensor het aandag nodig",
+                  "description": "'n Sensor wat deur Alarmo gebruik word, het 'n lae battery of het opgehou kommunikeer."
+                },
+                "sensor_ok": {
+                  "name": "'n Sensor is weer in orde",
+                  "description": "'n Sensor wat aandag nodig gehad het, rapporteer weer normaal."
                 }
               }
             },
@@ -475,7 +533,11 @@
             },
             "title": {
               "heading": "Titel",
-              "description": "Titel vir die kennisgewing-boodskap"
+              "description": "Titel vir die kennisgewing-boodskap",
+              "placeholders": {
+                "sensor_problem": "Alarmsensor het aandag nodig",
+                "sensor_ok": "Alarmsensor is weer in orde"
+              }
             },
             "message": {
               "heading": "Boodskap",
@@ -488,7 +550,9 @@
                 "untriggered": "Die voorval is gestop.",
                 "arm_failure": "Die alarm kan nie aangesit word nie, as gevolg van {{open_sensors}}.",
                 "arming": "Die alarm gaan binnekort aangesit word, gaan uit.",
-                "pending": "'n Voorval gaan binnekort registreer, sit vinnig die alarm af!"
+                "pending": "'n Voorval gaan binnekort registreer, sit vinnig die alarm af!",
+                "sensor_problem": "Sensor wat aandag nodig het: {{sensor_name}} ({{sensor_reason}}).",
+                "sensor_ok": "{{sensor_name}} is weer in orde."
               }
             },
             "open_sensors_format": {
@@ -521,17 +585,24 @@
                 "untriggered": "Stel {target} in kennis wanneer die voorval stop",
                 "arm_failure": "Stel {target} in kennis wanneer die alarm nie geaktiveer kan word nie",
                 "arming": "Stel {target} in kennis wanneer uitgaan",
-                "pending": "Stel {target} in kennis wanneer terugkom"
+                "pending": "Stel {target} in kennis wanneer terugkom",
+                "sensor_problem": "Stel {target} in kennis wanneer 'n sensor aandag nodig het",
+                "sensor_ok": "Stel {target} in kennis wanneer 'n sensor weer in orde is"
               }
             },
             "delete": {
               "heading": "Skrap automation",
               "description": "Skrap die automation permanent"
+            },
+            "extra_targets": {
+              "heading": "Bykomende ontvangers",
+              "description": "Opsioneel. Hierdie ontvangers kry dieselfde kennisgewing, byvoorbeeld die foon van ander gesinslede."
             }
           },
           "actions": {
             "test": "Probeer dit nou"
-          }
+          },
+          "test_prefix": "[TOETS]"
         },
         "new_action": {
           "title": "Stel aksie",
@@ -568,12 +639,457 @@
                 "untriggered": "Stel {entity} na {state} wanneer die voorval stop",
                 "arm_failure": "Stel {entity} na {state} as die alarm nie aangesit kan word nie",
                 "arming": "Stel {entity} na {state} wanneer uitgaan",
-                "pending": "Stel {entity} na {state} wanneer terugkom"
+                "pending": "Stel {entity} na {state} wanneer terugkom",
+                "sensor_problem": "Stel {entity} op {state} wanneer 'n sensor aandag nodig het",
+                "sensor_ok": "Stel {entity} op {state} wanneer 'n sensor weer in orde is"
               }
             }
           }
+        },
+        "filters": {
+          "sensors": {
+            "heading": "Slegs vir hierdie sensors",
+            "description": "Opsioneel. Die aksie word slegs uitgevoer wanneer een van hierdie sensors die gebeurtenis veroorsaak het. Laat leeg vir enige sensor."
+          },
+          "silent": {
+            "heading": "Stil alarms",
+            "description": "Kies of die aksie vir normale alarms, stil alarms of albei uitgevoer word. Sirenes moet tot normale alarms beperk word.",
+            "any": "Normaal en stil",
+            "normal": "Slegs normale alarms",
+            "silent": "Slegs stil alarms"
+          }
+        }
+      },
+      "table": {
+        "event": "Gebeurtenis",
+        "area": "Area"
+      }
+    },
+    "presence": {
+      "title": "Teenwoordigheidsimulasie",
+      "cards": {
+        "simulations": {
+          "description": "Speel die opgeneemde gedrag van jou ligte, gordyne en ander toestelle 'n paar dae later terug, sodat die huis bewoon lyk terwyl jy weg is.",
+          "no_items": "Daar is nog geen teenwoordigheidsimulasies nie.",
+          "imported": "{number, plural,\n  =0 {Geen simulasie om in te voer nie.}\n  one {# simulasie ingevoer.}\n  other {# simulasies ingevoer.}\n}",
+          "fields": {
+            "entities": "Entiteite",
+            "status": "Aktief",
+            "lighting": "Lampe",
+            "shutters": "Gordyne",
+            "modes": "Outomatiese begin",
+            "next": "Volgende aksie"
+          },
+          "actions": {
+            "new_simulation": "Nuwe simulasie",
+            "import": "Voer in vanaf presence_simulation"
+          },
+          "manual": "Handmatig"
+        },
+        "editor": {
+          "title_new": "Nuwe simulasie",
+          "title_edit": "Wysig simulasie",
+          "description": "'n Simulasie speel die geskiedenis van die gekose entiteite terug. Skakel dit aan met sy skakelaar (of die diens alarmo.presence_start), byvoorbeeld vanuit 'n Alarmo-outomatisering.",
+          "fields": {
+            "name": {
+              "heading": "Naam",
+              "description": "Naam van die skakelaar wat hierdie simulasie begin en stop."
+            },
+            "entities": {
+              "heading": "Entiteite",
+              "description": "Ligte, gordyne, skakelaars... om te simuleer. Groepe word uitgebrei na hul lede."
+            },
+            "labels": {
+              "heading": "Etikette",
+              "description": "Alle entiteite met een van hierdie etikette word ook gesimuleer."
+            },
+            "delta": {
+              "heading": "Dae se geskiedenis",
+              "description": "Aantal dae se opgeneemde geskiedenis om uit te put (14 of meer gee meer afwisseling). Die recorder moet minstens soveel dae bewaar."
+            },
+            "random": {
+              "heading": "Ewekansige verskuiwing (sekondes)",
+              "description": "Elke gebeurtenis word met 'n ewekansige tydsduur tot hierdie waarde verskuif. 0 skakel dit af."
+            },
+            "brightness": {
+              "heading": "Ligte se helderheid (%)",
+              "description": "Vaste helderheid vir ligte. 0 behou die opgeneemde helderheid."
+            },
+            "interval": {
+              "heading": "Peilinterval (sekondes)",
+              "description": "Hoe vinnig 'n stopversoek opgemerk word. Kleiner waardes gebruik meer hulpbronne."
+            },
+            "restore_states": {
+              "heading": "Herstel toestande",
+              "description": "Sit die lampe en ander toestelle terug in hul vorige toestand wanneer die simulasie stop (die gordyne het hul eie instelling)."
+            },
+            "unavailable_as_off": {
+              "heading": "Nie beskikbaar beteken af",
+              "description": "Nodig vir toestelle wat onbeskikbaar word in plaas daarvan om af te skakel."
+            },
+            "modes": {
+              "heading": "Alarmmodusse",
+              "description": "Die simulasie begin vanself wanneer die alarm een van hierdie modusse binnegaan, en stop wanneer dit hulle verlaat. Laat leeg om dit slegs handmatig te begin."
+            },
+            "keep_on_entities": {
+              "heading": "Lampe wat aan bly",
+              "description": "Lampe wat aan bly as hulle reeds aan is wanneer dit donker is (aand/nag), in plaas daarvan om deur die simulasie afgeskakel te word."
+            },
+            "illuminance_entity": {
+              "heading": "Ligsensor",
+              "description": "Opsioneel. Donker beteken die sensor lees onder die donkerdrempel wat net hieronder gestel is (in die sensor se eie eenheid, gewoonlik lux – pas dit by jou sensor aan). Sonder sensor beteken donker dat die son onder die horison is."
+            },
+            "illuminance_threshold": {
+              "heading": "Donkerdrempel (lx)",
+              "description": "Onder hierdie waarde word die vertrek as donker beskou. Gebruik die eenheid van jou sensor (lux vir die meeste). Word slegs gebruik wanneer 'n ligsensor gekies is."
+            },
+            "variety": {
+              "heading": "Wissel die dae af",
+              "description": "Elke dag van die simulasie speel 'n opgeneemde dag terug wat ewekansig uit die geskiedenis getrek is, nooit twee keer agtereenvolgens dieselfde een nie, in plaas van “dieselfde weekdag verlede week”. Dit verhoed dat 'n Donderdag week na week presies soos die vorige Donderdag lyk."
+            },
+            "same_day_type": {
+              "heading": "Werkdae soos werkdae",
+              "description": "'n Werkdag speel 'n ander werkdag terug, 'n naweekdag speel 'n naweekdag terug (maar nie noodwendig dieselfde weekdag nie). Skakel af om uit enige dag te trek."
+            }
+          },
+          "errors": {
+            "no_name": "Voer asseblief 'n naam in.",
+            "no_entities": "Kies minstens een entiteit of etiket."
+          },
+          "status": {
+            "title": "Status",
+            "running": "Die simulasie loop.",
+            "stopped": "Die simulasie is gestop.",
+            "active": "Aktiewe entiteite",
+            "snapshot_ready": "Gestoorde geskiedenis: {number} gebeurtenisse vasgelê op {date}.",
+            "snapshot_missing": "Geen gestoorde geskiedenis nie: die recorder word gebruik.",
+            "automatic": "Begin deur die alarmmodus",
+            "next": "Volgende gebeurtenisse",
+            "shutters_next": "Volgende gordynbeweging",
+            "shutter_open": "gaan oop",
+            "shutter_close": "gaan toe",
+            "shutters_heat": "afgelaat weens die hitte",
+            "source_day": "Vandag speel terug"
+          },
+          "actions": {
+            "start": "Begin",
+            "stop": "Stop",
+            "snapshot": "Stoor geskiedenis nou",
+            "help": "Begin / Stop voer die simulasie dadelik uit, soos die skakelaar (nuttig om te toets). Stoor geskiedenis nou stoor die laaste dae se geskiedenis plaaslik, sodat die simulasie bly werk selfs al maak die recorder hulle skoon."
+          },
+          "sections": {
+            "general": {
+              "title": "Algemeen",
+              "description": "Naam, outomatiese begin met die alarm en hoe die simulasie loop."
+            },
+            "automatic": {
+              "title": "Outomatiese begin",
+              "description": "Laat die alarm self die simulasie begin en stop."
+            },
+            "behavior": {
+              "title": "Gedrag",
+              "description": "Hoe die geskiedenis teruggespeel word."
+            },
+            "night": {
+              "title": "Lampe aan in die nag",
+              "description": "Lampe wat aan bly as hulle reeds aan is wanneer dit donker is."
+            },
+            "shutters": {
+              "title": "Gordyne",
+              "description": "Maak die elektriese gordyne soggens oop en saans toe, soos iemand wat daar woon, en laat hulle sak wanneer dit warm en helder is."
+            },
+            "lighting": {
+              "title": "Beligting en toestelle",
+              "description": "Die lampe en ander toestelle om te simuleer, hul helderheid en die lampe wat snags aan bly."
+            },
+            "realism": {
+              "title": "Realisme",
+              "description": "Hoe die opgeneemde geskiedenis teruggespeel word sodat dit nie herhaal lyk nie."
+            }
+          },
+          "shutters": {
+            "enabled": {
+              "heading": "Simuleer die gordyne",
+              "description": "Die gekose gordyne volg hierdie skedule terwyl die simulasie loop, in plaas daarvan om hul geskiedenis terug te speel."
+            },
+            "entities": {
+              "heading": "Gordyne",
+              "description": "Die cover-entiteite om oop en toe te maak."
+            },
+            "open": {
+              "heading": "Oopmaak",
+              "description": "Wanneer die gordyne soggens oopgaan."
+            },
+            "close": {
+              "heading": "Toemaak",
+              "description": "Wanneer die gordyne saans toegaan."
+            },
+            "modes": {
+              "sunrise": "Rondom sonop",
+              "sunset": "Rondom sonsondergang",
+              "time": "Op 'n vaste tyd"
+            },
+            "offset": {
+              "heading": "Verskuiwing (minute)",
+              "description": "Minute na sonop/sonsondergang (negatief = voor)."
+            },
+            "time": {
+              "heading": "Tyd",
+              "description": "Tyd van die dag (UU:MM)."
+            },
+            "random": {
+              "heading": "Ewekansige verskuiwing (minute)",
+              "description": "Oopmaak en toemaak word met tot soveel minute verskuif, elke dag anders."
+            },
+            "stagger": {
+              "heading": "Vertraging tussen gordyne (sekondes)",
+              "description": "Die gordyne beweeg een na die ander, 'n paar sekondes uitmekaar, binne hierdie vertraging."
+            },
+            "open_position": {
+              "heading": "Oop posisie (%)",
+              "description": "100 = heeltemal oop."
+            },
+            "closed_position": {
+              "heading": "Toe posisie (%)",
+              "description": "0 = heeltemal toe."
+            },
+            "heat": {
+              "heading": "Laat hulle sak wanneer dit warm en helder is",
+              "description": "Gedurende die dag laat dit die gordyne tot die gegewe posisie sak wanneer dit helder en warm is, en lig hulle daarna weer op (benodig gordyne wat hul posisie rapporteer). Sonder sensors steun dit op die weer en die son.",
+              "source_info": "Die temperatuur is altyd nodig, sodat die gordyne nooit op 'n koue sonnige dag sak nie: dit kom van jou temperatuursensor, of anders van die weerentiteit. “Helder” kom van jou ligsensor, of anders van die son (Home Assistant bereken sy hoogte uit die ligging van jou huis, Instellings > Algemeen > Kaart) en sonnige of gedeeltelik bewolkte weer."
+            },
+            "heat_position": {
+              "heading": "Posisie by hitte (%)",
+              "description": "Hoe ver die gordyne in die son laat sak word."
+            },
+            "lux_entity": {
+              "heading": "Ligsensor",
+              "description": "Buite-ligsensor (opsioneel)."
+            },
+            "lux_threshold": {
+              "heading": "Helderheidsdrempel",
+              "description": "Gesak bokant hierdie waarde (lux vir die meeste sensors, ongeveer 30000 in direkte son)."
+            },
+            "temp_entity": {
+              "heading": "Temperatuursensor",
+              "description": "Buite- of kamertemperatuursensor (opsioneel). Wanneer albei sensors gestel is, moet albei bo hul drempel wees."
+            },
+            "temp_threshold": {
+              "heading": "Teikentemperatuur (°C)",
+              "description": "Die gordyne word van hierdie temperatuur af laat sak, gemeet deur jou temperatuursensor of, sonder een, deur die weerentiteit. Verhoog dit as hulle te vroeg sak, verlaag dit as te laat."
+            },
+            "restore": {
+              "heading": "Herstel die gordyne wanneer dit stop",
+              "description": "Sit die gordyne terug waar hulle was voordat die simulasie begin het. Onafhanklik van “Herstel toestande”, wat net die lampe en ander toestelle raak."
+            },
+            "weather_entity": {
+              "heading": "Weer",
+              "description": "Weerentiteit wat gebruik word wanneer daar geen sensor is nie. Leeg = die eerste beskikbare een, gewoonlik die een wat vir die ligging van jou huis geskep is."
+            },
+            "sun_elevation_min": {
+              "heading": "Minimum songhoogte (°)",
+              "description": "Sonder ligsensor moet die son minstens so hoog bo die horison wees (ongeveer 25° in die somer rondom middag). 0 ignoreer die hoogte van die son."
+            },
+            "no_source_warning": "Sak by hitte is aan maar geen temperatuur kan bepaal word nie: daar is geen temperatuursensor en geen weerentiteit nie. Die gordyne sal nooit sak nie. Kies 'n temperatuursensor, of voeg 'n weerintegrasie in Home Assistant by.",
+            "heat_now": "Tans gemeet",
+            "bright": "helder",
+            "not_bright": "nie helder nie",
+            "hot": "warm",
+            "not_hot": "nie warm nie"
+          },
+          "tabs": {
+            "status": "Status",
+            "general": "Algemeen",
+            "lighting": "Beligting",
+            "shutters": "Gordyne",
+            "realism": "Realisme"
+          }
         }
       }
+    },
+    "health": {
+      "title": "Gesondheid",
+      "description": "Battery en kommunikasie van die toestelle agter jou Alarmo-sensors. 'n Sensor wat aandag nodig het, word hier gewys, in die Sensors-oortjie, in binary_sensor.alarmo_plus_sensor_problems en kan 'n aksie of kennisgewing begin (Aksies-oortjie, gebeurtenis “'n Sensor het aandag nodig”).",
+      "no_items": "Nog geen sensors is opgestel nie.",
+      "summary": {
+        "ok": "{number} in orde",
+        "watch": "{number} om dop te hou",
+        "problem": "{number} het aandag nodig"
+      },
+      "columns": {
+        "status": "Status",
+        "battery": "Battery",
+        "last_seen": "Laaste verslag",
+        "heartbeat": "Hartklop (7 dae)"
+      },
+      "status": {
+        "ok": "In orde",
+        "learning": "Leer",
+        "watch": "Hou dop",
+        "check": "Kontroleer",
+        "failed": "Reageer nie"
+      },
+      "reasons": {
+        "battery_low": "battery laag",
+        "unavailable": "reageer nie",
+        "entity_missing": "entiteit nie gevind nie",
+        "silent": "stil vir {time}"
+      },
+      "usually": "gewoonlik elke {time}",
+      "settings": {
+        "title": "Instellings",
+        "rhythm": {
+          "heading": "Leer die rapporteringsritme",
+          "description": "Leer hoe gereeld elke toestel praat en merk 'n toestel wat baie langer as gewoonlik stil bly, soos die Pulse-integrasie. Toestelle wat net by gebeurtenisse rapporteer, word na 2 dae (hou dop) en 7 dae (kontroleer) gemerk."
+        }
+      },
+      "how": {
+        "title": "Hoe dit werk",
+        "intro": "Alarmo luister net, dit vra nooit 'n toestel iets nie (geen battery- of radiogebruik nie). Die status is die slegste van:",
+        "battery": "Battery: 20 % of minder = hou dop, 10 % of minder = kontroleer (of die “battery laag”-vlag van die toestel).",
+        "unavailable": "Kommunikasie: 20 minute onbeskikbaar = kontroleer, 2 uur = reageer nie.",
+        "rhythm": "Ritme (wanneer aangeskakel): stil vir 2,5 keer die gewone gaping (minstens 45 min) = hou dop, 4 keer (2 uur) = kontroleer, 8 keer (6 uur) = reageer nie. Ongeveer 7 verslae is nodig om die ritme te ken.",
+        "pulse": "As die Pulse-integrasie geïnstalleer is, word sy oordeel oor die toestel ook gebruik.",
+        "report": "Om in kennis gestel te word, skep 'n aksie of kennisgewing in die Aksies-oortjie met die gebeurtenis “'n Sensor het aandag nodig”. Die plekhouers {{sensor_name}}, {{sensor_reason}} en {{problem_sensors}} is beskikbaar."
+      },
+      "heading": "Sensorgesondheid",
+      "heartbeat_label": "Verslae van die toestel oor die laaste 7 dae: een balk per 2 uur, rooi = niks ontvang nie, grys = nie gevolg nie",
+      "notifications": {
+        "title": "Kennisgewings",
+        "description": "Kies wanneer jy van 'n sensor wat aandag nodig het, te hore kom: dadelik, in 'n daaglikse opsomming of nooit, vir elke soort probleem. Boodskappe gaan na jou fone (Companion-toep) tensy jy ander ontvangers kies. 'n Sensor wat nie reageer nie, verskyn ook in Instellings > Herstelwerk van Home Assistant.",
+        "phone": "Foon (Companion-toep)",
+        "targets": {
+          "heading": "Ontvangers",
+          "description": "Laat leeg om elke foon met die Companion-toep in kennis te stel. Ander kennisgewingdienste kry net die titel en die teks."
+        },
+        "levels": {
+          "now": "Dadelik",
+          "daily": "In die daaglikse opsomming",
+          "off": "Nooit"
+        },
+        "kinds": {
+          "failed": {
+            "heading": "Sensor reageer nie",
+            "description": "2 uur onbeskikbaar, of baie langer as gewoonlik stil."
+          },
+          "check": {
+            "heading": "Sensor om te kontroleer",
+            "description": "20 minute onbeskikbaar, of lank stil."
+          },
+          "battery": {
+            "heading": "Battery laag",
+            "description": "Die battery is op 10 % of minder, of die toestel sê dit is laag."
+          }
+        },
+        "summary_time": {
+          "heading": "Tyd van die daaglikse opsomming",
+          "description": "Een boodskap met elke probleem wat op die opsomming wag. Niks word gestuur wanneer daar niks is om te rapporteer nie."
+        },
+        "quiet": {
+          "heading": "Stil ure",
+          "description": "Boodskappe word gedurende hierdie ure teruggehou en daarna gestuur (slegs die laaste een per sensor). Kritieke waarskuwings word nie teruggehou nie.",
+          "to": "tot"
+        },
+        "recovered": {
+          "heading": "Sê wanneer dit weer werk",
+          "description": "Stuur 'n boodskap wanneer 'n sensor waarvan jy vertel is, weer normaal is."
+        },
+        "critical": {
+          "heading": "Kritieke waarskuwing",
+          "description": "'n Sensor wat nie reageer nie, word as 'n kritieke waarskuwing na fone gestuur (ignoreer stilmodus en stil ure)."
+        },
+        "repairs": {
+          "heading": "Wys in Herstelwerk",
+          "description": "'n Sensor wat nie reageer nie, verskyn in Instellings > Herstelwerk van Home Assistant en verdwyn vanself wanneer dit weer rapporteer."
+        },
+        "weekly": {
+          "heading": "Weeklikse oorsig",
+          "description": "Een keer per week, op die tyd van die opsomming: hoeveel sensors in orde is en watter nie."
+        },
+        "weekly_day": {
+          "heading": "Dag van die weeklikse oorsig"
+        },
+        "days": {
+          "0": "Maandag",
+          "1": "Dinsdag",
+          "2": "Woensdag",
+          "3": "Donderdag",
+          "4": "Vrydag",
+          "5": "Saterdag",
+          "6": "Sondag"
+        },
+        "send_test": "Stuur 'n toetskennisgewing",
+        "send_summary": "Stuur die opsomming nou",
+        "simulate": "Simuleer 'n sensorprobleem",
+        "simulate_help": "Skep 'n valse “sensor reageer nie”-probleem: jy kry die kennisgewing by die gekose ontvangers en 'n herstel in Instellings > Herstelwerk van Home Assistant, wat na 2 minute vanself verdwyn."
+      },
+      "tabs": {
+        "status": "Sensors",
+        "notifications": "Kennisgewings",
+        "settings": "Instellings",
+        "how": "Hoe dit werk"
+      }
+    },
+    "indicators": {
+      "description": "Kleurlampe wat die toestand van die alarm wys: wanneer dit verander (bewapen, ontwapen, uitgangsvertraging, afgesit...), neem die lampe vir 'n paar sekondes die kleur van die nuwe toestand aan en gaan dan presies terug soos hulle was (aan of af, helderheid en kleur).",
+      "enabled": {
+        "heading": "Gebruik die aanwysingsligte",
+        "description": "Skakel die hele funksie aan of af."
+      },
+      "lights": {
+        "heading": "Lampe en proppe",
+        "description": "Die lampe of proppe wat die toestand wys. Verskeie kan gekies word: kleurlampe neem die kleur aan, lampe sonder kleur en proppe knip. Daarna gaan elkeen presies terug soos dit was (aan of af, helderheid en kleur)."
+      },
+      "duration": {
+        "heading": "Duur (sekondes)",
+        "description": "Hoe lank die kleur gewys word voordat die lampe terugkeer na wat hulle gedoen het."
+      },
+      "brightness": {
+        "heading": "Helderheid (%)",
+        "description": "Helderheid van die lampe terwyl die kleur gewys word."
+      },
+      "test": "Toets",
+      "states": {
+        "title": "Kleur van elke toestand",
+        "description": "Kies 'n kleur vir die toestande wat jy wil sien, en skakel die ander af. Lampe wat nie kleure kan wys nie, knip in plaas daarvan, soveel keer as aangedui (0 = hulle bly net aan). Die Toets-knoppie wys dit dadelik.",
+        "names": {
+          "disarmed": "Ontwapen",
+          "armed_home": "Bewapen (tuis)",
+          "armed_away": "Bewapen (weg)",
+          "armed_night": "Bewapen (nag)",
+          "armed_custom_bypass": "Bewapen (pasgemaak)",
+          "armed_vacation": "Bewapen (vakansie)",
+          "arming": "Uitgangsvertraging (bewapen)",
+          "pending": "Ingangsvertraging (hangend)",
+          "triggered": "Alarm afgesit"
+        }
+      },
+      "title": "Ligte",
+      "heading": "Aanwysingsligte",
+      "disabled_warning": "Die aanwysingsligte is afgeskakel: hulle reageer nie op die alarm nie. Die Toets-knoppies hieronder werk in elk geval. Skakel “Gebruik die aanwysingsligte” aan om hulle te gebruik.",
+      "last_change": {
+        "title": "Laaste alarmverandering gesien",
+        "none": "Geen alarmverandering gesien sedert Home Assistant begin het nie.",
+        "results": {
+          "shown": "lampe aangesteek",
+          "disabled": "geïgnoreer, die aanwysingsligte is afgeskakel",
+          "state_disabled": "geïgnoreer, hierdie toestand is afgeskakel",
+          "no_lights": "geïgnoreer, geen beskikbare lamp nie",
+          "other_origin": "geïgnoreer, die alarm het nie van een van die gekose modusse gekom nie"
+        }
+      },
+      "blink_interval": {
+        "heading": "Knipspoed (sekondes)",
+        "description": "Vir lampe sonder kleur: hoe lank hulle by elke knip aan en dan af bly."
+      },
+      "blinks": "Knippe",
+      "only_from": {
+        "heading": "Ontwapen: slegs na hierdie modusse",
+        "description": "Wys die kleur “Ontwapen” net wanneer die alarm net daarvoor in een van hierdie modusse was (ook as dit intussen afgegaan het). Leeg = na enige modus. Kies byvoorbeeld “Weg” om die ligte net te sien wanneer jy tuiskom."
+      }
+    },
+    "notifications": {
+      "title": "Kennisgewings"
     }
   }
 }

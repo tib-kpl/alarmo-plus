@@ -27,6 +27,10 @@
         "label": "过滤项目",
         "item": "通过{name}过滤",
         "hidden_items": "{number} {number, plural,\n  one {项目}\n  other {项目}\n} 已隐藏"
+      },
+      "search": {
+        "label": "搜索",
+        "clear": "清除搜索"
       }
     }
   },
@@ -133,6 +137,18 @@
           "actions": {
             "add": "添加"
           }
+        },
+        "import_alarmo": {
+          "title": "从 Alarmo 导入",
+          "description": "发现了原始的 Alarmo 配置。导入会将其区域、传感器、代码、自动化和设置复制到 Alarmo Plus。随后原始的 Alarmo 条目会被移除，以便 Alarmo Plus 接管其实体（导入数据的副本保存在 .storage/alarmo_plus.import_backup 中）。",
+          "action": "从 Alarmo 导入",
+          "confirm": "是否导入 Alarmo 配置并移除原始的 Alarmo 条目？您当前的 Alarmo Plus 配置将被替换。",
+          "done": "导入完成：{areas} 个区域，{sensors} 个传感器。请立即重启 Home Assistant，然后卸载原始的 Alarmo 文件。",
+          "failed": "导入失败。"
+        },
+        "panel_access": {
+          "title": "面板访问权限",
+          "description": "管理员始终拥有访问权限。请将 Alarmo 面板的访问权限授予以下其他 Home Assistant 用户："
         }
       },
       "dialogs": {
@@ -161,14 +177,39 @@
     },
     "sensors": {
       "title": "传感器",
+      "tabs": {
+        "normal": "普通警报",
+        "silent": "静音警报",
+        "add": "添加传感器"
+      },
       "cards": {
         "sensors": {
+          "no_silent_items": "没有静音传感器。请在“添加传感器”选项卡中添加。",
           "description": "目前配置的传感器。点击一个项目来进行修改。",
           "table": {
             "no_items": "这里没有要显示的传感器。",
             "no_area_warning": "传感器没有被分配到任何区域。",
             "arm_modes": "警戒模式",
-            "always_on": "(一直开启)"
+            "always_on": "(一直开启)",
+            "type": "类型",
+            "area": "区域"
+          },
+          "health": {
+            "title": "健康状况",
+            "alert_title": "需要关注的传感器",
+            "status": {
+              "ok": "正常",
+              "watch": "需留意",
+              "check": "需检查",
+              "failed": "无响应"
+            },
+            "reasons": {
+              "battery_low": "电池电量低",
+              "unavailable": "不可用",
+              "entity_missing": "未找到实体",
+              "silent": "已静默 {time}"
+            },
+            "usually": "（通常每 {time}）"
           }
         },
         "add_sensors": {
@@ -179,6 +220,7 @@
             "type": "检测到的类型"
           },
           "actions": {
+            "silent_option": "添加为静音警报传感器",
             "add_to_alarm": "添加到报警器",
             "filter_supported": "隐藏未知类型的项目"
           }
@@ -268,6 +310,10 @@
             "trigger_unavailable": {
               "heading": "不可用时触发",
               "description": "当传感器状态变成\"不可用\"时，将激活传感器。"
+            },
+            "silent": {
+              "heading": "静音触发",
+              "description": "当此传感器触发警报时，警报为静音：设置为“仅普通警报”的动作不会运行。请使用动作中的“静音警报”选项来选择执行的内容。"
             }
           },
           "actions": {
@@ -345,6 +391,10 @@
               "description": "设置 Lovelace Alarm Card 的输入类型。",
               "code_format_number": "PIN码",
               "code_format_text": "密码"
+            },
+            "push_actions_without_code": {
+              "heading": "允许无需代码的通知按钮",
+              "description": "通知的按钮（撤防、布防、强制布防……）无法要求输入代码。需要代码时，除非您开启此选项，否则这些按钮会被忽略。任何能在已注册手机上按下此类按钮或触发相应事件的人，随后都可以无需代码进行布防或撤防。"
             }
           }
         },
@@ -468,6 +518,14 @@
                 "pending": {
                   "name": "进入延迟开始",
                   "description": "进入延迟开始，警报将很快触发。"
+                },
+                "sensor_problem": {
+                  "name": "有传感器需要关注",
+                  "description": "Alarmo 使用的某个传感器电池电量低或已停止通信。"
+                },
+                "sensor_ok": {
+                  "name": "传感器已恢复正常",
+                  "description": "曾需要关注的传感器已恢复正常上报。"
                 }
               }
             },
@@ -477,7 +535,11 @@
             },
             "title": {
               "heading": "标题",
-              "description": "通知信息的标题"
+              "description": "通知信息的标题",
+              "placeholders": {
+                "sensor_problem": "警报传感器需要关注",
+                "sensor_ok": "警报传感器已恢复正常"
+              }
             },
             "message": {
               "heading": "信息",
@@ -490,7 +552,9 @@
                 "untriggered": "警报器不再被触发。",
                 "arm_failure": "警报器现在无法启动，因为： {{open_sensors}}.",
                 "arming": "警报器很快就会警戒，请离开房屋。",
-                "pending": "警报器即将触发，请迅速解除警报!"
+                "pending": "警报器即将触发，请迅速解除警报!",
+                "sensor_problem": "需要关注的传感器：{{sensor_name}}（{{sensor_reason}}）。",
+                "sensor_ok": "{{sensor_name}} 已恢复正常。"
               }
             },
             "open_sensors_format": {
@@ -523,17 +587,24 @@
                 "untriggered": "警报解除时通知 {target}",
                 "arm_failure": "警戒失败时通知 {target}",
                 "arming": "警戒延迟开始时通知 {target}",
-                "pending": "警报即将触发时通知 {target}"
+                "pending": "警报即将触发时通知 {target}",
+                "sensor_problem": "当传感器需要关注时通知 {target}",
+                "sensor_ok": "当传感器恢复正常时通知 {target}"
               }
             },
             "delete": {
               "heading": "删除自动化",
               "description": "永久性地删除这个自动化"
+            },
+            "extra_targets": {
+              "heading": "额外的接收者",
+              "description": "可选。这些接收者会收到相同的通知，例如其他家庭成员的手机。"
             }
           },
           "actions": {
             "test": "测试"
-          }
+          },
+          "test_prefix": "[测试]"
         },
         "new_action": {
           "title": "配置动作",
@@ -570,12 +641,457 @@
                 "untriggered": "警报解除时将 {entity} 设置为 {state}。",
                 "arm_failure": "警戒失败时将 {entity} 设置为 {state}。",
                 "arming": "警戒延迟开始时将 {entity} 设置为 {state}。",
-                "pending": "警报即将触发时将 {entity} 设置为 {state}。"
+                "pending": "警报即将触发时将 {entity} 设置为 {state}。",
+                "sensor_problem": "当传感器需要关注时，将 {entity} 设为 {state}",
+                "sensor_ok": "当传感器恢复正常时，将 {entity} 设为 {state}"
               }
             }
           }
+        },
+        "filters": {
+          "sensors": {
+            "heading": "仅限这些传感器",
+            "description": "可选。仅当这些传感器之一引起事件时才运行该动作。留空表示任何传感器。"
+          },
+          "silent": {
+            "heading": "静音警报",
+            "description": "选择该动作在普通警报、静音警报还是两者下运行。警笛应仅限于普通警报。",
+            "any": "普通和静音",
+            "normal": "仅普通警报",
+            "silent": "仅静音警报"
+          }
+        }
+      },
+      "table": {
+        "event": "事件",
+        "area": "区域"
+      }
+    },
+    "presence": {
+      "title": "在家模拟",
+      "cards": {
+        "simulations": {
+          "description": "在几天后重放您的灯光、窗帘和其他设备的已记录行为，让您外出时房子看起来有人居住。",
+          "no_items": "尚无在家模拟。",
+          "imported": "{number, plural,\n  =0 {没有可导入的模拟。}\n  other {已导入 # 个模拟。}\n}",
+          "fields": {
+            "entities": "实体",
+            "status": "启用",
+            "lighting": "灯",
+            "shutters": "窗帘",
+            "modes": "自动启动",
+            "next": "下一个动作"
+          },
+          "actions": {
+            "new_simulation": "新建模拟",
+            "import": "从 presence_simulation 导入"
+          },
+          "manual": "手动"
+        },
+        "editor": {
+          "title_new": "新建模拟",
+          "title_edit": "编辑模拟",
+          "description": "模拟会重放所选实体的历史记录。通过其开关（或 alarmo.presence_start 服务）开启它，例如在 Alarmo 自动化中。",
+          "fields": {
+            "name": {
+              "heading": "名称",
+              "description": "启动和停止此模拟的开关的名称。"
+            },
+            "entities": {
+              "heading": "实体",
+              "description": "要模拟的灯、窗帘、开关等。群组会展开为其成员。"
+            },
+            "labels": {
+              "heading": "标签",
+              "description": "带有这些标签之一的所有实体也会被模拟。"
+            },
+            "delta": {
+              "heading": "历史天数",
+              "description": "用于取样的已记录历史天数（14 天或更多会带来更多变化）。recorder 必须至少保留这么多天。"
+            },
+            "random": {
+              "heading": "随机偏移（秒）",
+              "description": "每个事件会随机偏移不超过此值的时长。0 表示禁用。"
+            },
+            "brightness": {
+              "heading": "灯光亮度（%）",
+              "description": "灯的固定亮度。0 表示保留已记录的亮度。"
+            },
+            "interval": {
+              "heading": "轮询间隔（秒）",
+              "description": "多快发现停止请求。值越小占用的资源越多。"
+            },
+            "restore_states": {
+              "heading": "恢复状态",
+              "description": "模拟停止时，将灯和其他设备恢复到之前的状态（窗帘有自己的设置）。"
+            },
+            "unavailable_as_off": {
+              "heading": "不可用即关闭",
+              "description": "适用于变为不可用而不是关闭的设备。"
+            },
+            "modes": {
+              "heading": "警报模式",
+              "description": "当警报进入这些模式之一时，模拟会自动启动；离开时则停止。留空则仅手动启动。"
+            },
+            "keep_on_entities": {
+              "heading": "保持开启的灯",
+              "description": "天黑（傍晚/夜间）时已开启的灯保持开启，而不是被模拟关闭。"
+            },
+            "illuminance_entity": {
+              "heading": "照度传感器",
+              "description": "可选。“黑暗”指传感器读数低于紧接下方设置的黑暗阈值（使用传感器自身的单位，通常为勒克斯——请根据您的传感器调整）。没有传感器时，“黑暗”指太阳在地平线以下。"
+            },
+            "illuminance_threshold": {
+              "heading": "黑暗阈值（lx）",
+              "description": "低于此值时房间被视为黑暗。请使用传感器的单位（大多数为勒克斯）。仅在选择了照度传感器时使用。"
+            },
+            "variety": {
+              "heading": "变化天数",
+              "description": "模拟的每一天都会重放从历史中随机抽取的一天，不会连续两次相同，而不是“上周的同一个星期几”。这样可避免周四一周接一周地与上个周四一模一样。"
+            },
+            "same_day_type": {
+              "heading": "工作日对应工作日",
+              "description": "工作日重放另一个工作日，周末重放周末（但不一定是同一个星期几）。关闭则可从任意一天抽取。"
+            }
+          },
+          "errors": {
+            "no_name": "请输入名称。",
+            "no_entities": "请至少选择一个实体或标签。"
+          },
+          "status": {
+            "title": "状态",
+            "running": "模拟正在运行。",
+            "stopped": "模拟已停止。",
+            "active": "活动实体",
+            "snapshot_ready": "已保存的历史：于 {date} 捕获了 {number} 个事件。",
+            "snapshot_missing": "没有已保存的历史：使用 recorder。",
+            "automatic": "由警报模式启动",
+            "next": "接下来的事件",
+            "shutters_next": "窗帘下次移动",
+            "shutter_open": "正在打开",
+            "shutter_close": "正在关闭",
+            "shutters_heat": "因炎热而降下",
+            "source_day": "今天重放"
+          },
+          "actions": {
+            "start": "启动",
+            "stop": "停止",
+            "snapshot": "立即保存历史",
+            "help": "启动 / 停止会像开关一样立即运行模拟（便于测试）。立即保存历史会在本地保存最近几天的历史，这样即使 recorder 清除了它们，模拟仍能工作。"
+          },
+          "sections": {
+            "general": {
+              "title": "常规",
+              "description": "名称、随警报自动启动，以及模拟的运行方式。"
+            },
+            "automatic": {
+              "title": "自动启动",
+              "description": "让警报自行启动和停止模拟。"
+            },
+            "behavior": {
+              "title": "行为",
+              "description": "历史记录如何重放。"
+            },
+            "night": {
+              "title": "夜间保持开启的灯",
+              "description": "天黑时已开启的灯保持开启。"
+            },
+            "shutters": {
+              "title": "窗帘",
+              "description": "早晨打开电动窗帘，晚上关闭，就像有人住在那里一样，并在炎热和明亮时降下。"
+            },
+            "lighting": {
+              "title": "灯光和设备",
+              "description": "要模拟的灯和其他设备、它们的亮度，以及夜间保持开启的灯。"
+            },
+            "realism": {
+              "title": "真实感",
+              "description": "如何重放已记录的历史，使其看起来不重复。"
+            }
+          },
+          "shutters": {
+            "enabled": {
+              "heading": "模拟窗帘",
+              "description": "模拟运行时，所选窗帘遵循此时间表，而不是重放其历史。"
+            },
+            "entities": {
+              "heading": "窗帘",
+              "description": "要打开和关闭的 cover 实体。"
+            },
+            "open": {
+              "heading": "打开",
+              "description": "窗帘在早晨何时打开。"
+            },
+            "close": {
+              "heading": "关闭",
+              "description": "窗帘在晚上何时关闭。"
+            },
+            "modes": {
+              "sunrise": "日出前后",
+              "sunset": "日落前后",
+              "time": "固定时间"
+            },
+            "offset": {
+              "heading": "偏移（分钟）",
+              "description": "日出/日落之后的分钟数（负数 = 之前）。"
+            },
+            "time": {
+              "heading": "时间",
+              "description": "一天中的时间（HH:MM）。"
+            },
+            "random": {
+              "heading": "随机偏移（分钟）",
+              "description": "打开和关闭最多偏移这么多分钟，每天都不同。"
+            },
+            "stagger": {
+              "heading": "窗帘之间的延迟（秒）",
+              "description": "窗帘会一个接一个地移动，间隔几秒，在此延迟范围内。"
+            },
+            "open_position": {
+              "heading": "打开位置（%）",
+              "description": "100 = 完全打开。"
+            },
+            "closed_position": {
+              "heading": "关闭位置（%）",
+              "description": "0 = 完全关闭。"
+            },
+            "heat": {
+              "heading": "炎热明亮时降下",
+              "description": "白天明亮炎热时，将窗帘降到指定位置，之后再升起（需要能报告位置的窗帘）。没有传感器时，依靠天气和太阳。",
+              "source_info": "始终需要温度，这样窗帘就不会在寒冷的晴天降下：它来自您的温度传感器，否则来自天气实体。“明亮”来自您的光线传感器，否则来自太阳（Home Assistant 根据您家的位置计算其高度，设置 > 常规 > 地图）以及晴天或多云间晴的天气。"
+            },
+            "heat_position": {
+              "heading": "炎热时的位置（%）",
+              "description": "窗帘在阳光下降下多少。"
+            },
+            "lux_entity": {
+              "heading": "光线传感器",
+              "description": "室外照度传感器（可选）。"
+            },
+            "lux_threshold": {
+              "heading": "亮度阈值",
+              "description": "高于此值时降下（大多数传感器为勒克斯，直射阳光下约 30000）。"
+            },
+            "temp_entity": {
+              "heading": "温度传感器",
+              "description": "室外或室内温度传感器（可选）。两个传感器都设置时，两者都必须高于各自的阈值。"
+            },
+            "temp_threshold": {
+              "heading": "目标温度（°C）",
+              "description": "窗帘从此温度开始降下，温度由您的温度传感器测得，没有时由天气实体测得。如果降得太早就调高，太晚就调低。"
+            },
+            "restore": {
+              "heading": "停止时恢复窗帘",
+              "description": "将窗帘恢复到模拟开始前的位置。独立于“恢复状态”，后者只涉及灯和其他设备。"
+            },
+            "weather_entity": {
+              "heading": "天气",
+              "description": "没有传感器时使用的天气实体。留空 = 第一个可用的，通常是为您家位置创建的那个。"
+            },
+            "sun_elevation_min": {
+              "heading": "太阳最低高度（°）",
+              "description": "没有光线传感器时，太阳必须至少高于地平线这么多（夏季正午前后约 25°）。0 表示忽略太阳高度。"
+            },
+            "no_source_warning": "炎热降下已开启，但无法获知任何温度：既没有温度传感器，也没有天气实体。窗帘永远不会降下。请选择温度传感器，或在 Home Assistant 中添加天气集成。",
+            "heat_now": "当前测得",
+            "bright": "明亮",
+            "not_bright": "不明亮",
+            "hot": "炎热",
+            "not_hot": "不炎热"
+          },
+          "tabs": {
+            "status": "状态",
+            "general": "常规",
+            "lighting": "灯光",
+            "shutters": "窗帘",
+            "realism": "真实感"
+          }
         }
       }
+    },
+    "health": {
+      "title": "健康状况",
+      "description": "您的 Alarmo 传感器背后的设备的电池和通信情况。需要关注的传感器会显示在这里、传感器选项卡、binary_sensor.alarmo_plus_sensor_problems 中，并可触发动作或通知（动作选项卡，事件“有传感器需要关注”）。",
+      "no_items": "尚未配置传感器。",
+      "summary": {
+        "ok": "{number} 个正常",
+        "watch": "{number} 个需留意",
+        "problem": "{number} 个需要关注"
+      },
+      "columns": {
+        "status": "状态",
+        "battery": "电池",
+        "last_seen": "上次报告",
+        "heartbeat": "心跳（7 天）"
+      },
+      "status": {
+        "ok": "正常",
+        "learning": "学习中",
+        "watch": "需留意",
+        "check": "需检查",
+        "failed": "无响应"
+      },
+      "reasons": {
+        "battery_low": "电池电量低",
+        "unavailable": "无响应",
+        "entity_missing": "未找到实体",
+        "silent": "已静默 {time}"
+      },
+      "usually": "通常每 {time}",
+      "settings": {
+        "title": "设置",
+        "rhythm": {
+          "heading": "学习上报节奏",
+          "description": "学习每个设备多久上报一次，并标记静默时间远超平常的设备，类似 Pulse 集成。仅在事件发生时上报的设备会在 2 天（需留意）和 7 天（需检查）后被标记。"
+        }
+      },
+      "how": {
+        "title": "工作原理",
+        "intro": "Alarmo 只监听，从不向设备询问任何内容（不消耗电池或无线电）。状态取以下情况中最差的：",
+        "battery": "电池：20% 或更低 = 需留意，10% 或更低 = 需检查（或设备的“电池电量低”标志）。",
+        "unavailable": "通信：不可用 20 分钟 = 需检查，2 小时 = 无响应。",
+        "rhythm": "节奏（启用时）：静默达平常间隔的 2.5 倍（至少 45 分钟）= 需留意，4 倍（2 小时）= 需检查，8 倍（6 小时）= 无响应。需要约 7 次上报才能了解节奏。",
+        "pulse": "如果安装了 Pulse 集成，也会使用它对该设备的判断。",
+        "report": "要接收通知，请在动作选项卡中创建事件为“有传感器需要关注”的动作或通知。可使用占位符 {{sensor_name}}、{{sensor_reason}} 和 {{problem_sensors}}。"
+      },
+      "heading": "传感器健康",
+      "heartbeat_label": "设备在过去 7 天的上报：每 2 小时一根柱，红色 = 未收到任何内容，灰色 = 未跟踪",
+      "notifications": {
+        "title": "通知",
+        "description": "为每种问题选择何时通知您有传感器需要关注：立即、每日摘要或从不。除非您选择其他接收者，消息会发送到您的手机（Companion 应用）。无响应的传感器也会显示在 Home Assistant 的设置 > 修复中。",
+        "phone": "手机（Companion 应用）",
+        "targets": {
+          "heading": "接收者",
+          "description": "留空则通知所有装有 Companion 应用的手机。其他通知服务仅获得标题和文本。"
+        },
+        "levels": {
+          "now": "立即",
+          "daily": "在每日摘要中",
+          "off": "从不"
+        },
+        "kinds": {
+          "failed": {
+            "heading": "传感器无响应",
+            "description": "不可用 2 小时，或静默时间远超平常。"
+          },
+          "check": {
+            "heading": "需检查的传感器",
+            "description": "不可用 20 分钟，或长时间静默。"
+          },
+          "battery": {
+            "heading": "电池电量低",
+            "description": "电池电量为 10% 或更低，或设备报告电量低。"
+          }
+        },
+        "summary_time": {
+          "heading": "每日摘要时间",
+          "description": "一条包含所有等待摘要的问题的消息。没有内容可报告时不发送任何消息。"
+        },
+        "quiet": {
+          "heading": "免打扰时段",
+          "description": "消息在这些时段内被暂缓，之后再发送（每个传感器仅发送最新的一条）。严重警报不会被暂缓。",
+          "to": "至"
+        },
+        "recovered": {
+          "heading": "恢复正常时通知",
+          "description": "当您已被告知的传感器恢复正常时发送一条消息。"
+        },
+        "critical": {
+          "heading": "严重警报",
+          "description": "无响应的传感器会作为严重警报发送到手机（忽略静音模式和免打扰时段）。"
+        },
+        "repairs": {
+          "heading": "在修复中显示",
+          "description": "无响应的传感器会显示在 Home Assistant 的设置 > 修复中，并在其重新上报时自动消失。"
+        },
+        "weekly": {
+          "heading": "每周概览",
+          "description": "每周一次，在摘要时间：有多少传感器正常，哪些不正常。"
+        },
+        "weekly_day": {
+          "heading": "每周概览的日期"
+        },
+        "days": {
+          "0": "星期一",
+          "1": "星期二",
+          "2": "星期三",
+          "3": "星期四",
+          "4": "星期五",
+          "5": "星期六",
+          "6": "星期日"
+        },
+        "send_test": "发送测试通知",
+        "send_summary": "立即发送摘要",
+        "simulate": "模拟传感器问题",
+        "simulate_help": "创建一个虚假的“传感器无响应”问题：您会在所选接收者处收到通知，并在 Home Assistant 的设置 > 修复中看到一个修复项，2 分钟后会自动消失。"
+      },
+      "tabs": {
+        "status": "传感器",
+        "notifications": "通知",
+        "settings": "设置",
+        "how": "工作原理"
+      }
+    },
+    "indicators": {
+      "description": "显示警报状态的彩色灯：当状态变化（布防、撤防、离开延迟、触发……）时，灯会在几秒钟内变为新状态的颜色，然后精确恢复到原来的样子（开或关、亮度和颜色）。",
+      "enabled": {
+        "heading": "使用指示灯",
+        "description": "开启或关闭整个功能。"
+      },
+      "lights": {
+        "heading": "灯和插座",
+        "description": "显示状态的灯或插座。可以选择多个：彩色灯会变为相应颜色，无色灯和插座会闪烁。之后每个都会精确恢复到原来的样子（开或关、亮度和颜色）。"
+      },
+      "duration": {
+        "heading": "持续时间（秒）",
+        "description": "在灯恢复原来的状态之前，颜色显示多久。"
+      },
+      "brightness": {
+        "heading": "亮度（%）",
+        "description": "显示颜色时灯的亮度。"
+      },
+      "test": "测试",
+      "states": {
+        "title": "各状态的颜色",
+        "description": "为您想看到的状态选择颜色，并关闭其他状态。无法显示颜色的灯会改为闪烁，次数按指定值（0 = 仅保持亮起）。测试按钮会立即显示。",
+        "names": {
+          "disarmed": "已撤防",
+          "armed_home": "已布防（在家）",
+          "armed_away": "已布防（外出）",
+          "armed_night": "已布防（夜间）",
+          "armed_custom_bypass": "已布防（自定义）",
+          "armed_vacation": "已布防（度假）",
+          "arming": "离开延迟（正在布防）",
+          "pending": "进入延迟（待定）",
+          "triggered": "警报已触发"
+        }
+      },
+      "title": "灯",
+      "heading": "指示灯",
+      "disabled_warning": "指示灯已关闭：它们不会对警报作出反应。下面的测试按钮仍可使用。开启“使用指示灯”即可使用它们。",
+      "last_change": {
+        "title": "最近一次看到的警报变化",
+        "none": "自 Home Assistant 启动以来没有看到警报变化。",
+        "results": {
+          "shown": "灯已点亮",
+          "disabled": "已忽略，指示灯已关闭",
+          "state_disabled": "已忽略，此状态已关闭",
+          "no_lights": "已忽略，没有可用的灯",
+          "other_origin": "已忽略，警报并非来自所选模式之一"
+        }
+      },
+      "blink_interval": {
+        "heading": "闪烁速度（秒）",
+        "description": "对于无色灯：每次闪烁时亮起再熄灭的时长。"
+      },
+      "blinks": "闪烁次数",
+      "only_from": {
+        "heading": "已撤防：仅在这些模式之后",
+        "description": "仅当警报在紧接之前处于这些模式之一时才显示“已撤防”颜色（即使期间曾触发）。留空 = 任何模式之后。例如选择“外出”，这样只在您回家时才看到灯光。"
+      }
+    },
+    "notifications": {
+      "title": "通知"
     }
   }
 }

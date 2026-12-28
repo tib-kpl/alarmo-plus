@@ -25,6 +25,10 @@
         "label": "Filtra elementi",
         "item": "Filtra per {name}",
         "hidden_items": "{number} {number, plural,\n  one {item is}\n  other {items are}\n} hidden"
+      },
+      "search": {
+        "label": "Cerca",
+        "clear": "Cancella la ricerca"
       }
     }
   },
@@ -131,6 +135,18 @@
           "actions": {
             "add": "Aggiungi"
           }
+        },
+        "import_alarmo": {
+          "title": "Importa da Alarmo",
+          "description": "È stata trovata una configurazione originale di Alarmo. L'importazione copia le sue aree, i sensori, i codici, le automazioni e le impostazioni in Alarmo Plus. La voce originale di Alarmo viene poi rimossa in modo che Alarmo Plus ne assuma le entità (una copia dei dati importati viene conservata in .storage/alarmo_plus.import_backup).",
+          "action": "Importa da Alarmo",
+          "confirm": "Importare la configurazione di Alarmo e rimuovere la voce originale di Alarmo? La configurazione attuale di Alarmo Plus verrà sostituita.",
+          "done": "Importazione completata: {areas} area/e, {sensors} sensore/i. Riavvia ora Home Assistant, poi disinstalla i file originali di Alarmo.",
+          "failed": "Importazione non riuscita."
+        },
+        "panel_access": {
+          "title": "Accesso al pannello",
+          "description": "Gli amministratori hanno sempre accesso. Concedi l'accesso al pannello Alarmo a questi altri utenti di Home Assistant:"
         }
       },
       "dialogs": {
@@ -159,14 +175,39 @@
     },
     "sensors": {
       "title": "Sensori",
+      "tabs": {
+        "normal": "Allarme normale",
+        "silent": "Allarme silenzioso",
+        "add": "Aggiungi un sensore"
+      },
       "cards": {
         "sensors": {
+          "no_silent_items": "Nessun sensore silenzioso. Aggiungine dalla scheda «Aggiungi un sensore».",
           "description": "Sensori attualmente configurati. Clicca sull'entità per modificare.",
           "table": {
             "no_items": "Non ci sono ancora sensori aggiunti a questo allarme. Assicurati di aggiungerli prima.",
             "no_area_warning": "Sensore non assegnato a nessuna area.",
             "arm_modes": "Modalità di attivazione",
-            "always_on": "(Sempre)"
+            "always_on": "(Sempre)",
+            "type": "Tipo",
+            "area": "Area"
+          },
+          "health": {
+            "title": "Stato di salute",
+            "alert_title": "Sensori che richiedono attenzione",
+            "status": {
+              "ok": "OK",
+              "watch": "Da osservare",
+              "check": "Da controllare",
+              "failed": "Non risponde"
+            },
+            "reasons": {
+              "battery_low": "batteria scarica",
+              "unavailable": "non disponibile",
+              "entity_missing": "entità non trovata",
+              "silent": "silenzioso da {time}"
+            },
+            "usually": "(di solito ogni {time})"
           }
         },
         "add_sensors": {
@@ -177,6 +218,7 @@
             "type": "Tipologia Innesco"
           },
           "actions": {
+            "silent_option": "Aggiungi come sensore di allarme silenzioso",
             "add_to_alarm": "Aggiungi all'allarme",
             "filter_supported": "Nascondi elementi con tipologia sconosciuta"
           }
@@ -266,6 +308,10 @@
             "trigger_unavailable": {
               "heading": "Fai scattare l'allarme quando non disponibile",
               "description": "L'allarme scatterà quando lo stato del sensore diverrà 'non disponibile'."
+            },
+            "silent": {
+              "heading": "Attivazione silenziosa",
+              "description": "Quando questo sensore fa scattare l'allarme, l'allarme è silenzioso: le azioni impostate su «solo allarmi normali» non vengono eseguite. Usa l'opzione «Allarmi silenziosi» delle tue azioni per scegliere cosa succede."
             }
           },
           "actions": {
@@ -343,6 +389,10 @@
               "description": "Imposta il tipo di codice da digitare nella card di Lovelace.",
               "code_format_number": "Codice numerico",
               "code_format_text": "Password"
+            },
+            "push_actions_without_code": {
+              "heading": "Consenti i pulsanti di notifica senza codice",
+              "description": "I pulsanti di una notifica (disattiva, attiva, forza l'attivazione...) non possono chiedere un codice. Quando serve un codice, vengono ignorati a meno che tu non attivi questa opzione. Chiunque possa premere uno di questi pulsanti su un telefono registrato, o generare l'evento corrispondente, può allora attivare o disattivare senza il codice."
             }
           }
         },
@@ -466,6 +516,14 @@
                 "pending": {
                   "name": "Ritardo in ingresso partito",
                   "description": "Ritardo in ingresso partito, l'allarme verrà innescato a breve."
+                },
+                "sensor_problem": {
+                  "name": "Un sensore richiede attenzione",
+                  "description": "Un sensore usato da Alarmo ha la batteria scarica o ha smesso di comunicare."
+                },
+                "sensor_ok": {
+                  "name": "Un sensore è tornato a posto",
+                  "description": "Un sensore che richiedeva attenzione segnala di nuovo normalmente."
                 }
               }
             },
@@ -475,7 +533,11 @@
             },
             "title": {
               "heading": "Titolo",
-              "description": "Titolo per il messaggio di notifica"
+              "description": "Titolo per il messaggio di notifica",
+              "placeholders": {
+                "sensor_problem": "Un sensore dell'allarme richiede attenzione",
+                "sensor_ok": "Un sensore dell'allarme è tornato a posto"
+              }
             },
             "message": {
               "heading": "Messaggio",
@@ -488,7 +550,9 @@
                 "untriggered": "The alarm is not longer triggered.",
                 "arm_failure": "L'allarme non può essere attivato adesso. Causa: {{open_sensors}}.",
                 "arming": "L'allarme verrà attivato a breve, per favore lascia la casa.",
-                "pending": "L'allarme sta per essere innescato, disattivalo velocemente!"
+                "pending": "L'allarme sta per essere innescato, disattivalo velocemente!",
+                "sensor_problem": "Sensore che richiede attenzione: {{sensor_name}} ({{sensor_reason}}).",
+                "sensor_ok": "{{sensor_name}} è tornato a posto."
               }
             },
             "open_sensors_format": {
@@ -521,17 +585,24 @@
                 "untriggered": "Notifica {target} quando l'innesco termina",
                 "arm_failure": "Notifica {target} quando impossibile attivare",
                 "arming": "Notifica {target} in uscita",
-                "pending": "Notifica {target} in ingresso"
+                "pending": "Notifica {target} in ingresso",
+                "sensor_problem": "Avvisa {target} quando un sensore richiede attenzione",
+                "sensor_ok": "Avvisa {target} quando un sensore è tornato a posto"
               }
             },
             "delete": {
               "heading": "Elimina automazione",
               "description": "Elimina l'automazione permanentemente"
+            },
+            "extra_targets": {
+              "heading": "Destinatari aggiuntivi",
+              "description": "Facoltativo. Questi destinatari ricevono la stessa notifica, per esempio i telefoni degli altri familiari."
             }
           },
           "actions": {
             "test": "Prova"
-          }
+          },
+          "test_prefix": "[TEST]"
         },
         "new_action": {
           "title": "Crea azione",
@@ -568,12 +639,457 @@
                 "untriggered": "Imposta {entity} su {state} quando l'innesco termina",
                 "arm_failure": "Imposta {entity} su {state} quando è impossibile attivare",
                 "arming": "Imposta {entity} su {state} in uscita",
-                "pending": "Imposta {entity} su {state} in entrata"
+                "pending": "Imposta {entity} su {state} in entrata",
+                "sensor_problem": "Imposta {entity} su {state} quando un sensore richiede attenzione",
+                "sensor_ok": "Imposta {entity} su {state} quando un sensore è tornato a posto"
               }
             }
           }
+        },
+        "filters": {
+          "sensors": {
+            "heading": "Solo per questi sensori",
+            "description": "Facoltativo. L'azione viene eseguita solo quando uno di questi sensori ha causato l'evento. Lascia vuoto per qualsiasi sensore."
+          },
+          "silent": {
+            "heading": "Allarmi silenziosi",
+            "description": "Scegli se l'azione viene eseguita per gli allarmi normali, per quelli silenziosi o per entrambi. Le sirene dovrebbero essere limitate agli allarmi normali.",
+            "any": "Normali e silenziosi",
+            "normal": "Solo allarmi normali",
+            "silent": "Solo allarmi silenziosi"
+          }
+        }
+      },
+      "table": {
+        "event": "Evento",
+        "area": "Area"
+      }
+    },
+    "presence": {
+      "title": "Simulazione di presenza",
+      "cards": {
+        "simulations": {
+          "description": "Riproduce, alcuni giorni dopo, il comportamento registrato di luci, tapparelle e altri dispositivi, per far sembrare la casa abitata mentre sei fuori.",
+          "no_items": "Non ci sono ancora simulazioni di presenza.",
+          "imported": "{number, plural,\n  =0 {Nessuna simulazione da importare.}\n  one {# simulazione importata.}\n  other {# simulazioni importate.}\n}",
+          "fields": {
+            "entities": "Entità",
+            "status": "Attiva",
+            "lighting": "Lampade",
+            "shutters": "Tapparelle",
+            "modes": "Avvio automatico",
+            "next": "Prossima azione"
+          },
+          "actions": {
+            "new_simulation": "Nuova simulazione",
+            "import": "Importa da presence_simulation"
+          },
+          "manual": "Manuale"
+        },
+        "editor": {
+          "title_new": "Nuova simulazione",
+          "title_edit": "Modifica simulazione",
+          "description": "Una simulazione riproduce la cronologia delle entità selezionate. Attivala con il suo interruttore (o il servizio alarmo.presence_start), per esempio da un'automazione di Alarmo.",
+          "fields": {
+            "name": {
+              "heading": "Nome",
+              "description": "Nome dell'interruttore che avvia e ferma questa simulazione."
+            },
+            "entities": {
+              "heading": "Entità",
+              "description": "Luci, tapparelle, interruttori... da simulare. I gruppi vengono espansi nei loro membri."
+            },
+            "labels": {
+              "heading": "Etichette",
+              "description": "Vengono simulate anche tutte le entità con una di queste etichette."
+            },
+            "delta": {
+              "heading": "Giorni di cronologia",
+              "description": "Numero di giorni di cronologia registrata da cui attingere (14 o più dà più varietà). Il recorder deve conservare almeno questi giorni."
+            },
+            "random": {
+              "heading": "Scostamento casuale (secondi)",
+              "description": "Ogni evento viene spostato di una durata casuale fino a questo valore. 0 lo disattiva."
+            },
+            "brightness": {
+              "heading": "Luminosità delle luci (%)",
+              "description": "Luminosità fissa per le luci. 0 mantiene la luminosità registrata."
+            },
+            "interval": {
+              "heading": "Intervallo di controllo (secondi)",
+              "description": "Quanto velocemente viene rilevata una richiesta di arresto. Valori più piccoli usano più risorse."
+            },
+            "restore_states": {
+              "heading": "Ripristina gli stati",
+              "description": "Riporta le lampade e gli altri dispositivi al loro stato precedente quando la simulazione si ferma (le tapparelle hanno una propria impostazione)."
+            },
+            "unavailable_as_off": {
+              "heading": "Non disponibile significa spento",
+              "description": "Necessario per i dispositivi che diventano non disponibili invece di spegnersi."
+            },
+            "modes": {
+              "heading": "Modalità dell'allarme",
+              "description": "La simulazione parte da sola quando l'allarme entra in una di queste modalità e si ferma quando ne esce. Lascia vuoto per avviarla solo manualmente."
+            },
+            "keep_on_entities": {
+              "heading": "Lampade che restano accese",
+              "description": "Lampade che restano accese se lo sono già quando è buio (sera/notte), invece di essere spente dalla simulazione."
+            },
+            "illuminance_entity": {
+              "heading": "Sensore di illuminamento",
+              "description": "Facoltativo. Buio significa che il sensore legge sotto la soglia di oscurità impostata qui sotto (nell'unità del sensore, di solito lux: adattala al tuo sensore). Senza sensore, buio significa che il sole è sotto l'orizzonte."
+            },
+            "illuminance_threshold": {
+              "heading": "Soglia di oscurità (lx)",
+              "description": "Sotto questo valore la stanza è considerata buia. Usa l'unità del tuo sensore (lux per la maggior parte). Usata solo quando è selezionato un sensore di illuminamento."
+            },
+            "variety": {
+              "heading": "Varia i giorni",
+              "description": "Ogni giorno della simulazione riproduce un giorno registrato scelto a caso dalla cronologia, mai lo stesso due volte di fila, invece di «lo stesso giorno della settimana scorsa». Così un giovedì non è identico al giovedì precedente, settimana dopo settimana."
+            },
+            "same_day_type": {
+              "heading": "Giorni feriali come giorni feriali",
+              "description": "Un giorno feriale ne riproduce un altro feriale, un giorno del fine settimana ne riproduce uno del fine settimana (ma non necessariamente lo stesso giorno della settimana). Disattiva per scegliere tra tutti i giorni."
+            }
+          },
+          "errors": {
+            "no_name": "Inserisci un nome.",
+            "no_entities": "Seleziona almeno un'entità o un'etichetta."
+          },
+          "status": {
+            "title": "Stato",
+            "running": "La simulazione è in corso.",
+            "stopped": "La simulazione è ferma.",
+            "active": "Entità attive",
+            "snapshot_ready": "Cronologia salvata: {number} eventi registrati il {date}.",
+            "snapshot_missing": "Nessuna cronologia salvata: viene usato il recorder.",
+            "automatic": "Avviata dalla modalità dell'allarme",
+            "next": "Prossimi eventi",
+            "shutters_next": "Prossimo movimento delle tapparelle",
+            "shutter_open": "apertura",
+            "shutter_close": "chiusura",
+            "shutters_heat": "abbassate per il caldo",
+            "source_day": "Oggi riproduce"
+          },
+          "actions": {
+            "start": "Avvia",
+            "stop": "Ferma",
+            "snapshot": "Salva la cronologia ora",
+            "help": "Avvia / Ferma eseguono la simulazione subito, come l'interruttore (utile per provare). Salva la cronologia ora memorizza localmente gli ultimi giorni di cronologia, così la simulazione continua a funzionare anche se il recorder li elimina."
+          },
+          "sections": {
+            "general": {
+              "title": "Generale",
+              "description": "Nome, avvio automatico con l'allarme e modo in cui viene eseguita la simulazione."
+            },
+            "automatic": {
+              "title": "Avvio automatico",
+              "description": "Lascia che l'allarme avvii e fermi da solo la simulazione."
+            },
+            "behavior": {
+              "title": "Comportamento",
+              "description": "Come viene riprodotta la cronologia."
+            },
+            "night": {
+              "title": "Lampade accese di notte",
+              "description": "Lampade che restano accese se lo sono già quando è buio."
+            },
+            "shutters": {
+              "title": "Tapparelle",
+              "description": "Apre le tapparelle elettriche al mattino e le chiude la sera, come farebbe chi abita lì, e le abbassa quando fa caldo e c'è molta luce."
+            },
+            "lighting": {
+              "title": "Illuminazione e dispositivi",
+              "description": "Le lampade e gli altri dispositivi da simulare, la loro luminosità e le lampade che restano accese di notte."
+            },
+            "realism": {
+              "title": "Realismo",
+              "description": "Come viene riprodotta la cronologia registrata perché non sembri ripetuta."
+            }
+          },
+          "shutters": {
+            "enabled": {
+              "heading": "Simula le tapparelle",
+              "description": "Le tapparelle selezionate seguono questo orario mentre la simulazione è in corso, invece di riprodurre la loro cronologia."
+            },
+            "entities": {
+              "heading": "Tapparelle",
+              "description": "Le entità cover da aprire e chiudere."
+            },
+            "open": {
+              "heading": "Apertura",
+              "description": "Quando le tapparelle si aprono al mattino."
+            },
+            "close": {
+              "heading": "Chiusura",
+              "description": "Quando le tapparelle si chiudono la sera."
+            },
+            "modes": {
+              "sunrise": "Intorno all'alba",
+              "sunset": "Intorno al tramonto",
+              "time": "A un'ora fissa"
+            },
+            "offset": {
+              "heading": "Scostamento (minuti)",
+              "description": "Minuti dopo l'alba/il tramonto (negativo = prima)."
+            },
+            "time": {
+              "heading": "Ora",
+              "description": "Ora del giorno (HH:MM)."
+            },
+            "random": {
+              "heading": "Spostamento casuale (minuti)",
+              "description": "Apertura e chiusura vengono spostate fino a questo numero di minuti, in modo diverso ogni giorno."
+            },
+            "stagger": {
+              "heading": "Ritardo tra le tapparelle (secondi)",
+              "description": "Le tapparelle si muovono una dopo l'altra, a qualche secondo di distanza, entro questo ritardo."
+            },
+            "open_position": {
+              "heading": "Posizione aperta (%)",
+              "description": "100 = completamente aperta."
+            },
+            "closed_position": {
+              "heading": "Posizione chiusa (%)",
+              "description": "0 = completamente chiusa."
+            },
+            "heat": {
+              "heading": "Abbassale quando fa caldo e c'è molta luce",
+              "description": "Durante il giorno, abbassa le tapparelle alla posizione indicata quando c'è molta luce e fa caldo, e le rialza poi (richiede tapparelle che comunichino la posizione). Senza sensori si basa sul meteo e sul sole.",
+              "source_info": "La temperatura è sempre necessaria, così le tapparelle non vengono mai abbassate in una giornata fredda e soleggiata: proviene dal tuo sensore di temperatura o, altrimenti, dall'entità meteo. «Molta luce» proviene dal tuo sensore di luce o, altrimenti, dal sole (Home Assistant ne calcola l'altezza dalla posizione di casa tua, Impostazioni > Generale > Mappa) e da un meteo soleggiato o parzialmente nuvoloso."
+            },
+            "heat_position": {
+              "heading": "Posizione con il caldo (%)",
+              "description": "Quanto vengono abbassate le tapparelle al sole."
+            },
+            "lux_entity": {
+              "heading": "Sensore di luce",
+              "description": "Sensore di illuminamento esterno (facoltativo)."
+            },
+            "lux_threshold": {
+              "heading": "Soglia di luminosità",
+              "description": "Abbassate sopra questo valore (lux per la maggior parte dei sensori, circa 30000 al sole diretto)."
+            },
+            "temp_entity": {
+              "heading": "Sensore di temperatura",
+              "description": "Sensore di temperatura esterna o della stanza (facoltativo). Se sono impostati entrambi i sensori, entrambi devono superare la propria soglia."
+            },
+            "temp_threshold": {
+              "heading": "Temperatura obiettivo (°C)",
+              "description": "Le tapparelle vengono abbassate a partire da questa temperatura, misurata dal tuo sensore di temperatura o, in sua assenza, dall'entità meteo. Aumentala se si abbassano troppo presto, diminuiscila se troppo tardi."
+            },
+            "restore": {
+              "heading": "Ripristina le tapparelle quando si ferma",
+              "description": "Riporta le tapparelle dove erano prima dell'avvio della simulazione. Indipendente da «Ripristina gli stati», che riguarda solo le lampade e gli altri dispositivi."
+            },
+            "weather_entity": {
+              "heading": "Meteo",
+              "description": "Entità meteo usata quando non c'è un sensore. Vuoto = la prima disponibile, di solito quella creata per la posizione di casa tua."
+            },
+            "sun_elevation_min": {
+              "heading": "Altezza minima del sole (°)",
+              "description": "Senza sensore di luce, il sole deve essere ad almeno questa altezza sopra l'orizzonte (circa 25° in estate verso mezzogiorno). 0 ignora l'altezza del sole."
+            },
+            "no_source_warning": "L'abbassamento per il caldo è attivo ma non si può conoscere alcuna temperatura: non c'è né un sensore di temperatura né un'entità meteo. Le tapparelle non verranno mai abbassate. Scegli un sensore di temperatura o aggiungi un'integrazione meteo in Home Assistant.",
+            "heat_now": "Misurato attualmente",
+            "bright": "molta luce",
+            "not_bright": "poca luce",
+            "hot": "caldo",
+            "not_hot": "non caldo"
+          },
+          "tabs": {
+            "status": "Stato",
+            "general": "Generale",
+            "lighting": "Illuminazione",
+            "shutters": "Tapparelle",
+            "realism": "Realismo"
+          }
         }
       }
+    },
+    "health": {
+      "title": "Stato di salute",
+      "description": "Batteria e comunicazione dei dispositivi dietro i tuoi sensori Alarmo. Un sensore che richiede attenzione viene mostrato qui, nella scheda Sensori, in binary_sensor.alarmo_plus_sensor_problems e può avviare un'azione o una notifica (scheda Azioni, evento «Un sensore richiede attenzione»).",
+      "no_items": "Non è ancora configurato alcun sensore.",
+      "summary": {
+        "ok": "{number} a posto",
+        "watch": "{number} da osservare",
+        "problem": "{number} richiedono attenzione"
+      },
+      "columns": {
+        "status": "Stato",
+        "battery": "Batteria",
+        "last_seen": "Ultima segnalazione",
+        "heartbeat": "Battito (7 giorni)"
+      },
+      "status": {
+        "ok": "A posto",
+        "learning": "Apprendimento",
+        "watch": "Da osservare",
+        "check": "Da controllare",
+        "failed": "Non risponde"
+      },
+      "reasons": {
+        "battery_low": "batteria scarica",
+        "unavailable": "non risponde",
+        "entity_missing": "entità non trovata",
+        "silent": "silenzioso da {time}"
+      },
+      "usually": "di solito ogni {time}",
+      "settings": {
+        "title": "Impostazioni",
+        "rhythm": {
+          "heading": "Impara il ritmo delle segnalazioni",
+          "description": "Impara con quale frequenza comunica ogni dispositivo e segnala un dispositivo che resta silenzioso molto più a lungo del solito, come l'integrazione Pulse. I dispositivi che segnalano solo in caso di eventi vengono segnalati dopo 2 giorni (da osservare) e 7 giorni (da controllare)."
+        }
+      },
+      "how": {
+        "title": "Come funziona",
+        "intro": "Alarmo si limita ad ascoltare, non chiede mai nulla a un dispositivo (nessun consumo di batteria o radio). Lo stato è il peggiore tra:",
+        "battery": "Batteria: 20 % o meno = da osservare, 10 % o meno = da controllare (o l'indicatore «batteria scarica» del dispositivo).",
+        "unavailable": "Comunicazione: non disponibile per 20 minuti = da controllare, per 2 ore = non risponde.",
+        "rhythm": "Ritmo (se attivato): silenzioso per 2,5 volte l'intervallo abituale (almeno 45 min) = da osservare, 4 volte (2 h) = da controllare, 8 volte (6 h) = non risponde. Servono circa 7 segnalazioni per conoscere il ritmo.",
+        "pulse": "Se l'integrazione Pulse è installata, viene usato anche il suo verdetto sul dispositivo.",
+        "report": "Per essere avvisato, crea un'azione o una notifica nella scheda Azioni con l'evento «Un sensore richiede attenzione». Sono disponibili i segnaposto {{sensor_name}}, {{sensor_reason}} e {{problem_sensors}}."
+      },
+      "heading": "Salute dei sensori",
+      "heartbeat_label": "Segnalazioni del dispositivo negli ultimi 7 giorni: una barra ogni 2 ore, rosso = nulla ricevuto, grigio = non monitorato",
+      "notifications": {
+        "title": "Notifiche",
+        "description": "Scegli quando vieni avvisato di un sensore che richiede attenzione: subito, in un riepilogo giornaliero o mai, per ogni tipo di problema. I messaggi vanno ai tuoi telefoni (app Companion) a meno che tu non scelga altri destinatari. Un sensore che non risponde compare anche in Impostazioni > Riparazioni di Home Assistant.",
+        "phone": "Telefono (app Companion)",
+        "targets": {
+          "heading": "Destinatari",
+          "description": "Lascia vuoto per avvisare ogni telefono con l'app Companion. Gli altri servizi di notifica ricevono solo il titolo e il testo."
+        },
+        "levels": {
+          "now": "Subito",
+          "daily": "Nel riepilogo giornaliero",
+          "off": "Mai"
+        },
+        "kinds": {
+          "failed": {
+            "heading": "Sensore che non risponde",
+            "description": "Non disponibile per 2 ore, o silenzioso molto più a lungo del solito."
+          },
+          "check": {
+            "heading": "Sensore da controllare",
+            "description": "Non disponibile per 20 minuti, o silenzioso a lungo."
+          },
+          "battery": {
+            "heading": "Batteria scarica",
+            "description": "La batteria è al 10 % o meno, o il dispositivo dice che è scarica."
+          }
+        },
+        "summary_time": {
+          "heading": "Ora del riepilogo giornaliero",
+          "description": "Un messaggio con tutti i problemi in attesa del riepilogo. Non viene inviato nulla se non c'è niente da segnalare."
+        },
+        "quiet": {
+          "heading": "Ore di silenzio",
+          "description": "I messaggi vengono trattenuti in queste ore e inviati dopo (solo l'ultimo per sensore). Gli avvisi critici non vengono trattenuti.",
+          "to": "alle"
+        },
+        "recovered": {
+          "heading": "Avvisa quando funziona di nuovo",
+          "description": "Invia un messaggio quando un sensore di cui sei stato avvisato torna alla normalità."
+        },
+        "critical": {
+          "heading": "Avviso critico",
+          "description": "Un sensore che non risponde viene inviato come avviso critico ai telefoni (ignora la modalità silenziosa e le ore di silenzio)."
+        },
+        "repairs": {
+          "heading": "Mostra in Riparazioni",
+          "description": "Un sensore che non risponde compare in Impostazioni > Riparazioni di Home Assistant e scompare da solo quando segnala di nuovo."
+        },
+        "weekly": {
+          "heading": "Riepilogo settimanale",
+          "description": "Una volta a settimana, all'ora del riepilogo: quanti sensori sono a posto e quali no."
+        },
+        "weekly_day": {
+          "heading": "Giorno del riepilogo settimanale"
+        },
+        "days": {
+          "0": "Lunedì",
+          "1": "Martedì",
+          "2": "Mercoledì",
+          "3": "Giovedì",
+          "4": "Venerdì",
+          "5": "Sabato",
+          "6": "Domenica"
+        },
+        "send_test": "Invia una notifica di prova",
+        "send_summary": "Invia subito il riepilogo",
+        "simulate": "Simula un problema di un sensore",
+        "simulate_help": "Crea un finto problema «sensore che non risponde»: ricevi la notifica sui destinatari scelti e una riparazione in Impostazioni > Riparazioni di Home Assistant, che scompare da sola dopo 2 minuti."
+      },
+      "tabs": {
+        "status": "Sensori",
+        "notifications": "Notifiche",
+        "settings": "Impostazioni",
+        "how": "Come funziona"
+      }
+    },
+    "indicators": {
+      "description": "Lampade colorate che mostrano lo stato dell'allarme: quando cambia (attivato, disattivato, ritardo di uscita, scattato...), le lampade assumono per qualche secondo il colore del nuovo stato, poi tornano esattamente come erano (accese o spente, luminosità e colore).",
+      "enabled": {
+        "heading": "Usa le luci indicatrici",
+        "description": "Attiva o disattiva l'intera funzione."
+      },
+      "lights": {
+        "heading": "Lampade e prese",
+        "description": "Le lampade o le prese che mostrano lo stato. Se ne possono scegliere diverse: le lampade colorate assumono il colore, le lampade senza colore e le prese lampeggiano. Poi ognuna torna esattamente a com'era (accesa o spenta, luminosità e colore)."
+      },
+      "duration": {
+        "heading": "Durata (secondi)",
+        "description": "Per quanto tempo viene mostrato il colore prima che le lampade tornino a ciò che facevano."
+      },
+      "brightness": {
+        "heading": "Luminosità (%)",
+        "description": "Luminosità delle lampade mentre il colore è mostrato."
+      },
+      "test": "Prova",
+      "states": {
+        "title": "Colore di ogni stato",
+        "description": "Scegli un colore per gli stati che vuoi vedere e disattiva gli altri. Le lampade che non possono mostrare i colori lampeggiano invece, tante volte quante indicato (0 = restano semplicemente accese). Il pulsante Prova lo mostra subito.",
+        "names": {
+          "disarmed": "Disattivato",
+          "armed_home": "Attivato (in casa)",
+          "armed_away": "Attivato (fuori casa)",
+          "armed_night": "Attivato (notte)",
+          "armed_custom_bypass": "Attivato (personalizzato)",
+          "armed_vacation": "Attivato (vacanza)",
+          "arming": "Ritardo di uscita (attivazione)",
+          "pending": "Ritardo di ingresso (in attesa)",
+          "triggered": "Allarme scattato"
+        }
+      },
+      "title": "Luci",
+      "heading": "Luci indicatrici",
+      "disabled_warning": "Le luci indicatrici sono spente: non reagiscono all'allarme. I pulsanti Prova qui sotto funzionano comunque. Attiva «Usa le luci indicatrici» per utilizzarle.",
+      "last_change": {
+        "title": "Ultimo cambiamento dell'allarme rilevato",
+        "none": "Nessun cambiamento dell'allarme rilevato dall'avvio di Home Assistant.",
+        "results": {
+          "shown": "lampade accese",
+          "disabled": "ignorato, le luci indicatrici sono spente",
+          "state_disabled": "ignorato, questo stato è disattivato",
+          "no_lights": "ignorato, nessuna lampada disponibile",
+          "other_origin": "ignorato, l'allarme non proveniva da una delle modalità scelte"
+        }
+      },
+      "blink_interval": {
+        "heading": "Velocità del lampeggio (secondi)",
+        "description": "Per le lampade senza colore: per quanto tempo restano accese e poi spente a ogni lampeggio."
+      },
+      "blinks": "Lampeggi",
+      "only_from": {
+        "heading": "Disattivato: solo dopo queste modalità",
+        "description": "Mostra il colore «Disattivato» solo quando l'allarme era in una di queste modalità subito prima (anche se nel frattempo è scattato). Vuoto = dopo qualsiasi modalità. Per esempio scegli «Fuori casa» per vedere le luci solo quando rientri."
+      }
+    },
+    "notifications": {
+      "title": "Notifiche"
     }
   }
 }

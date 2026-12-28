@@ -25,6 +25,10 @@
         "label": "Filtruj elementy",
         "item": "Filtruj po {name}",
         "hidden_items": "{number} {number, plural,\n  one { element jest}\n  other { elementy są}\n} ukryte"
+      },
+      "search": {
+        "label": "Szukaj",
+        "clear": "Wyczyść wyszukiwanie"
       }
     }
   },
@@ -39,6 +43,10 @@
             "disarm_after_trigger": {
               "heading": "Rozbrojenie po wywołaniu alarmu",
               "description": "Po upływie zdefiniowanego czasu od wywołania alarmu zostanie on rozbrojony."
+            },
+            "ignore_blocking_sensors_after_trigger": {
+              "heading": "Ignoruj blokujące czujniki przy ponownym uzbrajaniu",
+              "description": "Wróć do stanu uzbrojenia bez sprawdzania czujników, które mogą nadal być aktywne."
             },
             "enable_mqtt": {
               "heading": "Włącz MQTT",
@@ -127,6 +135,18 @@
           "actions": {
             "add": "Dodaj"
           }
+        },
+        "import_alarmo": {
+          "title": "Importuj z Alarmo",
+          "description": "Znaleziono oryginalną konfigurację Alarmo. Import kopiuje jej strefy, czujniki, kody, automatyzacje i ustawienia do Alarmo Plus. Oryginalny wpis Alarmo jest następnie usuwany, aby Alarmo Plus przejęło jego encje (kopia zaimportowanych danych jest zachowana w .storage/alarmo_plus.import_backup).",
+          "action": "Importuj z Alarmo",
+          "confirm": "Zaimportować konfigurację Alarmo i usunąć oryginalny wpis Alarmo? Obecna konfiguracja Alarmo Plus zostanie zastąpiona.",
+          "done": "Import zakończony: stref: {areas}, czujników: {sensors}. Uruchom teraz ponownie Home Assistant, a następnie odinstaluj oryginalne pliki Alarmo.",
+          "failed": "Import się nie powiódł."
+        },
+        "panel_access": {
+          "title": "Dostęp do panelu",
+          "description": "Administratorzy zawsze mają dostęp. Przyznaj dostęp do panelu Alarmo tym innym użytkownikom Home Assistant:"
         }
       },
       "dialogs": {
@@ -155,14 +175,39 @@
     },
     "sensors": {
       "title": "Czujniki",
+      "tabs": {
+        "normal": "Alarm zwykły",
+        "silent": "Alarm cichy",
+        "add": "Dodaj czujnik"
+      },
       "cards": {
         "sensors": {
+          "no_silent_items": "Brak cichych czujników. Dodaj je na karcie „Dodaj czujnik”.",
           "description": "Obecnie skonfigurowane czujniki. Kliknij, aby wprowadzić zmiany.",
           "table": {
             "no_items": "Brak czujników do wyświetlenia.",
             "no_area_warning": "Czujnik nie jest przypisany do żadnej strefy.",
             "arm_modes": "Tryby uzbrojenia",
-            "always_on": "(Zawsze)"
+            "always_on": "(Zawsze)",
+            "type": "Typ",
+            "area": "Strefa"
+          },
+          "health": {
+            "title": "Stan",
+            "alert_title": "Czujniki wymagające uwagi",
+            "status": {
+              "ok": "OK",
+              "watch": "Do obserwacji",
+              "check": "Sprawdź",
+              "failed": "Nie odpowiada"
+            },
+            "reasons": {
+              "battery_low": "niski poziom baterii",
+              "unavailable": "niedostępny",
+              "entity_missing": "nie znaleziono encji",
+              "silent": "brak aktywności od {time}"
+            },
+            "usually": "(zwykle co {time})"
           }
         },
         "add_sensors": {
@@ -173,6 +218,7 @@
             "type": "Wykryty rodzaj"
           },
           "actions": {
+            "silent_option": "Dodaj jako czujnik cichego alarmu",
             "add_to_alarm": "Dodaj do alarmu",
             "filter_supported": "Ukryj nieznane elementy"
           }
@@ -262,6 +308,10 @@
             "trigger_unavailable": {
               "heading": "Wyzwalaj, gdy niedostępny",
               "description": "Gdy stan czujnika staje się 'niedostępny', czujnik jest wyzwalany."
+            },
+            "silent": {
+              "heading": "Cichy alarm",
+              "description": "Gdy ten czujnik uruchamia alarm, jest on cichy: akcje ustawione na „tylko zwykłe alarmy” nie są wykonywane. Użyj opcji „Ciche alarmy” w swoich akcjach, aby wybrać, co się dzieje."
             }
           },
           "actions": {
@@ -339,6 +389,10 @@
               "description": "Ustawia sposób wprowadzania kodu/hasła dla karty alarmu Lovelace.",
               "code_format_number": "Kod PIN",
               "code_format_text": "Hasło"
+            },
+            "push_actions_without_code": {
+              "heading": "Zezwalaj na przyciski powiadomień bez kodu",
+              "description": "Przyciski powiadomienia (rozbrój, uzbrój, wymuś uzbrojenie...) nie mogą prosić o kod. Gdy kod jest wymagany, są ignorowane, chyba że włączysz tę opcję. Każdy, kto może nacisnąć taki przycisk na zarejestrowanym telefonie lub wywołać odpowiednie zdarzenie, może wtedy uzbroić lub rozbroić alarm bez kodu."
             }
           }
         },
@@ -462,6 +516,14 @@
                 "pending": {
                   "name": "Rozpoczęto opóźnienie wejścia",
                   "description": "Rozpoczęto opóźnienie wejścia, alarm wkrótce będzie wywołany."
+                },
+                "sensor_problem": {
+                  "name": "Czujnik wymaga uwagi",
+                  "description": "Czujnik używany przez Alarmo ma niski poziom baterii lub przestał się komunikować."
+                },
+                "sensor_ok": {
+                  "name": "Czujnik znów działa prawidłowo",
+                  "description": "Czujnik, który wymagał uwagi, znów normalnie raportuje."
                 }
               }
             },
@@ -471,7 +533,11 @@
             },
             "title": {
               "heading": "Tytuł",
-              "description": "Tytuł powiadomienia"
+              "description": "Tytuł powiadomienia",
+              "placeholders": {
+                "sensor_problem": "Czujnik alarmu wymaga uwagi",
+                "sensor_ok": "Czujnik alarmu znów działa prawidłowo"
+              }
             },
             "message": {
               "heading": "Wiadomość",
@@ -484,7 +550,9 @@
                 "untriggered": "Alarm nie jest już wyzwolony.",
                 "arm_failure": "Alarm nie mógł zostać uzbrojony w tej chwili z powodu: {{open_sensors}}.",
                 "arming": "Alarm wkrótce zostanie uzbrojony, wyjdż z domu.",
-                "pending": "Alarm wkrótce zostanie wywołany, rozbrój go!"
+                "pending": "Alarm wkrótce zostanie wywołany, rozbrój go!",
+                "sensor_problem": "Czujnik wymagający uwagi: {{sensor_name}} ({{sensor_reason}}).",
+                "sensor_ok": "{{sensor_name}} znów działa prawidłowo."
               }
             },
             "open_sensors_format": {
@@ -517,17 +585,24 @@
                 "untriggered": "Powiadom {target} o zakończeniu alarmu",
                 "arm_failure": "Powiadom {target} o niepowodzeniu",
                 "arming": "Powiadom {target} o opuszczeniu domu",
-                "pending": "Powiadom {target} o przybyciu do domu"
+                "pending": "Powiadom {target} o przybyciu do domu",
+                "sensor_problem": "Powiadom {target}, gdy czujnik wymaga uwagi",
+                "sensor_ok": "Powiadom {target}, gdy czujnik znów działa prawidłowo"
               }
             },
             "delete": {
               "heading": "Usuń automatyzację",
               "description": "Trwale usuń tę automatyzację"
+            },
+            "extra_targets": {
+              "heading": "Dodatkowi odbiorcy",
+              "description": "Opcjonalnie. Ci odbiorcy otrzymują to samo powiadomienie, na przykład telefony innych członków rodziny."
             }
           },
           "actions": {
             "test": "Wypróbuj"
-          }
+          },
+          "test_prefix": "[TEST]"
         },
         "new_action": {
           "title": "Konfiguruj akcję",
@@ -564,12 +639,457 @@
                 "untriggered": "Ustaw {entity} na {state} gdy rozbroisz alarm",
                 "arm_failure": "Ustaw {entity} na {state} nie uda się rozbroić alarmu",
                 "arming": "Ustaw {entity} na {state} gdy opuszczasz dom",
-                "pending": "Ustaw {entity} na {state} gdy wchodzisz do domu"
+                "pending": "Ustaw {entity} na {state} gdy wchodzisz do domu",
+                "sensor_problem": "Ustaw {entity} na {state}, gdy czujnik wymaga uwagi",
+                "sensor_ok": "Ustaw {entity} na {state}, gdy czujnik znów działa prawidłowo"
               }
             }
           }
+        },
+        "filters": {
+          "sensors": {
+            "heading": "Tylko dla tych czujników",
+            "description": "Opcjonalnie. Akcja jest wykonywana tylko wtedy, gdy zdarzenie spowodował jeden z tych czujników. Zostaw puste dla dowolnego czujnika."
+          },
+          "silent": {
+            "heading": "Ciche alarmy",
+            "description": "Wybierz, czy akcja jest wykonywana dla alarmów zwykłych, cichych, czy obu. Syreny powinny być ograniczone do alarmów zwykłych.",
+            "any": "Zwykłe i ciche",
+            "normal": "Tylko zwykłe alarmy",
+            "silent": "Tylko ciche alarmy"
+          }
+        }
+      },
+      "table": {
+        "event": "Zdarzenie",
+        "area": "Strefa"
+      }
+    },
+    "presence": {
+      "title": "Symulacja obecności",
+      "cards": {
+        "simulations": {
+          "description": "Odtwarza kilka dni później zarejestrowane zachowanie świateł, rolet i innych urządzeń, aby dom wyglądał na zamieszkały podczas Twojej nieobecności.",
+          "no_items": "Nie ma jeszcze żadnych symulacji obecności.",
+          "imported": "{number, plural,\n  =0 {Brak symulacji do zaimportowania.}\n  one {Zaimportowano # symulację.}\n  few {Zaimportowano # symulacje.}\n  many {Zaimportowano # symulacji.}\n  other {Zaimportowano # symulacji.}\n}",
+          "fields": {
+            "entities": "Encje",
+            "status": "Aktywna",
+            "lighting": "Lampy",
+            "shutters": "Rolety",
+            "modes": "Automatyczny start",
+            "next": "Następna akcja"
+          },
+          "actions": {
+            "new_simulation": "Nowa symulacja",
+            "import": "Importuj z presence_simulation"
+          },
+          "manual": "Ręcznie"
+        },
+        "editor": {
+          "title_new": "Nowa symulacja",
+          "title_edit": "Edytuj symulację",
+          "description": "Symulacja odtwarza historię wybranych encji. Włącz ją jej przełącznikiem (lub usługą alarmo.presence_start), na przykład z automatyzacji Alarmo.",
+          "fields": {
+            "name": {
+              "heading": "Nazwa",
+              "description": "Nazwa przełącznika, który uruchamia i zatrzymuje tę symulację."
+            },
+            "entities": {
+              "heading": "Encje",
+              "description": "Światła, rolety, przełączniki... do symulowania. Grupy są rozwijane do swoich członków."
+            },
+            "labels": {
+              "heading": "Etykiety",
+              "description": "Wszystkie encje z jedną z tych etykiet są również symulowane."
+            },
+            "delta": {
+              "heading": "Dni historii",
+              "description": "Liczba dni zarejestrowanej historii, z której czerpać (14 lub więcej daje większą różnorodność). Recorder musi przechowywać co najmniej tyle dni."
+            },
+            "random": {
+              "heading": "Losowe przesunięcie (sekundy)",
+              "description": "Każde zdarzenie jest przesuwane o losowy czas do tej wartości. 0 wyłącza tę funkcję."
+            },
+            "brightness": {
+              "heading": "Jasność świateł (%)",
+              "description": "Stała jasność świateł. 0 zachowuje zarejestrowaną jasność."
+            },
+            "interval": {
+              "heading": "Interwał odpytywania (sekundy)",
+              "description": "Jak szybko zauważane jest żądanie zatrzymania. Mniejsze wartości zużywają więcej zasobów."
+            },
+            "restore_states": {
+              "heading": "Przywróć stany",
+              "description": "Przywróć lampy i inne urządzenia do poprzedniego stanu po zatrzymaniu symulacji (rolety mają własne ustawienie)."
+            },
+            "unavailable_as_off": {
+              "heading": "Niedostępne oznacza wyłączone",
+              "description": "Potrzebne dla urządzeń, które stają się niedostępne zamiast się wyłączać."
+            },
+            "modes": {
+              "heading": "Tryby alarmu",
+              "description": "Symulacja uruchamia się sama, gdy alarm wchodzi w jeden z tych trybów, i zatrzymuje się, gdy je opuszcza. Zostaw puste, aby uruchamiać ją tylko ręcznie."
+            },
+            "keep_on_entities": {
+              "heading": "Lampy pozostające włączone",
+              "description": "Lampy, które pozostają włączone, jeśli są już włączone, gdy jest ciemno (wieczór/noc), zamiast być wyłączane przez symulację."
+            },
+            "illuminance_entity": {
+              "heading": "Czujnik natężenia światła",
+              "description": "Opcjonalnie. Ciemno oznacza, że czujnik wskazuje poniżej progu ciemności ustawionego tuż poniżej (w jednostce czujnika, zwykle luksach – dostosuj do swojego czujnika). Bez czujnika ciemno oznacza, że słońce jest poniżej horyzontu."
+            },
+            "illuminance_threshold": {
+              "heading": "Próg ciemności (lx)",
+              "description": "Poniżej tej wartości pomieszczenie uznaje się za ciemne. Użyj jednostki swojego czujnika (w większości luksy). Używany tylko po wybraniu czujnika natężenia światła."
+            },
+            "variety": {
+              "heading": "Urozmaicaj dni",
+              "description": "Każdy dzień symulacji odtwarza zarejestrowany dzień wylosowany z historii, nigdy ten sam dwa razy z rzędu, zamiast „tego samego dnia tygodnia sprzed tygodnia”. Dzięki temu czwartek nie wygląda tydzień po tygodniu dokładnie jak poprzedni czwartek."
+            },
+            "same_day_type": {
+              "heading": "Dni robocze jak dni robocze",
+              "description": "Dzień roboczy odtwarza inny dzień roboczy, dzień weekendu odtwarza dzień weekendu (ale niekoniecznie ten sam dzień tygodnia). Wyłącz, aby losować z dowolnych dni."
+            }
+          },
+          "errors": {
+            "no_name": "Wpisz nazwę.",
+            "no_entities": "Wybierz co najmniej jedną encję lub etykietę."
+          },
+          "status": {
+            "title": "Stan",
+            "running": "Symulacja działa.",
+            "stopped": "Symulacja jest zatrzymana.",
+            "active": "Aktywne encje",
+            "snapshot_ready": "Zapisana historia: {number} zdarzeń zarejestrowanych dnia {date}.",
+            "snapshot_missing": "Brak zapisanej historii: używany jest recorder.",
+            "automatic": "Uruchomiona przez tryb alarmu",
+            "next": "Następne zdarzenia",
+            "shutters_next": "Następny ruch rolet",
+            "shutter_open": "otwieranie",
+            "shutter_close": "zamykanie",
+            "shutters_heat": "opuszczone z powodu upału",
+            "source_day": "Dziś odtwarza"
+          },
+          "actions": {
+            "start": "Start",
+            "stop": "Stop",
+            "snapshot": "Zapisz historię teraz",
+            "help": "Start / Stop uruchamiają symulację od razu, jak przełącznik (przydatne do testów). Zapisz historię teraz zapisuje lokalnie ostatnie dni historii, aby symulacja działała nawet wtedy, gdy recorder je usunie."
+          },
+          "sections": {
+            "general": {
+              "title": "Ogólne",
+              "description": "Nazwa, automatyczny start z alarmem i sposób działania symulacji."
+            },
+            "automatic": {
+              "title": "Automatyczny start",
+              "description": "Pozwól, aby alarm sam uruchamiał i zatrzymywał symulację."
+            },
+            "behavior": {
+              "title": "Zachowanie",
+              "description": "Jak odtwarzana jest historia."
+            },
+            "night": {
+              "title": "Lampy włączone w nocy",
+              "description": "Lampy, które pozostają włączone, jeśli są już włączone, gdy jest ciemno."
+            },
+            "shutters": {
+              "title": "Rolety",
+              "description": "Otwiera elektryczne rolety rano i zamyka je wieczorem, jak ktoś, kto tam mieszka, oraz opuszcza je, gdy jest gorąco i jasno."
+            },
+            "lighting": {
+              "title": "Oświetlenie i urządzenia",
+              "description": "Lampy i inne urządzenia do symulowania, ich jasność oraz lampy pozostające włączone w nocy."
+            },
+            "realism": {
+              "title": "Realizm",
+              "description": "Jak odtwarzana jest zarejestrowana historia, aby nie wyglądała na powtarzaną."
+            }
+          },
+          "shutters": {
+            "enabled": {
+              "heading": "Symuluj rolety",
+              "description": "Wybrane rolety podążają za tym harmonogramem podczas działania symulacji, zamiast odtwarzać swoją historię."
+            },
+            "entities": {
+              "heading": "Rolety",
+              "description": "Encje cover do otwierania i zamykania."
+            },
+            "open": {
+              "heading": "Otwieranie",
+              "description": "Kiedy rolety otwierają się rano."
+            },
+            "close": {
+              "heading": "Zamykanie",
+              "description": "Kiedy rolety zamykają się wieczorem."
+            },
+            "modes": {
+              "sunrise": "Około wschodu słońca",
+              "sunset": "Około zachodu słońca",
+              "time": "O stałej godzinie"
+            },
+            "offset": {
+              "heading": "Przesunięcie (minuty)",
+              "description": "Minuty po wschodzie/zachodzie słońca (ujemne = przed)."
+            },
+            "time": {
+              "heading": "Godzina",
+              "description": "Godzina dnia (GG:MM)."
+            },
+            "random": {
+              "heading": "Losowe przesunięcie (minuty)",
+              "description": "Otwieranie i zamykanie są przesuwane o maksymalnie tyle minut, każdego dnia inaczej."
+            },
+            "stagger": {
+              "heading": "Opóźnienie między roletami (sekundy)",
+              "description": "Rolety poruszają się jedna po drugiej, w odstępie kilku sekund, w ramach tego opóźnienia."
+            },
+            "open_position": {
+              "heading": "Pozycja otwarta (%)",
+              "description": "100 = całkowicie otwarte."
+            },
+            "closed_position": {
+              "heading": "Pozycja zamknięta (%)",
+              "description": "0 = całkowicie zamknięte."
+            },
+            "heat": {
+              "heading": "Opuszczaj je, gdy jest gorąco i jasno",
+              "description": "W ciągu dnia opuszcza rolety do podanej pozycji, gdy jest jasno i gorąco, a potem podnosi je z powrotem (wymaga rolet raportujących swoją pozycję). Bez czujników opiera się na pogodzie i słońcu.",
+              "source_info": "Temperatura jest zawsze potrzebna, aby rolety nigdy nie opuszczały się w zimny słoneczny dzień: pochodzi z Twojego czujnika temperatury lub, jeśli go nie ma, z encji pogody. „Jasno” pochodzi z Twojego czujnika światła lub, jeśli go nie ma, ze słońca (Home Assistant oblicza jego wysokość na podstawie lokalizacji Twojego domu, Ustawienia > Ogólne > Mapa) oraz słonecznej lub częściowo pochmurnej pogody."
+            },
+            "heat_position": {
+              "heading": "Pozycja przy upale (%)",
+              "description": "Jak nisko rolety są opuszczane w słońcu."
+            },
+            "lux_entity": {
+              "heading": "Czujnik światła",
+              "description": "Zewnętrzny czujnik natężenia światła (opcjonalnie)."
+            },
+            "lux_threshold": {
+              "heading": "Próg jasności",
+              "description": "Opuszczane powyżej tej wartości (luksy w większości czujników, około 30000 w pełnym słońcu)."
+            },
+            "temp_entity": {
+              "heading": "Czujnik temperatury",
+              "description": "Czujnik temperatury zewnętrznej lub w pomieszczeniu (opcjonalnie). Gdy ustawiono oba czujniki, oba muszą przekraczać swój próg."
+            },
+            "temp_threshold": {
+              "heading": "Temperatura docelowa (°C)",
+              "description": "Rolety są opuszczane od tej temperatury, mierzonej przez Twój czujnik temperatury lub, bez niego, przez encję pogody. Zwiększ ją, jeśli opuszczają się za wcześnie, zmniejsz, jeśli za późno."
+            },
+            "restore": {
+              "heading": "Przywróć rolety po zatrzymaniu",
+              "description": "Przywraca rolety do pozycji sprzed uruchomienia symulacji. Niezależne od „Przywróć stany”, które dotyczy tylko lamp i innych urządzeń."
+            },
+            "weather_entity": {
+              "heading": "Pogoda",
+              "description": "Encja pogody używana, gdy nie ma czujnika. Puste = pierwsza dostępna, zwykle ta utworzona dla lokalizacji Twojego domu."
+            },
+            "sun_elevation_min": {
+              "heading": "Minimalna wysokość słońca (°)",
+              "description": "Bez czujnika światła słońce musi być co najmniej na tej wysokości nad horyzontem (około 25° latem w południe). 0 ignoruje wysokość słońca."
+            },
+            "no_source_warning": "Opuszczanie przy upale jest włączone, ale nie można poznać żadnej temperatury: nie ma czujnika temperatury ani encji pogody. Rolety nigdy nie zostaną opuszczone. Wybierz czujnik temperatury lub dodaj integrację pogodową w Home Assistant.",
+            "heat_now": "Aktualnie zmierzone",
+            "bright": "jasno",
+            "not_bright": "niejasno",
+            "hot": "gorąco",
+            "not_hot": "niegorąco"
+          },
+          "tabs": {
+            "status": "Stan",
+            "general": "Ogólne",
+            "lighting": "Oświetlenie",
+            "shutters": "Rolety",
+            "realism": "Realizm"
+          }
         }
       }
+    },
+    "health": {
+      "title": "Stan",
+      "description": "Bateria i komunikacja urządzeń stojących za Twoimi czujnikami Alarmo. Czujnik wymagający uwagi jest pokazywany tutaj, na karcie Czujniki, w binary_sensor.alarmo_plus_sensor_problems i może uruchomić akcję lub powiadomienie (karta Akcje, zdarzenie „Czujnik wymaga uwagi”).",
+      "no_items": "Nie skonfigurowano jeszcze żadnych czujników.",
+      "summary": {
+        "ok": "{number} w porządku",
+        "watch": "{number} do obserwacji",
+        "problem": "{number} wymaga uwagi"
+      },
+      "columns": {
+        "status": "Stan",
+        "battery": "Bateria",
+        "last_seen": "Ostatni raport",
+        "heartbeat": "Puls (7 dni)"
+      },
+      "status": {
+        "ok": "W porządku",
+        "learning": "Uczenie się",
+        "watch": "Do obserwacji",
+        "check": "Sprawdź",
+        "failed": "Nie odpowiada"
+      },
+      "reasons": {
+        "battery_low": "niski poziom baterii",
+        "unavailable": "nie odpowiada",
+        "entity_missing": "nie znaleziono encji",
+        "silent": "brak aktywności od {time}"
+      },
+      "usually": "zwykle co {time}",
+      "settings": {
+        "title": "Ustawienia",
+        "rhythm": {
+          "heading": "Ucz się rytmu raportowania",
+          "description": "Uczy się, jak często każde urządzenie się odzywa, i oznacza urządzenie, które milczy znacznie dłużej niż zwykle, jak integracja Pulse. Urządzenia raportujące tylko przy zdarzeniach są oznaczane po 2 dniach (do obserwacji) i 7 dniach (sprawdź)."
+        }
+      },
+      "how": {
+        "title": "Jak to działa",
+        "intro": "Alarmo tylko nasłuchuje, nigdy o nic nie pyta urządzenia (brak zużycia baterii i radia). Stan jest najgorszym z:",
+        "battery": "Bateria: 20 % lub mniej = do obserwacji, 10 % lub mniej = sprawdź (lub flaga „niski poziom baterii” urządzenia).",
+        "unavailable": "Komunikacja: niedostępne przez 20 minut = sprawdź, przez 2 godziny = nie odpowiada.",
+        "rhythm": "Rytm (po włączeniu): milczenie przez 2,5-krotność zwykłego odstępu (co najmniej 45 min) = do obserwacji, 4-krotność (2 godz.) = sprawdź, 8-krotność (6 godz.) = nie odpowiada. Do poznania rytmu potrzeba około 7 raportów.",
+        "pulse": "Jeśli zainstalowana jest integracja Pulse, brany jest pod uwagę także jej werdykt dotyczący urządzenia.",
+        "report": "Aby otrzymywać powiadomienia, utwórz akcję lub powiadomienie na karcie Akcje ze zdarzeniem „Czujnik wymaga uwagi”. Dostępne są symbole zastępcze {{sensor_name}}, {{sensor_reason}} i {{problem_sensors}}."
+      },
+      "heading": "Stan czujników",
+      "heartbeat_label": "Raporty urządzenia z ostatnich 7 dni: jeden słupek na 2 godziny, czerwony = nic nie otrzymano, szary = nie monitorowano",
+      "notifications": {
+        "title": "Powiadomienia",
+        "description": "Wybierz, kiedy jesteś informowany o czujniku wymagającym uwagi: od razu, w dziennym podsumowaniu lub nigdy, dla każdego rodzaju problemu. Wiadomości trafiają na Twoje telefony (aplikacja Companion), chyba że wybierzesz innych odbiorców. Czujnik, który nie odpowiada, pojawia się też w Ustawienia > Naprawy w Home Assistant.",
+        "phone": "Telefon (aplikacja Companion)",
+        "targets": {
+          "heading": "Odbiorcy",
+          "description": "Zostaw puste, aby powiadamiać każdy telefon z aplikacją Companion. Inne usługi powiadomień otrzymują tylko tytuł i tekst."
+        },
+        "levels": {
+          "now": "Od razu",
+          "daily": "W dziennym podsumowaniu",
+          "off": "Nigdy"
+        },
+        "kinds": {
+          "failed": {
+            "heading": "Czujnik nie odpowiada",
+            "description": "Niedostępny przez 2 godziny lub milczy znacznie dłużej niż zwykle."
+          },
+          "check": {
+            "heading": "Czujnik do sprawdzenia",
+            "description": "Niedostępny przez 20 minut lub milczy przez długi czas."
+          },
+          "battery": {
+            "heading": "Niski poziom baterii",
+            "description": "Bateria ma 10 % lub mniej albo urządzenie zgłasza niski poziom."
+          }
+        },
+        "summary_time": {
+          "heading": "Godzina dziennego podsumowania",
+          "description": "Jedna wiadomość ze wszystkimi problemami czekającymi na podsumowanie. Nic nie jest wysyłane, gdy nie ma nic do zgłoszenia."
+        },
+        "quiet": {
+          "heading": "Godziny ciszy",
+          "description": "Wiadomości są wstrzymywane w tych godzinach i wysyłane później (tylko ostatnia dla każdego czujnika). Alerty krytyczne nie są wstrzymywane.",
+          "to": "do"
+        },
+        "recovered": {
+          "heading": "Powiadom, gdy znów działa",
+          "description": "Wysyła wiadomość, gdy czujnik, o którym byłeś informowany, wraca do normy."
+        },
+        "critical": {
+          "heading": "Alert krytyczny",
+          "description": "Czujnik, który nie odpowiada, jest wysyłany jako alert krytyczny na telefony (ignoruje tryb cichy i godziny ciszy)."
+        },
+        "repairs": {
+          "heading": "Pokaż w Naprawach",
+          "description": "Czujnik, który nie odpowiada, pojawia się w Ustawienia > Naprawy w Home Assistant i znika sam, gdy znów raportuje."
+        },
+        "weekly": {
+          "heading": "Przegląd tygodniowy",
+          "description": "Raz w tygodniu, o godzinie podsumowania: ile czujników jest w porządku i które nie są."
+        },
+        "weekly_day": {
+          "heading": "Dzień przeglądu tygodniowego"
+        },
+        "days": {
+          "0": "Poniedziałek",
+          "1": "Wtorek",
+          "2": "Środa",
+          "3": "Czwartek",
+          "4": "Piątek",
+          "5": "Sobota",
+          "6": "Niedziela"
+        },
+        "send_test": "Wyślij testowe powiadomienie",
+        "send_summary": "Wyślij podsumowanie teraz",
+        "simulate": "Zasymuluj problem z czujnikiem",
+        "simulate_help": "Tworzy fałszywy problem „czujnik nie odpowiada”: otrzymasz powiadomienie u wybranych odbiorców oraz naprawę w Ustawienia > Naprawy w Home Assistant, która znika sama po 2 minutach."
+      },
+      "tabs": {
+        "status": "Czujniki",
+        "notifications": "Powiadomienia",
+        "settings": "Ustawienia",
+        "how": "Jak to działa"
+      }
+    },
+    "indicators": {
+      "description": "Kolorowe lampy pokazujące stan alarmu: gdy się zmienia (uzbrojony, rozbrojony, opóźnienie wyjścia, wyzwolony...), lampy na kilka sekund przyjmują kolor nowego stanu, a potem wracają dokładnie do poprzedniego stanu (włączone lub wyłączone, jasność i kolor).",
+      "enabled": {
+        "heading": "Używaj świateł wskaźnikowych",
+        "description": "Włącza lub wyłącza całą funkcję."
+      },
+      "lights": {
+        "heading": "Lampy i wtyczki",
+        "description": "Lampy lub wtyczki pokazujące stan. Można wybrać kilka: lampy kolorowe przyjmują kolor, lampy bez koloru i wtyczki migają. Potem każda wraca dokładnie do poprzedniego stanu (włączona lub wyłączona, jasność i kolor)."
+      },
+      "duration": {
+        "heading": "Czas trwania (sekundy)",
+        "description": "Jak długo kolor jest pokazywany, zanim lampy wrócą do tego, co robiły."
+      },
+      "brightness": {
+        "heading": "Jasność (%)",
+        "description": "Jasność lamp podczas pokazywania koloru."
+      },
+      "test": "Test",
+      "states": {
+        "title": "Kolor każdego stanu",
+        "description": "Wybierz kolor dla stanów, które chcesz widzieć, i wyłącz pozostałe. Lampy, które nie mogą pokazywać kolorów, migają zamiast tego, tyle razy, ile wskazano (0 = po prostu pozostają włączone). Przycisk Test pokazuje to od razu.",
+        "names": {
+          "disarmed": "Rozbrojony",
+          "armed_home": "Uzbrojony (w domu)",
+          "armed_away": "Uzbrojony (poza domem)",
+          "armed_night": "Uzbrojony (noc)",
+          "armed_custom_bypass": "Uzbrojony (niestandardowy)",
+          "armed_vacation": "Uzbrojony (urlop)",
+          "arming": "Opóźnienie wyjścia (uzbrajanie)",
+          "pending": "Opóźnienie wejścia (oczekiwanie)",
+          "triggered": "Alarm wyzwolony"
+        }
+      },
+      "title": "Światła",
+      "heading": "Światła wskaźnikowe",
+      "disabled_warning": "Światła wskaźnikowe są wyłączone: nie reagują na alarm. Przyciski Test poniżej i tak działają. Włącz „Używaj świateł wskaźnikowych”, aby z nich korzystać.",
+      "last_change": {
+        "title": "Ostatnia zauważona zmiana alarmu",
+        "none": "Od uruchomienia Home Assistant nie zauważono żadnej zmiany alarmu.",
+        "results": {
+          "shown": "lampy zapalone",
+          "disabled": "zignorowano, światła wskaźnikowe są wyłączone",
+          "state_disabled": "zignorowano, ten stan jest wyłączony",
+          "no_lights": "zignorowano, brak dostępnej lampy",
+          "other_origin": "zignorowano, alarm nie pochodził z jednego z wybranych trybów"
+        }
+      },
+      "blink_interval": {
+        "heading": "Szybkość migania (sekundy)",
+        "description": "Dla lamp bez koloru: jak długo pozostają włączone, a potem wyłączone przy każdym mignięciu."
+      },
+      "blinks": "Mignięcia",
+      "only_from": {
+        "heading": "Rozbrojony: tylko po tych trybach",
+        "description": "Pokazuj kolor „Rozbrojony” tylko wtedy, gdy tuż wcześniej alarm był w jednym z tych trybów (także jeśli w międzyczasie został wyzwolony). Puste = po dowolnym trybie. Na przykład wybierz „Poza domem”, aby widzieć światła tylko po powrocie do domu."
+      }
+    },
+    "notifications": {
+      "title": "Powiadomienia"
     }
   }
 }

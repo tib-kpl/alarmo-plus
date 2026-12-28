@@ -44,7 +44,6 @@ from .panel import (
 )
 from .store import async_get_registry
 from .health import SensorHealthMonitor
-from .health_notifier import HealthNotifier
 from .legacy import async_register_legacy_services
 from .helpers import push_action_needs_code
 from .sensors import (
@@ -58,6 +57,7 @@ from .indicators import STATES as INDICATOR_STATES
 from .indicators import IndicatorManager
 from .websockets import async_register_websockets
 from .automations import AutomationHandler
+from .health_notifier import HealthNotifier
 
 _LOGGER = logging.getLogger(__name__)
 

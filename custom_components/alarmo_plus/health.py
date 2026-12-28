@@ -162,7 +162,7 @@ class SensorHealthMonitor:
 
     @property
     def devices(self) -> list[dict]:
-        """One result per device (or per entity without device): the worst of its sensors."""
+        """One result per device (or lone entity): the worst of its sensors."""
         worst: dict[str, dict] = {}
         for entity_id, result in self.results.items():
             key = result.get("device_id") or entity_id

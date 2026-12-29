@@ -199,17 +199,21 @@
           },
           "activity": {
             "title": "Activity",
-            "hint_day": "One bar per hour · red: at least one trigger · tap a bar for details",
-            "hint_week": "One bar per day · red: at least one trigger · tap a bar for details",
             "now": "now",
-            "last_day": "Last 24 hours",
-            "last_week": "Last 7 days",
-            "detail": "{events, plural, =0 {No events} one {# event} other {# events}} · {triggers, plural, =0 {no trigger} one {# trigger} other {# triggers}}"
+            "hint": "State of each area over time · hover for details, click to see the event",
+            "armed_share": "Share of the time the area is armed",
+            "arms": "armings",
+            "triggers": "triggers",
+            "failures": "failed armings",
+            "runs": "actions and notifications",
+            "runs_ok": "actions and notifications that went out",
+            "events": "Events",
+            "share_key": "%: share of the time armed"
           },
           "filter": {
             "all": "All",
             "trigger": "Triggers",
-            "arming": "Arming",
+            "arming": "Arm / disarm",
             "failure": "Failures",
             "automation": "Actions"
           },

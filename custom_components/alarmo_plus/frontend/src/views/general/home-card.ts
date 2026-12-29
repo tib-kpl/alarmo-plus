@@ -59,7 +59,9 @@ export class AlarmHomeCard extends LitElement {
   @state() private health: Dictionary<SensorHealth> = {};
   @state() private sensorIds: string[] = [];
   @state() private highlight?: number;
-  @state() private picked?: number;
+  @state() private timeline: Record<string, { s: string; t: number }[]> = {};
+  @state() private tip?: { left: number; top: number; lines: string[] };
+  private loadedAt = Date.now();
   @state() private code = '';
   @state() private busy?: string;
   @state() private feedback?: { text: string; error: boolean };
@@ -119,6 +121,21 @@ export class AlarmHomeCard extends LitElement {
         end_time: end.toISOString(),
         entity_ids: ids,
       })) as LogEntry[];
+      // the state of each area over the period, starting with the one it had at the start
+      const history = (await this.hass.callWS({
+        type: 'history/history_during_period',
+        start_time: start.toISOString(),
+        end_time: end.toISOString(),
+        entity_ids: ids,
+        minimal_response: true,
+        no_attributes: true,
+        include_start_time_state: true,
+        significant_changes_only: false,
+      })) as Record<string, { s: string; lu: number }[]>;
+      const timeline: Record<string, { s: string; t: number }[]> = {};
+      Object.entries(history || {}).forEach(([id, list]) => (timeline[id] = list.map(e => ({ s: e.s, t: e.lu * 1000 }))));
+      this.timeline = timeline;
+      this.loadedAt = end.getTime();
       this.entries = res
         .map(e => ({ ...e, when: typeof e.when === 'number' ? e.when * (e.when < 1e11 ? 1000 : 1) : Date.parse(String(e.when)) }))
         .sort((a, b) => b.when - a.when)
@@ -236,7 +253,6 @@ export class AlarmHomeCard extends LitElement {
 
   private setRange(range: 'day' | 'week') {
     this.range = range;
-    this.picked = undefined;
     this.limit = PAGE;
     this.load();
   }
@@ -266,7 +282,7 @@ export class AlarmHomeCard extends LitElement {
     // the logbook gives no name with the state changes: take the area name the
     // activity messages of the same entity carry, else the entity's name
     const id = e.entity_id || '';
-    const zone = e.name || zones[id] || this.hass.states[id]?.attributes.friendly_name || '';
+    const zone = e.name || zones[id] || (id ? this.areaName(id) : '');
     const base = { when: e.when, zone };
     const make = (kind: Kind, icon: string, color: string, title: string, sub = ''): Item => ({
       ...base, kind, icon, color, tint: tint(color), title, sub,
@@ -578,43 +594,118 @@ export class AlarmHomeCard extends LitElement {
     `;
   }
 
+  private duration(ms: number) {
+    const minutes = Math.round(ms / 60000);
+    if (minutes < 60) return `${Math.max(1, minutes)} min`;
+    const hours = Math.floor(minutes / 60);
+    if (hours < 24) return `${hours} h ${String(minutes % 60).padStart(2, '0')}`;
+    return `${Math.floor(hours / 24)} j ${hours % 24} h`;
+  }
+
+  /** who made the change at this time, from the activity message logged with it */
+  private changedBy(id: string, when: number) {
+    const m = (this.entries || []).find(
+      e => e.entity_id == id && e.message && Math.abs(e.when - when) <= 5000 && / by (?!binary_sensor)/.test(e.message)
+    );
+    const match = m?.message?.match(/ by (.+)$/);
+    return match && !match[1].includes('.') ? match[1] : '';
+  }
+
+  /** the state of each area over the period, with the events below */
   private renderChart(items: Item[]) {
     const day = this.range == 'day';
-    const count = day ? 24 : 7;
-    const step = day ? HOUR : 24 * HOUR;
-    const end = Date.now();
-    const buckets = Array.from({ length: count }, () => ({ n: 0, triggers: 0 }));
-    for (const e of items) {
-      const index = count - 1 - Math.floor((end - e.when) / step);
-      if (index < 0 || index >= count) continue;
-      buckets[index].n++;
-      if (e.kind == 'trigger') buckets[index].triggers++;
+    const span = (day ? 24 : 7 * 24) * HOUR;
+    const end = this.loadedAt;
+    const start = end - span;
+    const pct = (t: number) => Math.max(0, Math.min(100, ((t - start) / span) * 100));
+    const ids = this.alarmEntities();
+    const fmtTime = (t: number) =>
+      new Intl.DateTimeFormat(this.hass.language, day ? { hour: '2-digit', minute: '2-digit' } : { weekday: 'short', hour: '2-digit', minute: '2-digit' }).format(new Date(t));
+    const hidden = ['unknown', 'unavailable'];
+
+    const rows = ids.map(id => {
+      const list = this.timeline[id] || [];
+      const segs = list
+        .map((p, i) => ({ state: p.s, from: Math.max(p.t, start), to: i < list.length - 1 ? list[i + 1].t : end }))
+        .filter(seg => seg.to > seg.from && !hidden.includes(seg.state));
+      return { id, name: this.areaName(id), segs, first: list.length ? Math.max(list[0].t, start) : end };
+    });
+
+    // part of the known time each area was armed
+    const armed = (state: string) => state.startsWith('armed') || ['pending', 'triggered'].includes(state);
+    const share = (r: (typeof rows)[number]) => {
+      const total = r.segs.reduce((n, seg) => n + seg.to - seg.from, 0);
+      const on = r.segs.filter(seg => armed(seg.state)).reduce((n, seg) => n + seg.to - seg.from, 0);
+      return total ? Math.round((on / total) * 100) : undefined;
+    };
+    // an arming starts with the exit delay, or straight in the mode; changing mode counts too,
+    // coming back armed after a trigger does not
+    const arms = rows.reduce(
+      (n, r) =>
+        n +
+        r.segs.filter((seg, i) => {
+          if (i == 0 || !(seg.state == 'arming' || seg.state.startsWith('armed'))) return false;
+          const prev = r.segs[i - 1].state;
+          return prev != seg.state && !['arming', 'pending', 'triggered'].includes(prev);
+        }).length,
+      0
+    );
+    const inRange = items.filter(e => e.when >= start);
+    const triggers = rows.reduce((n, r) => n + r.segs.filter(seg => seg.state == 'triggered').length, 0);
+    const failures = inRange.filter(e => e.kind == 'failure').length;
+    const runs = inRange.filter(e => e.kind == 'automation');
+    const failedRuns = runs.filter(e => e.color == RED).length;
+    const figures = [
+      { value: String(arms), label: this.t('activity.arms') },
+      { value: String(triggers), label: this.t('activity.triggers'), alert: triggers > 0 },
+      { value: String(failures), label: this.t('activity.failures'), alert: failures > 0 },
+      {
+        value: failedRuns ? `${runs.length - failedRuns} / ${runs.length}` : String(runs.length),
+        label: this.t(failedRuns ? 'activity.runs_ok' : 'activity.runs'),
+        alert: failedRuns > 0,
+      },
+    ];
+
+    // ticks: every 6 hours, or every midnight; short labels on a narrow card, none next to "now"
+    const compact = (this.clientWidth || 1000) < 560;
+    const ticks: { at: number; label: string }[] = [];
+    const t0 = new Date(start);
+    t0.setMinutes(0, 0, 0);
+    if (!day) t0.setHours(0);
+    for (let t = t0.getTime(); t < end; t += day ? HOUR : 24 * HOUR) {
+      const d = new Date(t);
+      if (t <= start || (day && d.getHours() % 6)) continue;
+      const options: Intl.DateTimeFormatOptions = day
+        ? compact
+          ? { hour: 'numeric' }
+          : { hour: '2-digit', minute: '2-digit' }
+        : compact
+          ? { day: 'numeric' }
+          : { weekday: 'short', day: 'numeric' };
+      ticks.push({
+        at: pct(t),
+        label: pct(t) > (compact ? 94 : 90) ? '' : new Intl.DateTimeFormat(this.hass.language, options).format(d),
+      });
     }
-    const max = Math.max(1, ...buckets.map(b => b.n));
-    const picked = this.picked !== undefined && this.picked < count ? this.picked : undefined;
-    const sum = (key: 'n' | 'triggers') => buckets.reduce((all, b) => all + b[key], 0);
-    const periodAt = (index: number) => {
-      const from = new Date(end - (count - index) * step);
-      const to = new Date(end - (count - 1 - index) * step);
-      const fmt = (options: Intl.DateTimeFormatOptions, at: Date) => new Intl.DateTimeFormat(this.hass.language, options).format(at);
-      return day
-        ? `${fmt({ hour: '2-digit', minute: '2-digit' }, from)} – ${fmt({ hour: '2-digit', minute: '2-digit' }, to)}`
-        : fmt({ weekday: 'long', day: 'numeric', month: 'long' }, to);
+
+    const markers = inRange.filter(e => ['trigger', 'failure', 'automation'].includes(e.kind));
+    const states = [...new Set(rows.reduce((all: string[], r) => all.concat(r.segs.map(seg => seg.state)), []))];
+    const order = ['disarmed', 'arming', 'armed_away', 'armed_home', 'armed_night', 'armed_vacation', 'armed_custom_bypass', 'pending', 'triggered'];
+    states.sort((a, b) => order.indexOf(a) - order.indexOf(b));
+
+    const show = (ev: MouseEvent, lines: string[]) => {
+      const box = (this.shadowRoot?.querySelector('.timeline') as HTMLElement | null)?.getBoundingClientRect();
+      if (!box) return;
+      this.tip = { left: ev.clientX - box.left, top: ev.clientY - box.top, lines };
     };
-    const detail = (n: number, triggers: number) => this.t('activity.detail', '{events}', n, '{triggers}', triggers);
-    const labelAt = (index: number) => {
-      const at = new Date(end - (count - 1 - index) * step);
-      return day
-        ? new Intl.DateTimeFormat(this.hass.language, { hour: '2-digit' }).format(at)
-        : new Intl.DateTimeFormat(this.hass.language, { weekday: 'short' }).format(at);
-    };
-    const labels = day ? [0, 6, 12, 18].map(labelAt).concat(this.t('activity.now')) : buckets.map((_b, i) => labelAt(i));
+    const segColor = (state: string) => (state == 'disarmed' ? tint(alarmStyle(state).color, 30) : alarmStyle(state).color);
+
     return html`
       <ha-card class="panel">
         <div class="panel-head">
           <div>
             <div class="panel-title">${this.t('activity.title')}</div>
-            <div class="secondary">${this.t(day ? 'activity.hint_day' : 'activity.hint_week')}</div>
+            <div class="secondary">${this.t('activity.hint')}</div>
           </div>
           <div class="segmented">
             ${(['day', 'week'] as const).map(
@@ -626,31 +717,84 @@ export class AlarmHomeCard extends LitElement {
             )}
           </div>
         </div>
-        <div class="summary">
-          <b>${picked !== undefined ? periodAt(picked) : this.t(day ? 'activity.last_day' : 'activity.last_week')}</b>
-          · ${picked !== undefined ? detail(buckets[picked].n, buckets[picked].triggers) : detail(sum('n'), sum('triggers'))}
+        <div class="figures">
+          ${figures.map(
+            f => html`
+              <div class="figure">
+                <div class="figure-value ${f.alert ? 'alert' : ''}">${f.value}</div>
+                <div class="figure-label">${f.label}</div>
+              </div>
+            `
+          )}
         </div>
-        <div class="plot">
-          <div class="scale"><span>${max}</span><span>0</span></div>
-          <div class="chart">
-            ${buckets.map(
-              (b, i) => html`
-                <div
-                  class="slot ${picked == i ? 'on' : ''}"
-                  title="${periodAt(i)} · ${detail(b.n, b.triggers)}"
-                  @click=${() => (this.picked = picked == i ? undefined : i)}
-                >
-                  <span class="count">${!day && b.n ? b.n : ''}</span>
-                  <div
-                    class="bar"
-                    style="height: ${b.n ? 8 + Math.round((b.n / max) * 72) : 4}px; background: ${b.triggers ? RED : b.n ? 'var(--primary-color)' : 'var(--divider-color)'}"
-                  ></div>
+        <div class="timeline" @mouseleave=${() => (this.tip = undefined)}>
+          ${rows.map(
+            r => html`
+              <div class="tl-row">
+                <div class="tl-name" title=${r.name}>${r.name}</div>
+                <div class="tl-band" role="img" aria-label=${`${r.name} : ${r.segs.map(seg => `${this.stateLabel(seg.state)} ${fmtTime(seg.from)}`).join(', ')}`}>
+                  ${ticks.map(tick => html`<span class="tl-grid" style="left: ${tick.at}%"></span>`)}
+                  ${r.segs.map(seg => {
+                    const by = this.changedBy(r.id, seg.from);
+                    const lines = [
+                      `${r.name} · ${this.stateLabel(seg.state)}`,
+                      `${fmtTime(seg.from)} → ${seg.to >= end - 60000 ? this.t('activity.now') : fmtTime(seg.to)} (${this.duration(seg.to - seg.from)})`,
+                      ...(by ? [this.by(by)] : []),
+                    ];
+                    const event = items.find(e => Math.abs(e.when - seg.from) <= 5000 && e.zone == r.name);
+                    return html`
+                      <span
+                        class="tl-seg ${seg.state == 'triggered' ? 'hot' : ''} ${event ? 'link' : ''}"
+                        style="left: ${pct(seg.from)}%; width: ${pct(seg.to) - pct(seg.from)}%; background: ${segColor(seg.state)}"
+                        @mousemove=${(ev: MouseEvent) => show(ev, lines)}
+                        @click=${() => event && this.goTo(event.when)}
+                      ></span>
+                    `;
+                  })}
+                </div>
+                <div class="tl-share" title=${this.t('activity.armed_share')}>${share(r) !== undefined ? `${share(r)} %` : ''}</div>
+              </div>
+            `
+          )}
+          <div class="tl-row events">
+            <div class="tl-name">${this.t('activity.events')}</div>
+            <div class="tl-band marks">
+              ${ticks.map(tick => html`<span class="tl-grid" style="left: ${tick.at}%"></span>`)}
+              ${markers.map(
+                e => html`
+                  <span
+                    class="tl-mark"
+                    style="left: ${pct(e.when)}%; --accent: ${e.color}"
+                    @mousemove=${(ev: MouseEvent) => show(ev, [[e.zone, e.title].filter(Boolean).join(' · '), ...(e.sub ? [e.sub] : []), fmtTime(e.when)])}
+                    @click=${() => this.goTo(e.when)}
+                  ><ha-icon icon=${e.icon}></ha-icon></span>
+                `
+              )}
+            </div>
+            <div class="tl-share"></div>
+          </div>
+          <div class="tl-row axis-row">
+            <div class="tl-name"></div>
+            <div class="tl-axis">
+              ${ticks.map(tick => html`<span style="left: ${tick.at}%">${tick.label}</span>`)}
+              ${compact ? nothing : html`<span class="now">${this.t('activity.now')}</span>`}
+            </div>
+            <div class="tl-share"></div>
+          </div>
+          ${this.tip
+            ? html`
+                <div class="tl-tip" style="left: ${this.tip.left}px; top: ${this.tip.top}px">
+                  ${this.tip.lines.map((l, i) => (i ? html`<div>${l}</div>` : html`<b>${l}</b>`))}
                 </div>
               `
-            )}
-          </div>
+            : nothing}
         </div>
-        <div class="axis ${day ? '' : 'even'}">${labels.map(l => html`<span>${l}</span>`)}</div>
+        <div class="legend">
+          <span class="key">${this.t('activity.share_key')}</span>
+          ${states.map(
+            st => html`<span class="key"><span class="swatch" style="background: ${segColor(st)}"></span>${this.stateLabel(st)}</span>`
+          )}
+        </div>
       </ha-card>
     `;
   }
@@ -917,6 +1061,18 @@ export class AlarmHomeCard extends LitElement {
         .controls > .feedback {
           justify-self: stretch;
         }
+        .timeline {
+          --tl-name-width: 78px;
+        }
+        .tl-row {
+          gap: 6px;
+        }
+        .tl-share {
+          width: 34px;
+        }
+        .figures {
+          gap: 8px 20px;
+        }
         .ctl-row + .ctl-row .ctl-zone {
           margin-top: 8px;
         }
@@ -1013,62 +1169,161 @@ export class AlarmHomeCard extends LitElement {
         color: var(--primary-text-color);
         font-weight: 500;
       }
-      .plot {
+      .figures {
         display: flex;
-        gap: 8px;
+        flex-wrap: wrap;
+        gap: 8px 32px;
+        margin: 4px 0 16px;
       }
-      .scale {
-        display: flex;
-        flex-direction: column;
-        justify-content: space-between;
-        font-size: 0.75em;
-        color: var(--secondary-text-color);
-        text-align: right;
-        min-width: 16px;
+      .figure-value {
+        font-size: 1.5em;
+        font-weight: 500;
+        line-height: 1.2;
       }
-      .chart {
-        flex: 1;
-        display: flex;
-        align-items: flex-end;
-        gap: 6px;
-        height: 110px;
-        border-bottom: 1px solid var(--divider-color);
-        background: linear-gradient(var(--divider-color), var(--divider-color)) 0 0 / 100% 1px no-repeat;
+      .figure-value.alert {
+        color: var(--error-color, #d93025);
       }
-      .slot {
-        flex: 1;
-        display: flex;
-        flex-direction: column;
-        justify-content: flex-end;
-        align-items: stretch;
-        height: 100%;
-        cursor: pointer;
-        border-radius: 4px;
-      }
-      .slot:hover,
-      .slot.on {
-        background: var(--secondary-background-color);
-      }
-      .count {
-        text-align: center;
-        font-size: 0.75em;
-        min-height: 1.2em;
-        color: var(--secondary-text-color);
-      }
-      .bar {
-        border-radius: 4px 4px 0 0;
-      }
-      .axis {
-        margin-left: 24px;
-        display: flex;
-        justify-content: space-between;
-        margin-top: 6px;
+      .figure-label {
         font-size: 0.8em;
         color: var(--secondary-text-color);
       }
-      .axis.even span {
+      .timeline {
+        position: relative;
+      }
+      .tl-row {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        height: 26px;
+      }
+      .tl-row.events {
+        height: 30px;
+        margin-top: 4px;
+      }
+      .tl-name {
+        width: var(--tl-name-width, 110px);
+        flex: none;
+        font-size: 0.85em;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
+      .tl-row.events .tl-name {
+        color: var(--secondary-text-color);
+      }
+      .tl-share {
+        width: 44px;
+        flex: none;
+        text-align: right;
+        font-size: 0.85em;
+        font-variant-numeric: tabular-nums;
+        color: var(--secondary-text-color);
+      }
+      .tl-band {
+        position: relative;
         flex: 1;
-        text-align: center;
+        height: 16px;
+        border-radius: 4px;
+        background: var(--secondary-background-color);
+      }
+      .tl-band.marks {
+        height: 26px;
+        background: none;
+        border-top: 1px solid var(--divider-color);
+      }
+      .tl-grid {
+        position: absolute;
+        top: -5px;
+        bottom: -5px;
+        width: 1px;
+        background: var(--divider-color);
+      }
+      .tl-seg {
+        position: absolute;
+        top: 0;
+        bottom: 0;
+        min-width: 2px;
+        border-radius: 4px;
+        /* 2px of card between two states */
+        box-shadow: 0 0 0 1px var(--card-background-color);
+      }
+      .tl-seg.link,
+      .tl-mark {
+        cursor: pointer;
+      }
+      .tl-seg.hot {
+        top: -3px;
+        bottom: -3px;
+        min-width: 5px;
+        margin-left: -2px;
+      }
+      .tl-mark {
+        position: absolute;
+        top: 3px;
+        width: 22px;
+        height: 22px;
+        margin-left: -11px;
+        border-radius: 50%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        background: var(--card-background-color);
+        color: var(--accent);
+        box-shadow: 0 0 0 2px var(--card-background-color);
+        --mdc-icon-size: 16px;
+      }
+      .tl-mark:hover {
+        background: color-mix(in srgb, var(--accent) 16%, var(--card-background-color));
+      }
+      .tl-row.axis-row {
+        height: 20px;
+      }
+      .tl-axis {
+        position: relative;
+        flex: 1;
+        height: 100%;
+        font-size: 0.75em;
+        color: var(--secondary-text-color);
+      }
+      .tl-axis span {
+        position: absolute;
+        transform: translateX(-50%);
+        white-space: nowrap;
+      }
+      .tl-axis span.now {
+        right: 0;
+        transform: none;
+      }
+      .tl-tip {
+        position: absolute;
+        z-index: 2;
+        transform: translate(-50%, calc(-100% - 12px));
+        padding: 6px 10px;
+        border-radius: 6px;
+        background: var(--primary-text-color);
+        color: var(--card-background-color);
+        font-size: 0.8em;
+        line-height: 1.4;
+        white-space: nowrap;
+        pointer-events: none;
+      }
+      .legend {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 6px 16px;
+        margin-top: 10px;
+        font-size: 0.8em;
+        color: var(--secondary-text-color);
+      }
+      .key {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+      }
+      .swatch {
+        width: 14px;
+        height: 10px;
+        border-radius: 3px;
       }
       .chips {
         display: flex;

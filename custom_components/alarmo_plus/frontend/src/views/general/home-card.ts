@@ -184,9 +184,10 @@ export class AlarmHomeCard extends LitElement {
   private async command(id: string, mode: string) {
     const s = this.hass.states[id];
     const disarm = mode == 'disarmed';
-    const needsCode =
-      !this.isAdmin && !!s.attributes.code_format && (disarm || s.attributes.code_arm_required !== false);
-    if (needsCode && !this.code) {
+    // HA tells whether arming needs a code, not disarming: then the server decides,
+    // and says so when a code was missing
+    const sendCode = !this.isAdmin && !!s.attributes.code_format && !!this.code;
+    if (!this.isAdmin && !disarm && s.attributes.code_format && s.attributes.code_arm_required !== false && !this.code) {
       this.feedback = { text: this.t('control.code_needed'), error: true };
       (this.shadowRoot?.querySelector('.code') as HTMLElement | null)?.focus();
       return;
@@ -198,7 +199,7 @@ export class AlarmHomeCard extends LitElement {
         await this.hass.callWS({ type: 'alarmo_plus/alarm_command', entity_id: id, command: disarm ? 'disarm' : mode });
       } else {
         const service = disarm ? 'alarm_disarm' : `alarm_arm_${mode.replace(/^armed_/, '')}`;
-        await this.hass.callService('alarm_control_panel', service, { entity_id: id, ...(needsCode ? { code: this.code } : {}) });
+        await this.hass.callService('alarm_control_panel', service, { entity_id: id, ...(sendCode ? { code: this.code } : {}) });
       }
       this.code = '';
     } catch (e: any) {
@@ -797,23 +798,25 @@ export class AlarmHomeCard extends LitElement {
       .hero-see {
         margin: 4px 0 0 -12px;
       }
+      /* one line per area, names and buttons in two aligned columns */
       .controls {
-        display: flex;
-        flex-direction: column;
-        align-items: flex-end;
-        gap: 10px;
+        display: grid;
+        grid-template-columns: minmax(0, auto) auto;
+        align-items: center;
+        column-gap: 16px;
+        row-gap: 8px;
         flex: 0 1 auto;
         min-width: 0;
       }
+      .controls > .code,
+      .controls > .feedback {
+        grid-column: 1 / -1;
+        justify-self: end;
+      }
       .ctl-row {
-        display: flex;
-        align-items: center;
-        justify-content: flex-end;
-        gap: 14px;
-        max-width: 100%;
+        display: contents;
       }
       .ctl-zone {
-        text-align: right;
         min-width: 0;
       }
       .ctl-name {
@@ -822,7 +825,6 @@ export class AlarmHomeCard extends LitElement {
       .ctl-state {
         color: var(--secondary-text-color);
         font-size: 0.85em;
-        white-space: nowrap;
       }
       .ctl-state b {
         color: var(--primary-text-color);
@@ -905,17 +907,21 @@ export class AlarmHomeCard extends LitElement {
         .hero-title {
           font-size: 1.25em;
         }
+        /* phones: the buttons always under the name of their area */
         .controls {
           flex-basis: 100%;
-          align-items: stretch;
+          grid-template-columns: minmax(0, 1fr);
+          row-gap: 4px;
         }
-        .ctl-row {
-          justify-content: space-between;
-          flex-wrap: wrap;
-          gap: 8px;
+        .controls > .code,
+        .controls > .feedback {
+          justify-self: stretch;
         }
-        .ctl-zone {
-          text-align: left;
+        .ctl-row + .ctl-row .ctl-zone {
+          margin-top: 8px;
+        }
+        .seg {
+          justify-self: start;
         }
       }
       .sim {

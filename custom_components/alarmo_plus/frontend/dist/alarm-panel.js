@@ -943,7 +943,7 @@ var e=function(a,i){return e=Object.setPrototypeOf||{__proto__:[]}instanceof Arr
         <span class="value"><slot></slot></span>
         ${this.renderTrailingIcon()}
       </div>
-    `;}renderIcon(){var e;return this.icon||this.toggleable?this.toggleable?W`
+    `;}renderIcon(){return this.icon||this.toggleable?this.toggleable?W`
         <div class="icon">
           <ha-icon
             icon="mdi:check"
@@ -951,9 +951,9 @@ var e=function(a,i){return e=Object.setPrototypeOf||{__proto__:[]}instanceof Arr
         </div>
       `:W`
         <div class="icon filled">
-          ${(null===(e=this.icon)||void 0===e?void 0:e.startsWith("mdi:"))?W`<ha-icon .icon=${this.icon}></ha-icon>`:W`<ha-svg-icon .path=${this.icon}></ha-svg-icon>`}
+          ${e=this.icon,e&&/^[a-z0-9_-]+:[a-z0-9_-]+$/i.test(e)?W`<ha-icon .icon=${this.icon}></ha-icon>`:W`<ha-svg-icon .path=${this.icon}></ha-svg-icon>`}
         </div>
-      `:J;}renderTrailingIcon(){if(!this.removable&&!this.badge)return J;if(this.badge)return W`
+      `:J;var e;}renderTrailingIcon(){if(!this.removable&&!this.badge)return J;if(this.badge)return W`
         <div class="badge">
           ${this.badge}
         </div>

@@ -2,6 +2,9 @@ import { LitElement, html, TemplateResult, css, CSSResultGroup, nothing } from '
 import { property, customElement } from 'lit/decorators.js';
 import { HomeAssistant } from '../types';
 
+/** "mdi:lamp", "hass:lamp", "hue:bulb"... (any icon set), as opposed to an SVG path. */
+const isIconName = (icon?: string) => !!icon && /^[a-z0-9_-]+:[a-z0-9_-]+$/i.test(icon);
+
 @customElement('alarmo-chip')
 export class AlarmoChip extends LitElement {
 
@@ -53,7 +56,7 @@ export class AlarmoChip extends LitElement {
     }
     return html`
         <div class="icon filled">
-          ${this.icon?.startsWith('mdi:')
+          ${isIconName(this.icon)
         ? html`<ha-icon .icon=${this.icon}></ha-icon>`
         : html`<ha-svg-icon .path=${this.icon}></ha-svg-icon>`
       }

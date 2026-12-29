@@ -34,6 +34,9 @@
   },
   "title": "Alarm-paneel",
   "panels": {
+    "home": {
+      "title": "Tuis"
+    },
     "general": {
       "title": "Algemeen",
       "cards": {

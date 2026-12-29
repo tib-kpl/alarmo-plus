@@ -36,6 +36,9 @@
   },
   "title": "警戒面板",
   "panels": {
+    "home": {
+      "title": "主页"
+    },
     "general": {
       "title": "通用",
       "cards": {

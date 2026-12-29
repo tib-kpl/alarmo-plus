@@ -34,6 +34,9 @@
   },
   "title": "Alarmpaneel",
   "panels": {
+    "home": {
+      "title": "Start"
+    },
     "general": {
       "title": "Algemeen",
       "cards": {

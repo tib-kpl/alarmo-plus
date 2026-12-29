@@ -34,6 +34,9 @@
   },
   "title": "Alarm panel",
   "panels": {
+    "home": {
+      "title": "Hem"
+    },
     "general": {
       "title": "Generellt",
       "cards": {

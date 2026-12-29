@@ -34,6 +34,9 @@
   },
   "title": "Configuration de l'alarme",
   "panels": {
+    "home": {
+      "title": "Accueil"
+    },
     "general": {
       "title": "Généraux",
       "cards": {
@@ -1108,11 +1111,11 @@
       },
       "lights": {
         "heading": "Lampes et prises",
-        "description": "Les lampes ou prises qui montrent l'état. Vous pouvez en choisir plusieurs : les lampes couleur prennent la couleur, les lampes sans couleur et les prises clignotent. Ensuite chacune revient exactement à son état d'avant (allumée ou éteinte, luminosité et couleur)."
+        "description": "Les lampes ou prises qui montrent l'état. Vous pouvez en choisir plusieurs : les lampes couleur prennent la couleur (fixe ou clignotante), les lampes sans couleur et les prises clignotent. Ensuite chacune revient exactement à son état d'avant (allumée ou éteinte, luminosité et couleur)."
       },
       "duration": {
         "heading": "Durée (secondes)",
-        "description": "Combien de temps la couleur est affichée avant que les lampes reviennent à leur état précédent."
+        "description": "Combien de temps la couleur est affichée avant que les lampes reviennent à leur état précédent (sauf pour les états réglés « Jusqu'au changement d'état »)."
       },
       "brightness": {
         "heading": "Luminosité (%)",
@@ -1121,7 +1124,7 @@
       "test": "Tester",
       "states": {
         "title": "Couleur de chaque état",
-        "description": "Choisissez une couleur pour les états que vous voulez voir, et désactivez les autres. Les lampes qui ne savent pas faire de couleur clignotent à la place, autant de fois qu'indiqué (0 = elles restent simplement allumées). Le bouton Tester l'affiche tout de suite.",
+        "description": "Pour chaque état : sa couleur, si les lampes couleur restent fixes ou clignotent, le nombre de clignotements (0 = pas de clignotement, les lampes sans couleur restent simplement allumées) et, pour les délais et l'alarme déclenchée, combien de temps l'afficher. Le bouton Tester l'affiche tout de suite (un test s'arrête toujours après la durée réglée).",
         "names": {
           "disarmed": "Désarmée",
           "armed_home": "Armée (présence)",
@@ -1150,12 +1153,35 @@
       },
       "blink_interval": {
         "heading": "Vitesse de clignotement (secondes)",
-        "description": "Pour les lampes sans couleur : durée d'allumage puis d'extinction à chaque clignotement."
+        "description": "Pour les lampes qui clignotent : durée d'allumage puis d'extinction à chaque clignotement."
       },
       "blinks": "Clignot.",
       "only_from": {
-        "heading": "Désarmée : seulement après ces modes",
-        "description": "Affiche la couleur « Désarmée » seulement si l'alarme était dans l'un de ces modes juste avant (même si elle s'est déclenchée entre-temps). Vide = après n'importe quel mode. Par exemple choisissez « Absence » pour ne voir les voyants que quand vous rentrez."
+        "heading": "Seulement en sortant de ces modes",
+        "description": "Vide : la couleur « Désarmée » s'affiche à chaque désarmement. Choisissez par exemple « Absence » pour ne la voir qu'en rentrant : désarmer depuis Présence ou Nuit n'allume alors rien. Compte aussi si l'alarme s'est déclenchée entre-temps.",
+        "any": "Tous les modes",
+        "needs_disarmed": "Pour une couleur au désarmement uniquement dans certains cas (par exemple en rentrant d'Absence), activez « Désarmée » puis choisissez les modes ici."
+      },
+      "effect": {
+        "heading": "Lampes couleur",
+        "steady": "Couleur fixe",
+        "blink": "Clignotent en couleur"
+      },
+      "length": {
+        "heading": "Durée",
+        "duration": "Durée réglée",
+        "until_change": "Jusqu'au changement d'état"
+      },
+      "summary": {
+        "all_blink_count": "Toutes les lampes clignotent {count} fois (dans la couleur pour les lampes couleur)",
+        "all_blink_stay": "Toutes les lampes clignotent (dans la couleur pour les lampes couleur)",
+        "steady_others_blink_count": "Couleur fixe ; les lampes sans couleur clignotent {count} fois",
+        "steady_others_blink_stay": "Couleur fixe ; les lampes sans couleur clignotent",
+        "steady_others_lit": "Couleur fixe ; les lampes sans couleur restent allumées",
+        "timed": ", puis elles reviennent comme avant.",
+        "until_change": ", jusqu'au prochain changement d'état de l'alarme.",
+        "off": "Désactivé : les lampes ne réagissent pas à cet état.",
+        "off_disarmed": "Désactivé : rien ne s'affiche au désarmement, quel que soit le mode d'avant."
       }
     },
     "notifications": {

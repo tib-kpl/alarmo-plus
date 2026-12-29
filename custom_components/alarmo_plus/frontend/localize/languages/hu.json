@@ -34,6 +34,9 @@
   },
   "title": "Riasztópanel",
   "panels": {
+    "home": {
+      "title": "Kezdőlap"
+    },
     "general": {
       "title": "Általános",
       "cards": {

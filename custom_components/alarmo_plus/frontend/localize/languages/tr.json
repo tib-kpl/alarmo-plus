@@ -34,6 +34,9 @@
   },
   "title": "Alarm paneli",
   "panels": {
+    "home": {
+      "title": "Ana sayfa"
+    },
     "general": {
       "title": "Genel",
       "cards": {

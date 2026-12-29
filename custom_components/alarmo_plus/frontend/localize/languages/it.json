@@ -34,6 +34,9 @@
   },
   "title": "Pannello Allarme",
   "panels": {
+    "home": {
+      "title": "Home"
+    },
     "general": {
       "title": "Generale",
       "cards": {

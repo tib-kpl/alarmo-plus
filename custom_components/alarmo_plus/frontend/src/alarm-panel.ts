@@ -3,6 +3,7 @@ import { property, customElement } from 'lit/decorators.js';
 import { loadHaForm } from './load-ha-elements';
 
 import './views/general/view-general.ts';
+import './views/general/home-card.ts';
 import './views/sensors/view-sensors.ts';
 import './views/codes/view-codes.ts';
 import './views/actions/view-actions.ts';
@@ -18,8 +19,20 @@ import { AlarmoUser, Dictionary, HomeAssistant } from './types';
 import { localize } from '../localize/localize';
 import { exportPath, getPath, Path } from './common/navigation';
 import { navigate } from './helpers';
+import {
+  mdiBellRing,
+  mdiCog,
+  mdiDialpad,
+  mdiFlash,
+  mdiHeartPulse,
+  mdiHomeAccount,
+  mdiLightbulbOn,
+  mdiMotionSensor,
+  mdiShieldHome,
+} from '@mdi/js';
 
 enum EMenuItems {
+  Home = 'home',
   General = 'general',
   Sensors = 'sensors',
   Codes = 'codes',
@@ -29,6 +42,18 @@ enum EMenuItems {
   Indicators = 'indicators',
   Presence = 'presence'
 }
+
+const MENU_ICONS: Record<EMenuItems, string> = {
+  [EMenuItems.Home]: mdiShieldHome,
+  [EMenuItems.General]: mdiCog,
+  [EMenuItems.Sensors]: mdiMotionSensor,
+  [EMenuItems.Codes]: mdiDialpad,
+  [EMenuItems.Actions]: mdiFlash,
+  [EMenuItems.Notifications]: mdiBellRing,
+  [EMenuItems.Health]: mdiHeartPulse,
+  [EMenuItems.Indicators]: mdiLightbulbOn,
+  [EMenuItems.Presence]: mdiHomeAccount,
+};
 
 @customElement('alarmo-plus-panel')
 export class MyAlarmPanel extends LitElement {
@@ -69,18 +94,39 @@ export class MyAlarmPanel extends LitElement {
           </div>
         </div>
 
-        <ha-tab-group
-          @wa-tab-show=${this.handlePageSelected}
-        >
-          ${Object.values(EMenuItems).map(e => html`
-            <ha-tab-group-tab slot="nav" panel="${e}" .active=${path.page === e}>
-              ${localize(`panels.${e}.title`, this.hass.language)}
-            </ha-tab-group-tab>
-          `)}
-        </ha-tab-group>
+        ${this.narrow
+        ? html`
+              <ha-tab-group @wa-tab-show=${this.handlePageSelected}>
+                ${Object.values(EMenuItems).map(e => html`
+                  <ha-tab-group-tab slot="nav" panel="${e}" .active=${path.page === e}>
+                    ${localize(`panels.${e}.title`, this.hass.language)}
+                  </ha-tab-group-tab>
+                `)}
+              </ha-tab-group>
+            `
+        : ''}
       </div>
-      <div class="view">
-        ${this.getView(path)}
+      <div class="layout">
+        ${this.narrow
+        ? ''
+        : html`
+              <nav class="sidenav" aria-label="${localize('title', this.hass.language)}">
+                ${Object.values(EMenuItems).map(e => html`
+                  <a
+                    href="${exportPath(e)}"
+                    class="nav-item ${path.page === e ? 'active' : ''}"
+                    aria-current=${path.page === e ? 'page' : 'false'}
+                    @click=${(ev: MouseEvent) => this.handleNavClick(ev, e)}
+                  >
+                    <ha-svg-icon .path=${MENU_ICONS[e]}></ha-svg-icon>
+                    <span>${localize(`panels.${e}.title`, this.hass.language)}</span>
+                  </a>
+                `)}
+              </nav>
+            `}
+        <div class="view">
+          ${this.getView(path)}
+        </div>
       </div>
     `;
   }
@@ -89,6 +135,10 @@ export class MyAlarmPanel extends LitElement {
     const page = path.page;
 
     switch (page) {
+      case 'home':
+        return html`
+          <alarm-home-card .hass=${this.hass}></alarm-home-card>
+        `;
       case 'general':
         return html`
           <alarm-view-general .hass=${this.hass} .narrow=${this.narrow} .path=${path}></alarm-view-general>
@@ -133,13 +183,23 @@ export class MyAlarmPanel extends LitElement {
   }
 
   handlePageSelected(ev: CustomEvent) {
-    const newPage = ev.detail.name;
+    this.selectPage(ev.detail.name);
+  }
+
+  handleNavClick(ev: MouseEvent, page: string) {
+    // let ctrl/cmd/middle click open the page in a new tab
+    if (ev.button !== 0 || ev.metaKey || ev.ctrlKey || ev.shiftKey || ev.altKey) return;
+    ev.preventDefault();
+    this.selectPage(page);
+  }
+
+  selectPage(newPage: string) {
     if (newPage !== getPath().page) {
       navigate(this, exportPath(newPage));
       this.requestUpdate();
-    } else {
-      scrollTo(0, 0);
     }
+    this.shadowRoot?.querySelector('.view')?.scrollTo(0, 0);
+    scrollTo(0, 0);
   }
 
   static get styles(): CSSResultGroup {
@@ -174,11 +234,71 @@ export class MyAlarmPanel extends LitElement {
         --ha-tab-indicator-color: var(--app-header-text-color, white);
         --ha-tab-track-color: transparent;
       }
+      /* menu on the left (wide screens), the page scrolls on its own beside it */
+      .layout {
+        display: flex;
+        height: calc(100vh - var(--header-height));
+        height: calc(100dvh - var(--header-height));
+      }
+      :host([narrow]) .layout {
+        height: calc(100vh - 112px);
+        height: calc(100dvh - 112px);
+      }
+      .sidenav {
+        flex: none;
+        width: 220px;
+        box-sizing: border-box;
+        overflow-y: auto;
+        padding: 12px 8px max(12px, env(safe-area-inset-bottom));
+        padding-left: max(8px, env(safe-area-inset-left));
+        display: flex;
+        flex-direction: column;
+        gap: 2px;
+        background: var(--sidebar-background-color, var(--card-background-color));
+        border-right: 1px solid var(--divider-color);
+      }
+      .nav-item {
+        position: relative;
+        display: flex;
+        align-items: center;
+        gap: 16px;
+        min-height: 44px;
+        padding: 0 12px;
+        border-radius: 8px;
+        color: var(--sidebar-text-color, var(--primary-text-color));
+        text-decoration: none;
+        font-size: 14px;
+        font-weight: 500;
+        line-height: 1.2;
+        transition: background-color 0.15s ease;
+      }
+      .nav-item ha-svg-icon {
+        flex: none;
+        color: var(--sidebar-icon-color, var(--secondary-text-color));
+      }
+      .nav-item:hover {
+        background: rgba(var(--rgb-primary-text-color, 0, 0, 0), 0.06);
+      }
+      .nav-item:focus-visible {
+        outline: 2px solid var(--primary-color);
+        outline-offset: -2px;
+      }
+      .nav-item.active {
+        color: var(--sidebar-selected-text-color, var(--primary-color));
+        background: rgba(var(--rgb-primary-color, 3, 169, 244), 0.12);
+      }
+      .nav-item.active ha-svg-icon {
+        color: var(--sidebar-selected-icon-color, var(--primary-color));
+      }
       /* every page, lists as well as editors, uses the whole available width */
       .view {
-        height: calc(100vh - 112px);
+        flex: 1 1 auto;
+        min-width: 0;
+        height: 100%;
+        overflow-y: auto;
         display: flex;
-        justify-content: center;
+        flex-direction: column;
+        align-items: center;
         padding: 0 8px;
         box-sizing: border-box;
       }

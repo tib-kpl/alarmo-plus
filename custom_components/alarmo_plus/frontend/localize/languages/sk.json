@@ -34,6 +34,9 @@
   },
   "title": "Alarový panel",
   "panels": {
+    "home": {
+      "title": "Domov"
+    },
     "general": {
       "title": "Hlavný",
       "cards": {

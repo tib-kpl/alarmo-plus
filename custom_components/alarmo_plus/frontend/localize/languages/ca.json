@@ -34,6 +34,9 @@
   },
   "title": "Tauler alarma",
   "panels": {
+    "home": {
+      "title": "Inici"
+    },
     "general": {
       "title": "General",
       "cards": {

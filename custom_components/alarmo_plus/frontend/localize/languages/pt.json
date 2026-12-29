@@ -34,6 +34,9 @@
   },
   "title": "Painel de alarme",
   "panels": {
+    "home": {
+      "title": "Início"
+    },
     "general": {
       "title": "Geral",
       "cards": {

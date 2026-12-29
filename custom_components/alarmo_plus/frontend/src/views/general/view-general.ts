@@ -22,7 +22,6 @@ import { exportPath, Path } from '../../common/navigation';
 import './alarm-mode-card';
 import './mqtt-config-card.ts';
 import './area-config-card.ts';
-import './home-card.ts';
 import '../../components/alarmo-settings-row';
 import '../../dialogs/edit-master-dialog.ts';
 import '../../dialogs/confirm-delete-dialog.ts';
@@ -36,7 +35,7 @@ export class AlarmViewGeneral extends SubscribeMixin(LitElement) {
 
   @property() data?: Partial<AlarmoConfig>;
 
-  @property() activeTab = 'home';
+  @property() activeTab = 'general';
 
   @property() legacyAvailable = false;
   @property() haUsers: { id: string; name: string; is_owner: boolean; group_ids: string[]; system_generated: boolean }[] = [];
@@ -154,7 +153,7 @@ export class AlarmViewGeneral extends SubscribeMixin(LitElement) {
         ></area-editor-card>
       `;
     } else {
-      const tabs = ['home', 'general', 'modes', 'areas'];
+      const tabs = ['general', 'modes', 'areas'];
       return html`
         <ha-tab-group @wa-tab-show=${(ev: CustomEvent) => (this.activeTab = ev.detail.name)}>
           ${tabs.map(
@@ -166,7 +165,6 @@ export class AlarmViewGeneral extends SubscribeMixin(LitElement) {
           )}
         </ha-tab-group>
 
-        ${this.activeTab == 'home' ? html`<alarm-home-card .hass=${this.hass}></alarm-home-card>` : ''}
         ${this.activeTab == 'general' ? this.renderGeneralTab() : ''}
         ${this.activeTab == 'modes' ? html`<alarm-mode-card .hass=${this.hass} .narrow=${this.narrow}></alarm-mode-card>` : ''}
         ${this.activeTab == 'areas' ? html`<area-config-card .hass=${this.hass} .narrow=${this.narrow}></area-config-card>` : ''}

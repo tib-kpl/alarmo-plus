@@ -709,6 +709,8 @@ class AlarmoIndicatorsView(HomeAssistantView):
                         vol.Optional("blinks"): vol.All(
                             vol.Coerce(int), vol.Range(min=0, max=30)
                         ),
+                        vol.Optional("blink_color"): cv.boolean,
+                        vol.Optional("until_change"): cv.boolean,
                     }
                 },
             }

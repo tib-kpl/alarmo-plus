@@ -34,6 +34,9 @@
   },
   "title": "Alarm panel",
   "panels": {
+    "home": {
+      "title": "Home"
+    },
     "general": {
       "title": "General",
       "cards": {
@@ -1108,11 +1111,11 @@
       },
       "lights": {
         "heading": "Lamps and plugs",
-        "description": "The lamps or plugs that show the state. Several can be chosen: coloured lamps take the colour, lamps without colour and plugs flash. Afterwards each goes back exactly to what it was (on or off, brightness and colour)."
+        "description": "The lamps or plugs that show the state. Several can be chosen: colour lamps take the colour (steady or flashing), lamps without colour and plugs flash. Afterwards each goes back exactly to what it was (on or off, brightness and colour)."
       },
       "duration": {
         "heading": "Duration (seconds)",
-        "description": "How long the colour is shown before the lamps go back to what they were doing."
+        "description": "How long the colour is shown before the lamps go back to what they were doing (except for states set to \"Until the state changes\")."
       },
       "brightness": {
         "heading": "Brightness (%)",
@@ -1121,7 +1124,7 @@
       "test": "Test",
       "states": {
         "title": "Colour of each state",
-        "description": "Choose a colour for the states you want to see, and switch off the others. Lamps that cannot show colours flash instead, as many times as indicated (0 = they just stay on). The Test button shows it right now.",
+        "description": "For each state: its colour, whether colour lamps stay steady or flash, the number of flashes (0 = no flashing, lamps without colour just stay on) and, for the delays and the triggered alarm, how long to show it. The Test button shows it right now (a test always stops after the set duration).",
         "names": {
           "disarmed": "Disarmed",
           "armed_home": "Armed (home)",
@@ -1150,12 +1153,35 @@
       },
       "blink_interval": {
         "heading": "Flash speed (seconds)",
-        "description": "For lamps without colour: how long they stay on and then off at each flash."
+        "description": "For flashing lamps: how long they stay on and then off at each flash."
       },
       "blinks": "Flashes",
       "only_from": {
-        "heading": "Disarmed: only after these modes",
-        "description": "Show the \"Disarmed\" colour only when the alarm was in one of these modes just before (also when it was triggered in between). Empty = after any mode. For example choose \"Away\" to see the lights only when you come home."
+        "heading": "Only when leaving these modes",
+        "description": "Empty: the \"Disarmed\" colour is shown at every disarm. Choose for example \"Away\" to see it only when you come home: disarming from Home or Night then lights nothing. Also counts when the alarm was triggered in between.",
+        "any": "All modes",
+        "needs_disarmed": "To get a colour when disarming only in some cases (for example when coming home from Away), switch on \"Disarmed\" and choose the modes here."
+      },
+      "effect": {
+        "heading": "Colour lamps",
+        "steady": "Steady colour",
+        "blink": "Flash in colour"
+      },
+      "length": {
+        "heading": "How long",
+        "duration": "Set duration",
+        "until_change": "Until the state changes"
+      },
+      "summary": {
+        "all_blink_count": "All lamps flash {count} times (in the colour for colour lamps)",
+        "all_blink_stay": "All lamps flash (in the colour for colour lamps)",
+        "steady_others_blink_count": "Steady colour; lamps without colour flash {count} times",
+        "steady_others_blink_stay": "Steady colour; lamps without colour flash",
+        "steady_others_lit": "Steady colour; lamps without colour just stay on",
+        "timed": ", then they go back to what they were.",
+        "until_change": ", until the alarm changes state again.",
+        "off": "Off: the lamps do not react to this state.",
+        "off_disarmed": "Off: nothing is shown when disarming, whatever the mode before."
       }
     },
     "notifications": {

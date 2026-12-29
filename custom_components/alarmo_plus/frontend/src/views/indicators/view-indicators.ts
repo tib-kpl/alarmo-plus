@@ -2,6 +2,7 @@ import { LitElement, html, css } from 'lit';
 import { property, customElement } from 'lit/decorators.js';
 import { UnsubscribeFunc } from 'home-assistant-js-websocket';
 
+import '../../components/alarmo-select';
 import '../../components/alarmo-selector';
 import '../../components/alarmo-settings-row';
 
@@ -15,8 +16,10 @@ import { Option } from '../../components/alarmo-select';
 import {
   fetchIndicators,
   IndicatorsConfig,
+  IndicatorStateConfig,
   INDICATOR_ARM_MODES,
   INDICATOR_STATES,
+  INDICATOR_UNTIL_CHANGE_STATES,
   saveIndicators,
 } from '../../data/indicators';
 
@@ -53,7 +56,7 @@ export class AlarmViewIndicators extends SubscribeMixin(LitElement) {
 
   private saveState(
     state: string,
-    values: { enabled?: boolean; color?: string; blinks?: number; only_from?: string[] }
+    values: Partial<IndicatorStateConfig>
   ) {
     const states = { ...this.config!.states, [state]: { ...this.config!.states[state], ...values } };
     this.config = { ...this.config!, states };
@@ -76,6 +79,118 @@ export class AlarmViewIndicators extends SubscribeMixin(LitElement) {
 
   private test(state: string) {
     this.hass!.callService('alarmo_plus', 'indicator_test', { state });
+  }
+
+  private renderState(state: string) {
+    const cfg = this.config!;
+    const settings = cfg.states[state];
+    const off = !settings.enabled;
+    const canStay = INDICATOR_UNTIL_CHANGE_STATES.includes(state);
+    return html`
+      <alarmo-settings-row .narrow=${this.narrow}>
+        <span slot="heading">${this.t(`states.names.${state}`)}</span>
+        <span slot="description">${this.summary(state, settings)}</span>
+        <div class="state-controls ${this.narrow ? 'narrow' : ''}">
+          <span class="swatch" style="background: ${settings.color}" ?data-disabled=${off}>
+            <input
+              type="color"
+              aria-label="${this.t(`states.names.${state}`)}"
+              .value=${settings.color}
+              ?disabled=${off}
+              @change=${(ev: Event) => this.saveState(state, { color: (ev.target as HTMLInputElement).value })}
+            />
+          </span>
+          <alarmo-select
+            class="effect"
+            .hass=${this.hass}
+            label="${this.t('effect.heading')}"
+            .items=${['steady', 'blink'].map(e => ({ value: e, name: this.t(`effect.${e}`) }))}
+            .value=${settings.blink_color ? 'blink' : 'steady'}
+            ?disabled=${off}
+            @value-changed=${(ev: CustomEvent) => {
+        ev.stopPropagation();
+        this.saveState(state, { blink_color: ev.detail.value === 'blink' });
+      }}
+          ></alarmo-select>
+          <ha-input
+            class="blinks"
+            type="number"
+            label="${this.t('blinks')}"
+            value=${String(settings.blinks)}
+            ?disabled=${off}
+            @change=${(ev: Event) =>
+        this.saveState(state, {
+          blinks: Math.max(0, Math.min(30, Math.round(Number((ev.target as HTMLInputElement).value) || 0))),
+        })}
+          ></ha-input>
+          ${canStay
+        ? html`
+                <alarmo-select
+                  class="length"
+                  .hass=${this.hass}
+                  label="${this.t('length.heading')}"
+                  .items=${['duration', 'until_change'].map(e => ({ value: e, name: this.t(`length.${e}`) }))}
+                  .value=${settings.until_change ? 'until_change' : 'duration'}
+                  ?disabled=${off}
+                  @value-changed=${(ev: CustomEvent) => {
+            ev.stopPropagation();
+            this.saveState(state, { until_change: ev.detail.value === 'until_change' });
+          }}
+                ></alarmo-select>
+              `
+        : ''}
+          <ha-button appearance="plain" ?disabled=${!cfg.lights.length} @click=${() => this.test(state)}>
+            ${this.t('test')}
+          </ha-button>
+          <ha-switch
+            ?checked=${settings.enabled}
+            @change=${(ev: Event) => this.saveState(state, { enabled: (ev.target as HTMLInputElement).checked })}
+          ></ha-switch>
+        </div>
+      </alarmo-settings-row>
+      ${state === 'disarmed' ? this.renderOnlyFrom() : ''}
+    `;
+  }
+
+  /** What the lamps will do, in one sentence. */
+  private summary(state: string, settings: IndicatorStateConfig) {
+    if (!settings.enabled) {
+      return state === 'disarmed' ? this.t('summary.off_disarmed') : this.t('summary.off');
+    }
+    const stay = settings.until_change && INDICATOR_UNTIL_CHANGE_STATES.includes(state);
+    const blinking = settings.blinks > 0;
+    const what = settings.blink_color && blinking ? 'all_blink' : blinking ? 'steady_others_blink' : 'steady_others_lit';
+    const how = what === 'steady_others_lit' ? '' : stay ? '_stay' : '_count';
+    return this.t(`summary.${what}${how}`).replace('{count}', String(settings.blinks))
+      + this.t(stay ? 'summary.until_change' : 'summary.timed');
+  }
+
+  private renderOnlyFrom() {
+    const disarmed = this.config!.states.disarmed;
+    if (!disarmed.enabled) {
+      return html`
+        <div class="nested-note">${this.t('only_from.needs_disarmed')}</div>
+      `;
+    }
+    return html`
+      <alarmo-settings-row .narrow=${this.narrow} class="nested">
+        <span slot="heading">${this.t('only_from.heading')}</span>
+        <span slot="description">${this.t('only_from.description')}</span>
+        <alarmo-selector
+          .hass=${this.hass}
+          .items=${INDICATOR_ARM_MODES.map(mode => ({
+      value: mode,
+      name: localize(`common.modes_short.${mode}`, this.hass!.language),
+    }))}
+          .value=${disarmed.only_from || []}
+          label=${(disarmed.only_from || []).length ? this.t('only_from.heading') : this.t('only_from.any')}
+          @value-changed=${(ev: CustomEvent) => {
+      ev.stopPropagation();
+      this.saveState('disarmed', { only_from: ev.detail.value as string[] });
+    }}
+        ></alarmo-selector>
+      </alarmo-settings-row>
+    `;
   }
 
   render() {
@@ -166,59 +281,7 @@ export class AlarmViewIndicators extends SubscribeMixin(LitElement) {
 
       <ha-card header="${this.t('states.title')}">
         <div class="card-content">${this.t('states.description')}</div>
-        ${INDICATOR_STATES.map(
-      state => html`
-            <alarmo-settings-row .narrow=${this.narrow}>
-              <span slot="heading">${this.t(`states.names.${state}`)}</span>
-              <div class="state-controls ${this.narrow ? 'narrow' : ''}">
-                <ha-input
-                  class="blinks"
-                  type="number"
-                  label="${this.t('blinks')}"
-                  value=${String(cfg.states[state].blinks)}
-                  ?disabled=${!cfg.states[state].enabled}
-                  @change=${(ev: Event) =>
-          this.saveState(state, {
-            blinks: Math.max(0, Math.min(30, Math.round(Number((ev.target as HTMLInputElement).value) || 0))),
-          })}
-                ></ha-input>
-                <span class="swatch" style="background: ${cfg.states[state].color}" ?data-disabled=${!cfg.states[state].enabled}>
-                  <input
-                    type="color"
-                    aria-label="${this.t(`states.names.${state}`)}"
-                    .value=${cfg.states[state].color}
-                    ?disabled=${!cfg.states[state].enabled}
-                    @change=${(ev: Event) => this.saveState(state, { color: (ev.target as HTMLInputElement).value })}
-                  />
-                </span>
-                <ha-button appearance="plain" ?disabled=${!cfg.lights.length} @click=${() => this.test(state)}>
-                  ${this.t('test')}
-                </ha-button>
-                <ha-switch
-                  ?checked=${cfg.states[state].enabled}
-                  @change=${(ev: Event) => this.saveState(state, { enabled: (ev.target as HTMLInputElement).checked })}
-                ></ha-switch>
-              </div>
-            </alarmo-settings-row>
-          `
-    )}
-        <alarmo-settings-row .narrow=${this.narrow}>
-          <span slot="heading">${this.t('only_from.heading')}</span>
-          <span slot="description">${this.t('only_from.description')}</span>
-          <alarmo-selector
-            .hass=${this.hass}
-            .items=${INDICATOR_ARM_MODES.map(mode => ({
-      value: mode,
-      name: localize(`common.modes_short.${mode}`, this.hass!.language),
-    }))}
-            .value=${cfg.states.disarmed.only_from || []}
-            label=${this.t('only_from.heading')}
-            @value-changed=${(ev: CustomEvent) => {
-      ev.stopPropagation();
-      this.saveState('disarmed', { only_from: ev.detail.value as string[] });
-    }}
-          ></alarmo-selector>
-        </alarmo-settings-row>
+        ${INDICATOR_STATES.map(state => this.renderState(state))}
       </ha-card>
     `;
   }
@@ -242,10 +305,26 @@ export class AlarmViewIndicators extends SubscribeMixin(LitElement) {
         justify-content: flex-start;
       }
       ha-input.blinks {
-        flex: 1 1 90px;
-        width: 110px;
-        min-width: 90px;
-        max-width: 160px;
+        flex: 0 1 100px;
+        width: 100px;
+        min-width: 80px;
+      }
+      alarmo-select.effect,
+      alarmo-select.length {
+        flex: 0 1 200px;
+        min-width: 150px;
+      }
+      /* the "only after" setting belongs to the Disarmed row just above */
+      alarmo-settings-row.nested {
+        border-top: none;
+        margin-left: 32px;
+        padding-top: 0;
+        border-left: 3px solid var(--divider-color);
+      }
+      .nested-note {
+        margin: 0 16px 16px 48px;
+        color: var(--secondary-text-color);
+        font-style: italic;
       }
       /* iOS draws no swatch in a restyled colour input: the colour is painted by
          the wrapper and the (invisible) input on top of it opens the picker. */

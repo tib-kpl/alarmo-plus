@@ -19,7 +19,7 @@ export const getPath = () => {
   const parts = window.location.pathname.split('/');
 
   let path: Path = {
-    page: parts[2] || 'general',
+    page: parts[2] || 'home',
     params: {},
   };
 

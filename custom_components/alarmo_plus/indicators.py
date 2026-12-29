@@ -77,6 +77,10 @@ DEFAULT_CONFIG: dict[str, Any] = {
             # only show this state when the alarm comes from one of these armed
             # modes (empty = always), e.g. disarming after "away"
             "only_from": [],
+            # colour lamps flash in colour too, instead of a steady colour
+            "blink_color": False,
+            # stay lit (or keep flashing) until the next state change of the alarm
+            "until_change": False,
         }
         for state in STATES
     },
@@ -121,6 +125,8 @@ class IndicatorManager:
         self._restored: set[str] = set()
         # the last state change seen, and what was done with it (for the panel)
         self.last_change: dict[str, Any] | None = None
+        # the lamps show a state "until the next change": any change ends it
+        self._until_change = False
 
     async def async_load(self) -> None:
         """Load the configuration."""
@@ -174,12 +180,21 @@ class IndicatorManager:
         origin = self._resolve_origin(area_id, str(old_state), state)
         if not self.config["enabled"]:
             self._record(state, "disabled")
+            self._end_until_change()
             return
         allowed = self.config["states"].get(state, {}).get("only_from") or []
         if allowed and origin not in allowed:
             self._record(state, "other_origin")
+            self._end_until_change()
             return
         self.hass.async_create_task(self._async_handle(state))
+
+    @callback
+    def _end_until_change(self) -> None:
+        """The alarm changed: a state shown "until the next change" is over."""
+        if self._until_change:
+            self._until_change = False
+            self.hass.async_create_task(self._async_restore())
 
     def _resolve_origin(self, area_id, old_state: str, new_state: str) -> str | None:
         """The armed mode the alarm comes from, also across pending/triggered."""
@@ -195,7 +210,10 @@ class IndicatorManager:
         return origin
 
     async def _async_handle(self, state: str) -> None:
-        self._record(state, await self.async_indicate(state))
+        result = await self.async_indicate(state)
+        self._record(state, result)
+        if result != "shown":
+            self._end_until_change()
 
     async def async_indicate(self, state: str, test: bool = False) -> str:
         """Show the colour of `state` on the lamps for a few seconds.
@@ -218,22 +236,37 @@ class IndicatorManager:
         generation = self._generation
         rgb = hex_to_rgb(settings["color"])
         blinks = int(settings.get("blinks", 0))
+        blink_color = bool(settings.get("blink_color"))
+        # a test always ends by itself
+        until_change = bool(settings.get("until_change")) and not test
         interval = float(self.config["blink_interval"])
         wait = int(self.config["duration"])
         for entity_id in lights:
-            if blinks and not self._has_colour(entity_id):
-                # a lamp without colour can only flash
+            colour = self._has_colour(entity_id)
+            if blinks and (not colour or blink_color):
+                # a lamp without colour can only flash; a colour lamp flashes in
+                # its colour when asked to
                 self.hass.async_create_task(
-                    self._async_blink(entity_id, blinks, interval, generation)
+                    self._async_blink(
+                        entity_id,
+                        blinks,
+                        interval,
+                        generation,
+                        rgb=rgb if colour else None,
+                        forever=until_change,
+                    )
                 )
                 wait = max(wait, int(blinks * 2 * interval) + 1)
             else:
                 await self._async_colour(entity_id, rgb)
         if self._cancel_timer:
             self._cancel_timer()
-        self._cancel_timer = async_call_later(
-            self.hass, wait, self._async_timer_finished
-        )
+            self._cancel_timer = None
+        self._until_change = until_change
+        if not until_change:
+            self._cancel_timer = async_call_later(
+                self.hass, wait, self._async_timer_finished
+            )
         return "shown"
 
     def _has_colour(self, entity_id: str) -> bool:
@@ -242,15 +275,28 @@ class IndicatorManager:
         return any(mode in modes for mode in COLOR_MODES)
 
     async def _async_blink(
-        self, entity_id: str, blinks: int, interval: float, generation: int
+        self,
+        entity_id: str,
+        blinks: int,
+        interval: float,
+        generation: int,
+        rgb: list[int] | None = None,
+        forever: bool = False,
     ) -> None:
-        """Flash a lamp without colour, then give it back."""
-        brightness = {"brightness_pct": int(self.config["brightness"])}
-        for _ in range(blinks):
+        """Flash a lamp (in a colour if given), then give it back.
+
+        With `forever` it flashes until a newer indication or the restore.
+        """
+        data: dict[str, Any] = {"brightness_pct": int(self.config["brightness"])}
+        if rgb is not None:
+            data["rgb_color"] = rgb
+        count = 0
+        while forever or count < blinks:
+            count += 1
             for on in (True, False):
                 if generation != self._generation:
                     return  # a newer indication took over
-                await self._async_switch(entity_id, on, brightness)
+                await self._async_switch(entity_id, on, data)
                 await asyncio.sleep(interval)
         if generation != self._generation:
             return
@@ -298,6 +344,7 @@ class IndicatorManager:
     async def _async_restore(self) -> None:
         """Put the lamps back as they were before the first colour."""
         self._generation += 1
+        self._until_change = False
         if self._cancel_timer:
             self._cancel_timer()
             self._cancel_timer = None

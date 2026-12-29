@@ -34,6 +34,9 @@
   },
   "title": "Bảng điều khiển báo động",
   "panels": {
+    "home": {
+      "title": "Trang chủ"
+    },
     "general": {
       "title": "Tổng quan",
       "cards": {

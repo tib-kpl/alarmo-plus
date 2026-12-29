@@ -1,5 +1,5 @@
 import { LitElement, html, css } from 'lit';
-import { property, customElement } from 'lit/decorators.js';
+import { property, customElement, state } from 'lit/decorators.js';
 import { UnsubscribeFunc } from 'home-assistant-js-websocket';
 
 import '../../components/alarmo-select';
@@ -65,6 +65,22 @@ export class AlarmViewIndicators extends SubscribeMixin(LitElement) {
     );
   }
 
+  // states whose own lamps are being chosen (the list may still be empty)
+  @state() private _ownLights = new Set<string>();
+
+  private hasOwnLights(state: string, settings: IndicatorStateConfig): boolean {
+    return (settings.lights || []).length > 0 || this._ownLights.has(state);
+  }
+
+  private setOwnLights(state: string, own: boolean) {
+    const next = new Set(this._ownLights);
+    if (own) next.add(state);
+    else next.delete(state);
+    this._ownLights = next;
+    // back to the default lamps: forget the state's own list
+    if (!own && (this.config!.states[state].lights || []).length) this.saveState(state, { lights: [] });
+  }
+
   private lightOptions(): Option[] {
     return Object.keys(this.hass!.states)
       .filter(id => id.startsWith('light.') || id.startsWith('switch.'))
@@ -88,6 +104,7 @@ export class AlarmViewIndicators extends SubscribeMixin(LitElement) {
     const canStay = INDICATOR_UNTIL_CHANGE_STATES.includes(state);
     // until the change, lamps flash until it happens: no number of flashes
     const stays = canStay && settings.until_change;
+    const own = this.hasOwnLights(state, settings);
     // line 1: name, what the lamps will do and the on/off switch (like every other
     // setting); line 2, only when the state is on: its settings, in fixed columns
     return html`
@@ -153,7 +170,7 @@ export class AlarmViewIndicators extends SubscribeMixin(LitElement) {
                 ></alarmo-select>
               `
         : ''}
-          ${stays
+          ${stays || !(settings.blink_color || settings.blink_plain)
         ? ''
         : html`
           <ha-input
@@ -175,19 +192,33 @@ export class AlarmViewIndicators extends SubscribeMixin(LitElement) {
           >
             ${this.t('test')}
           </ha-button>
-          <alarmo-selector
-            class="state-lights"
+          <alarmo-select
+            class="scope"
             .hass=${this.hass}
-            .items=${this.lightOptions()}
-            .value=${settings.lights || []}
-            label=${(settings.lights || []).length ? this.t('lights.state') : this.t('lights.state_default')}
-            showSearch
-            @value-changed=${(ev: CustomEvent) => {
-        ev.stopPropagation();
-        this.saveState(state, { lights: ev.detail.value as string[] });
-      }}
-          ></alarmo-selector>
+            label="${this.t('lights.state_heading')}"
+            .items=${['default', 'own'].map(e => ({ value: e, name: this.t(`lights.state_${e}`) }))}
+            .value=${own ? 'own' : 'default'}
+            ?disabled=${off}
+            @value-changed=${(ev: CustomEvent) => this.setOwnLights(state, ev.detail.value === 'own')}
+          ></alarmo-select>
         </div>
+        ${own
+        ? html`
+              <div class="state-lights ${this.narrow ? 'narrow' : ''}">
+                <alarmo-selector
+                  .hass=${this.hass}
+                  .items=${this.lightOptions()}
+                  .value=${settings.lights || []}
+                  label=${this.t('lights.state')}
+                  showSearch
+                  @value-changed=${(ev: CustomEvent) => {
+            ev.stopPropagation();
+            this.saveState(state, { lights: ev.detail.value as string[] });
+          }}
+                ></alarmo-selector>
+              </div>
+            `
+        : ''}
       `}
       ${state === 'disarmed' ? this.renderOnlyFrom() : ''}
     `;
@@ -365,8 +396,18 @@ export class AlarmViewIndicators extends SubscribeMixin(LitElement) {
         flex: 0 0 220px;
         width: 220px;
       }
-      alarmo-selector.state-lights {
-        flex: 1 1 100%;
+      alarmo-select.scope {
+        flex: 0 0 220px;
+        width: 220px;
+      }
+      .state-controls.narrow alarmo-select.scope {
+        flex: 1 1 160px;
+        width: auto;
+      }
+      /* the lamps of one state, under its settings and indented like them */
+      .state-lights {
+        padding: 0 16px 16px;
+        max-width: 480px;
       }
       .state-controls.narrow alarmo-select.effect,
       .state-controls.narrow alarmo-select.length {

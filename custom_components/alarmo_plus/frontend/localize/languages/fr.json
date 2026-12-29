@@ -1147,7 +1147,9 @@
         "heading": "Lampes et prises par défaut",
         "description": "Les lampes ou prises qui montrent l'état, pour tous les états qui n'ont pas leur propre liste (ci-dessous). Peut rester vide si chaque état a ses lampes. Les lampes couleur prennent la couleur (fixe ou clignotante), les lampes sans couleur et les prises restent allumées ou clignotent, au choix pour chaque état. Ensuite chacune revient exactement à son état d'avant (allumée ou éteinte, luminosité et couleur).",
         "state": "Lampes de cet état",
-        "state_default": "Lampes par défaut"
+        "state_heading": "Lampes",
+        "state_default": "Lampes par défaut",
+        "state_own": "Lampes propres à cet état"
       },
       "duration": {
         "heading": "Durée (secondes)",

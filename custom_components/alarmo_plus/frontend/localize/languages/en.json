@@ -1147,7 +1147,9 @@
         "heading": "Default lamps and plugs",
         "description": "The lamps or plugs that show the state, for every state without its own list (below). Can stay empty if each state has its lamps. Colour lamps take the colour (steady or flashing), lamps without colour and plugs stay lit or flash, as chosen for each state. Afterwards each goes back exactly to what it was (on or off, brightness and colour).",
         "state": "Lamps of this state",
-        "state_default": "Default lamps"
+        "state_heading": "Lamps",
+        "state_default": "Default lamps",
+        "state_own": "Lamps of its own"
       },
       "duration": {
         "heading": "Duration (seconds)",

@@ -6,7 +6,7 @@ arm:
       required: true
       selector:
         entity:
-          integration: alarmo
+          integration: alarmo_plus
           domain: alarm_control_panel
     code:
       example: "1234"
@@ -45,7 +45,7 @@ disarm:
       required: true
       selector:
         entity:
-          integration: alarmo
+          integration: alarmo_plus
           domain: alarm_control_panel
     code:
       example: "1234"
@@ -59,7 +59,7 @@ skip_delay:
       required: true
       selector:
         entity:
-          integration: alarmo
+          integration: alarmo_plus
           domain: alarm_control_panel
 enable_user:
   fields:
@@ -82,7 +82,7 @@ presence_start:
       required: false
       selector:
         entity:
-          integration: alarmo
+          integration: alarmo_plus
           domain: switch
     entities:
       required: false
@@ -142,7 +142,7 @@ presence_toggle:
       required: false
       selector:
         entity:
-          integration: alarmo
+          integration: alarmo_plus
           domain: switch
     entities:
       required: false
@@ -202,7 +202,7 @@ presence_stop:
       required: false
       selector:
         entity:
-          integration: alarmo
+          integration: alarmo_plus
           domain: switch
 presence_capture_snapshot:
   fields:
@@ -211,7 +211,7 @@ presence_capture_snapshot:
       required: false
       selector:
         entity:
-          integration: alarmo
+          integration: alarmo_plus
           domain: switch
     delta:
       example: 7

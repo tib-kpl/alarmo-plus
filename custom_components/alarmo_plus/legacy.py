@@ -1,8 +1,13 @@
 """Compatibility with, and migration from, the original Alarmo integration."""
 
+import json
 import logging
+from copy import deepcopy
+from pathlib import Path
 
 from homeassistant.core import HomeAssistant, callback
+from homeassistant.util.yaml import load_yaml_dict
+from homeassistant.helpers.service import async_set_service_schema
 from homeassistant.helpers.storage import Store
 
 from . import const
@@ -23,7 +28,7 @@ LEGACY_SERVICES = (
 
 
 @callback
-def async_register_legacy_services(hass: HomeAssistant) -> None:
+def async_register_legacy_services(hass: HomeAssistant) -> list[str]:
     """Keep `alarmo.arm`, `alarmo.disarm`... working by forwarding them.
 
     Existing automations and scripts call the services of the original domain.
@@ -39,9 +44,49 @@ def async_register_legacy_services(hass: HomeAssistant) -> None:
 
         return _forward
 
+    registered = []
     for name in LEGACY_SERVICES:
         if not hass.services.has_service(LEGACY_DOMAIN, name):
             hass.services.async_register(LEGACY_DOMAIN, name, _forwarder(name))
+            registered.append(name)
+    return registered
+
+
+async def async_describe_legacy_services(hass: HomeAssistant, names: list[str]) -> None:
+    """Give the aliases the description of the service they forward to.
+
+    Without one, Home Assistant looks for the services.yaml of an "alarmo"
+    integration that is no longer installed and logs an error each time it
+    lists the services (the frontend does so when it loads).
+    """
+    if not names:
+        return
+    folder = Path(__file__).parent
+
+    def _load() -> tuple[dict, dict]:
+        services = load_yaml_dict(str(folder / "services.yaml"))
+        strings = json.loads((folder / "translations" / "en.json").read_text())
+        return services, strings.get("services", {})
+
+    services, strings = await hass.async_add_executor_job(_load)
+    for name in names:
+        text = strings.get(name, {})
+        fields = deepcopy((services.get(name) or {}).get("fields") or {})
+        for key, field in fields.items():
+            field.update(text.get("fields", {}).get(key, {}))
+        async_set_service_schema(
+            hass,
+            LEGACY_DOMAIN,
+            name,
+            {
+                "name": f"{text.get('name', name)} (Alarmo Plus)",
+                "description": (
+                    f"{text.get('description', '')} "
+                    f"Alias of {const.DOMAIN}.{name}, for existing automations."
+                ).strip(),
+                "fields": fields,
+            },
+        )
 
 
 async def _async_load_legacy_data(hass: HomeAssistant) -> dict | None:

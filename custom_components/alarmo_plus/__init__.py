@@ -44,7 +44,7 @@ from .panel import (
 )
 from .store import async_get_registry
 from .health import SensorHealthMonitor
-from .legacy import async_register_legacy_services
+from .legacy import async_describe_legacy_services, async_register_legacy_services
 from .helpers import push_action_needs_code
 from .sensors import (
     ATTR_GROUPS,
@@ -693,7 +693,9 @@ def register_services(hass):
     )
 
     register_presence_services(hass)
-    async_register_legacy_services(hass)
+    hass.async_create_task(
+        async_describe_legacy_services(hass, async_register_legacy_services(hass))
+    )
 
 
 @callback

@@ -58,7 +58,7 @@
 
 ### Captures d'écran / Screenshots
 
-Menu vertical, et page d'accueil : résumé, commande de chaque zone (modes, désarmement, code), capteurs à surveiller, activité et historique, une couleur par mode / Side menu, and the home page: summary, control of each area (modes, disarm, code), sensors to watch, activity and history, one colour per mode:
+Menu vertical, et page d'accueil : état et commande de chaque zone (sans code pour un administrateur, compte à rebours des délais), capteurs à surveiller, ouverts ou mis de côté, simulation de présence, activité et historique avec les actions et notifications exécutées / Side menu, and the home page: state and control of each area (no code for an administrator, countdown of the delays), sensors to watch, open or put aside, presence simulation, activity and history with the actions and notifications that ran:
 
 ![Accueil](screenshots/alarmo-plus-accueil.png)
 

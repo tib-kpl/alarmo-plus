@@ -170,7 +170,11 @@
             "not_allowed": "Commande non autorisée dans l'état actuel",
             "invalid_code": "Code invalide ou manquant",
             "by": "par {name}",
-            "sensors": "capteurs : {sensors}"
+            "sensors": "capteurs : {sensors}",
+            "notification_done": "Notification envoyée : {name}",
+            "notification_failed": "Échec de la notification : {name}",
+            "action_done": "Action exécutée : {name}",
+            "action_failed": "Échec de l'action : {name}"
           }
         },
         "home": {
@@ -183,7 +187,15 @@
           "tiles": {
             "to_watch": "Capteurs à surveiller",
             "open": "Capteurs ouverts",
-            "since": "depuis {time}"
+            "since": "depuis {time}",
+            "aside": "Capteurs mis de côté",
+            "bypassed": "contourné",
+            "disabled": "désactivé",
+            "presence": "Simulation de présence",
+            "presence_on": "Active",
+            "presence_off": "Arrêtée",
+            "next_on": "Allume {name} à {time}",
+            "next_off": "Éteint {name} à {time}"
           },
           "activity": {
             "title": "Activité",
@@ -198,7 +210,8 @@
             "all": "Tout",
             "trigger": "Déclenchements",
             "arming": "Armements",
-            "failure": "Échecs"
+            "failure": "Échecs",
+            "automation": "Actions"
           },
           "show_more": "Afficher plus",
           "control": {
@@ -211,7 +224,10 @@
               "open_sensors": "{area} : impossible d'armer, capteurs ouverts : {sensors}",
               "invalid_code": "{area} : code incorrect ou non autorisé",
               "not_allowed": "{area} : commande impossible dans l'état actuel"
-            }
+            },
+            "disarmed": "Désarmée",
+            "exit_left": "sortie dans {seconds} s",
+            "entry_left": "désarmez dans {seconds} s"
           }
         }
       },

@@ -170,7 +170,11 @@
             "not_allowed": "Command not allowed in the current state",
             "invalid_code": "Invalid or missing code",
             "by": "by {name}",
-            "sensors": "sensors: {sensors}"
+            "sensors": "sensors: {sensors}",
+            "notification_done": "Notification sent: {name}",
+            "notification_failed": "Notification failed: {name}",
+            "action_done": "Action run: {name}",
+            "action_failed": "Action failed: {name}"
           }
         },
         "home": {
@@ -183,7 +187,15 @@
           "tiles": {
             "to_watch": "Sensors to watch",
             "open": "Open sensors",
-            "since": "since {time}"
+            "since": "since {time}",
+            "aside": "Sensors put aside",
+            "bypassed": "bypassed",
+            "disabled": "disabled",
+            "presence": "Presence simulation",
+            "presence_on": "On",
+            "presence_off": "Off",
+            "next_on": "Turns on {name} at {time}",
+            "next_off": "Turns off {name} at {time}"
           },
           "activity": {
             "title": "Activity",
@@ -198,7 +210,8 @@
             "all": "All",
             "trigger": "Triggers",
             "arming": "Arming",
-            "failure": "Failures"
+            "failure": "Failures",
+            "automation": "Actions"
           },
           "show_more": "Show more",
           "control": {
@@ -211,7 +224,10 @@
               "open_sensors": "{area}: cannot arm, open sensors: {sensors}",
               "invalid_code": "{area}: wrong or unauthorised code",
               "not_allowed": "{area}: command not possible in the current state"
-            }
+            },
+            "disarmed": "Disarmed",
+            "exit_left": "exit in {seconds} s",
+            "entry_left": "disarm within {seconds} s"
           }
         }
       },

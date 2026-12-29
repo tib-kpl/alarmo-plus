@@ -24,8 +24,14 @@ export class AlarmoSettingsRow extends LitElement {
         <slot name="heading"></slot>
         <div class="secondary"><slot name="description"></slot></div>
       </div>
-      <slot></slot>
+      <slot @slotchange=${this._slotChanged}></slot>
     `;
+  }
+
+  /** A row whose only control is a switch keeps it beside the text on phones too. */
+  private _slotChanged(ev: Event) {
+    const nodes = (ev.target as HTMLSlotElement).assignedElements();
+    this.toggleAttribute('switch-only', nodes.length === 1 && nodes[0].tagName === 'HA-SWITCH');
   }
 
   static get styles(): CSSResultGroup {
@@ -55,6 +61,11 @@ export class AlarmoSettingsRow extends LitElement {
         padding: var(--alarmo-row-padding, 16px 16px);
         gap: var(--alarmo-row-gap-narrow, 0);
       }
+      :host([narrow][switch-only]) {
+        flex-direction: row;
+        align-items: center;
+        gap: 12px;
+      }
       :host([nested]) {
         border: none;
         padding: 8px 16px 0px 16px;
@@ -76,6 +87,8 @@ export class AlarmoSettingsRow extends LitElement {
       }
       ::slotted(ha-switch) {
         padding: 16px 0;
+        /* never squeezed: its track would overflow the card */
+        flex: none;
       }
       .info {
         flex: var(--alarmo-row-info-flex, 1 0 60px);
@@ -85,6 +98,9 @@ export class AlarmoSettingsRow extends LitElement {
       :host([large]) .info,
       :host([narrow]) .info {
         flex: 1 0 40px;
+      }
+      :host([narrow][switch-only]) .info {
+        flex: 1 1 auto;
       }
       :host([nested]) .info {
         flex: 1 0 26px;

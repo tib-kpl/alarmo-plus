@@ -254,7 +254,9 @@ export class MyAlarmPanel extends LitElement {
         display: flex;
         flex-direction: column;
         gap: 2px;
-        background: var(--sidebar-background-color, var(--card-background-color));
+        /* on the page background, not white like the Home Assistant sidebar next
+           to it: it reads as the menu of this page, not as a second sidebar */
+        background: var(--primary-background-color);
         border-right: 1px solid var(--divider-color);
       }
       .nav-item {
@@ -262,8 +264,8 @@ export class MyAlarmPanel extends LitElement {
         display: flex;
         align-items: center;
         gap: 12px;
-        min-height: 44px;
-        padding: 4px 10px;
+        min-height: 40px;
+        padding: 2px 10px;
         border-radius: 8px;
         color: var(--sidebar-text-color, var(--primary-text-color));
         text-decoration: none;

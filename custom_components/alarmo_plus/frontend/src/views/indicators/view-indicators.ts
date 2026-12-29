@@ -88,12 +88,23 @@ export class AlarmViewIndicators extends SubscribeMixin(LitElement) {
     const canStay = INDICATOR_UNTIL_CHANGE_STATES.includes(state);
     // until the change, lamps flash until it happens: no number of flashes
     const stays = canStay && settings.until_change;
+    // line 1: name, what the lamps will do and the on/off switch (like every other
+    // setting); line 2, only when the state is on: its settings, in fixed columns
     return html`
-      <alarmo-settings-row .narrow=${this.narrow}>
+      <alarmo-settings-row .narrow=${this.narrow} class="state-row ${off ? '' : 'open'}">
         <span slot="heading">${this.t(`states.names.${state}`)}</span>
         <span slot="description">${this.summary(state, settings)}</span>
+        <ha-switch
+          aria-label="${this.t(`states.names.${state}`)}"
+          ?checked=${settings.enabled}
+          @change=${(ev: Event) => this.saveState(state, { enabled: (ev.target as HTMLInputElement).checked })}
+        ></ha-switch>
+      </alarmo-settings-row>
+      ${off
+        ? ''
+        : html`
         <div class="state-controls ${this.narrow ? 'narrow' : ''}">
-          <span class="swatch" style="background: ${settings.color}" ?data-disabled=${off}>
+          <span class="swatch" title="${this.t('color')}" style="background: ${settings.color}">
             <input
               type="color"
               aria-label="${this.t(`states.names.${state}`)}"
@@ -148,12 +159,8 @@ export class AlarmViewIndicators extends SubscribeMixin(LitElement) {
           <ha-button appearance="plain" ?disabled=${!cfg.lights.length} @click=${() => this.test(state)}>
             ${this.t('test')}
           </ha-button>
-          <ha-switch
-            ?checked=${settings.enabled}
-            @change=${(ev: Event) => this.saveState(state, { enabled: (ev.target as HTMLInputElement).checked })}
-          ></ha-switch>
         </div>
-      </alarmo-settings-row>
+      `}
       ${state === 'disarmed' ? this.renderOnlyFrom() : ''}
     `;
   }
@@ -299,26 +306,37 @@ export class AlarmViewIndicators extends SubscribeMixin(LitElement) {
         color: var(--secondary-text-color);
         padding-top: 0;
       }
+      /* the settings of a state, under its name, left-aligned so that the
+         columns line up from one state to the next */
       .state-controls {
         display: flex;
         align-items: center;
         flex-wrap: wrap;
         gap: 12px;
-        justify-content: flex-end;
-        min-width: 0;
+        padding: 0 16px 16px;
       }
-      .state-controls.narrow {
-        justify-content: flex-start;
+      alarmo-settings-row.state-row {
+        min-height: 0;
+      }
+      /* an enabled state: its settings follow right under the summary */
+      alarmo-settings-row.state-row.open {
+        --alarmo-row-padding: 16px 16px 12px;
       }
       ha-input.blinks {
-        flex: 0 1 100px;
-        width: 100px;
-        min-width: 80px;
+        flex: 0 0 110px;
+        width: 110px;
+        min-width: 0;
+        max-width: 110px;
       }
       alarmo-select.effect,
       alarmo-select.length {
-        flex: 0 1 200px;
-        min-width: 150px;
+        flex: 0 0 220px;
+        width: 220px;
+      }
+      .state-controls.narrow alarmo-select.effect,
+      .state-controls.narrow alarmo-select.length {
+        flex: 1 1 160px;
+        width: auto;
       }
       /* the "only after" setting belongs to the Disarmed row just above */
       alarmo-settings-row.nested {

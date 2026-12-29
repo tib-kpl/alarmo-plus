@@ -27,8 +27,7 @@ export const automationColumns = (view: any, warningTooltip: () => unknown): Dic
     renderer: (item: AlarmoAutomation & { area: string }) =>
       item.area == noArea && !view.config.master.enabled
         ? html`
-            ${warningTooltip()}
-            <ha-icon icon="mdi:alert" style="color: var(--error-color)"></ha-icon>
+            <ha-icon icon="mdi:alert" style="color: var(--error-color)" title=${String(warningTooltip())}></ha-icon>
           `
         : item.type == EAutomationTypes.Notification
           ? html`
@@ -41,8 +40,11 @@ export const automationColumns = (view: any, warningTooltip: () => unknown): Dic
   name: {
     title: view.hass.localize('ui.common.name'),
     renderer: (item: AlarmoAutomation & { area: string }) => html`
-      ${item.area == noArea && !view.config.master.enabled ? warningTooltip() : ''}
-      <span class="${!item.enabled ? 'disabled' : ''}">${item.name}</span>
+      <span
+        class="${!item.enabled ? 'disabled' : ''}"
+        title=${item.area == noArea && !view.config.master.enabled ? String(warningTooltip()) : ''}
+        >${item.name}</span
+      >
     `,
     width: '40%',
     grow: true,

@@ -98,11 +98,9 @@ export class AlarmViewActions extends SubscribeMixin(LitElement) {
         <automation-editor-card .hass=${this.hass} .narrow=${this.narrow} .item=${config}></automation-editor-card>
       `;
     } else {
-      const warningTooltip = () => html`
-        <paper-tooltip animation-delay="0">
-          ${localize('panels.actions.cards.notifications.table.no_area_warning', this.hass!.language)}
-        </paper-tooltip>
-      `;
+      // paper-tooltip is gone from HA: its text showed in the row, a title shows on hover
+      const warningTooltip = () =>
+        localize('panels.actions.cards.notifications.table.no_area_warning', this.hass!.language);
 
       const columns: Dictionary<TableColumn> = automationColumns(this, warningTooltip);
 

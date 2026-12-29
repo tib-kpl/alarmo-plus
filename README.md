@@ -58,7 +58,7 @@
 
 ### Captures d'écran / Screenshots
 
-Page d'accueil (résumé, état des zones, activité et historique, une couleur par mode) / Home page (summary, zones, activity and history, one colour per mode):
+Menu vertical, et page d'accueil : résumé, commande de chaque zone (modes, désarmement, code), capteurs à surveiller, activité et historique, une couleur par mode / Side menu, and the home page: summary, control of each area (modes, disarm, code), sensors to watch, activity and history, one colour per mode:
 
 ![Accueil](screenshots/alarmo-plus-accueil.png)
 
@@ -73,6 +73,14 @@ Ajouter un capteur à l'alarme normale ou silencieuse / Add a sensor to the norm
 Actions et notifications : cases à cocher pour activer, désactiver ou supprimer plusieurs lignes / Actions and notifications: checkboxes to enable, disable or delete several rows:
 
 ![Actions](screenshots/alarmo-plus-actions.png)
+
+Voyants : une couleur et un effet par état, « seulement en sortant de ces modes » pour le désarmement / Lights: a colour and an effect per state, "only when leaving these modes" for disarming:
+
+![Voyants](screenshots/alarmo-plus-voyants.png)
+
+Réglages, avec les sous-onglets Alarme, Modes, Zones et Accès / Settings, with the Alarm, Modes, Areas and Access tabs:
+
+![Réglages](screenshots/alarmo-plus-reglages.png)
 
 *Rendu du panneau avec des données d'exemple. / The panel rendered with example data.*
 

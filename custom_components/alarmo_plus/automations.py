@@ -2,6 +2,7 @@
 
 import re
 import copy
+import asyncio
 import logging
 
 from homeassistant.core import (
@@ -268,7 +269,10 @@ class AutomationHandler:
             automation_id,
         )
 
-        actions = self._config[automation_id][const.ATTR_ACTIONS]
+        config = self._config[automation_id]
+        actions = config[const.ATTR_ACTIONS]
+        calls = []
+        errors: list[str] = []
         for action in actions:
             try:
                 service_data = copy.copy(action[CONF_SERVICE_DATA])
@@ -285,12 +289,12 @@ class AutomationHandler:
 
                 domain, service = action[ATTR_SERVICE].split(".")
 
-                await self.hass.async_create_task(
+                calls.append(
                     self.hass.services.async_call(
                         domain,
                         service,
                         service_data,
-                        blocking=False,
+                        blocking=True,
                         context={},
                     )
                 )
@@ -300,6 +304,43 @@ class AutomationHandler:
                     automation_id,
                     e,
                 )
+                errors.append(str(e))
+
+        # the calls run in the background, as before; their outcome goes to the
+        # logbook of the area, so that one can check a notification went out
+        self.hass.async_create_task(
+            self._async_report_run(automation_id, config, alarm_entity, calls, errors)
+        )
+
+    async def _async_report_run(
+        self, automation_id, config, alarm_entity, calls, errors
+    ):
+        """Wait for the calls of a run and log whether they succeeded."""
+        results = await asyncio.gather(*calls, return_exceptions=True)
+        for result in results:
+            if isinstance(result, Exception):
+                _LOGGER.error(
+                    "Execution of action %s failed, reason: %s",
+                    automation_id,
+                    result,
+                )
+                errors.append(str(result) or type(result).__name__)
+        kind = (
+            "notification" if config[CONF_TYPE] == const.ATTR_NOTIFICATION else "action"
+        )
+        name = config.get("name") or automation_id
+        if errors:
+            message = f"{kind} failed: {name} (reason: {errors[0]})"
+        else:
+            message = f"{kind} {'sent' if kind == 'notification' else 'done'}: {name}"
+        self.hass.bus.async_fire(
+            f"{const.DOMAIN}_activity",
+            {
+                "name": getattr(alarm_entity, "name", None) or const.NAME,
+                "entity_id": alarm_entity.entity_id,
+                "message": message,
+            },
+        )
 
     async def _process_service_data(
         self, obj, alarm_entity, depth: int = 0, max_depth: int = 10

@@ -8,7 +8,10 @@ from typing import Any
 import pytest
 from homeassistant.const import ATTR_SERVICE, CONF_SERVICE_DATA
 from homeassistant.helpers.dispatcher import async_dispatcher_send
-from pytest_homeassistant_custom_component.common import async_mock_service
+from pytest_homeassistant_custom_component.common import (
+    async_mock_service,
+    async_capture_events,
+)
 
 from custom_components.alarmo_plus import const
 from custom_components.alarmo_plus.sensors import STATE_OPEN
@@ -190,11 +193,18 @@ async def test_async_execute_automation_processes_service_data(hass: Any) -> Non
         arm_mode="armed_away",
         changed_by="Alice",
         delay=15,
+        entity_id="alarm_control_panel.test",
+        name="Test",
     )
+    activity = async_capture_events(hass, f"{const.DOMAIN}_activity")
 
     await handler.async_execute_automation("auto_1", alarm_entity)
     await hass.async_block_till_done()
 
+    assert [e.data["message"] for e in activity] == [
+        "notification sent: Test Automation"
+    ]
+    assert activity[0].data["entity_id"] == "alarm_control_panel.test"
     assert len(calls) == 1
     data = calls[0].data
     assert data["message"] == "Hello Alice"
@@ -369,3 +379,32 @@ async def test_notification_fires_per_area_without_master(
     )
     await hass.async_block_till_done()
     assert "notify_2" in calls
+
+
+@pytest.mark.asyncio
+async def test_failed_action_is_logged_with_its_reason(hass: Any) -> None:
+    """A call that fails (here an unknown service) says so in the logbook."""
+    automations = {
+        "auto_1": {
+            "automation_id": "auto_1",
+            "type": "action",
+            "name": "Siren",
+            "triggers": [],
+            "actions": [{ATTR_SERVICE: "test.missing", CONF_SERVICE_DATA: {}}],
+            "enabled": True,
+        }
+    }
+    hass.data[const.DOMAIN] = {
+        "coordinator": _DummyCoordinator(_DummyStore(automations=automations)),
+        "areas": {},
+        "master": None,
+    }
+    handler = AutomationHandler(hass)
+    activity = async_capture_events(hass, f"{const.DOMAIN}_activity")
+    alarm_entity = SimpleNamespace(entity_id="alarm_control_panel.test", name="Test")
+
+    await handler.async_execute_automation("auto_1", alarm_entity)
+    await hass.async_block_till_done()
+
+    assert len(activity) == 1
+    assert activity[0].data["message"].startswith("action failed: Siren (reason: ")

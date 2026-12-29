@@ -1144,8 +1144,10 @@
         "description": "Active ou désactive toute la fonction."
       },
       "lights": {
-        "heading": "Lampes et prises",
-        "description": "Les lampes ou prises qui montrent l'état. Vous pouvez en choisir plusieurs : les lampes couleur prennent la couleur (fixe ou clignotante), les lampes sans couleur et les prises clignotent. Ensuite chacune revient exactement à son état d'avant (allumée ou éteinte, luminosité et couleur)."
+        "heading": "Lampes et prises par défaut",
+        "description": "Les lampes ou prises qui montrent l'état, pour tous les états qui n'ont pas leur propre liste (ci-dessous). Peut rester vide si chaque état a ses lampes. Les lampes couleur prennent la couleur (fixe ou clignotante), les lampes sans couleur et les prises restent allumées ou clignotent, au choix pour chaque état. Ensuite chacune revient exactement à son état d'avant (allumée ou éteinte, luminosité et couleur).",
+        "state": "Lampes de cet état",
+        "state_default": "Lampes par défaut"
       },
       "duration": {
         "heading": "Durée (secondes)",
@@ -1201,6 +1203,11 @@
         "steady": "Couleur fixe",
         "blink": "Clignotent en couleur"
       },
+      "effect_plain": {
+        "heading": "Lampes sans couleur",
+        "steady": "Allumées en continu",
+        "blink": "Clignotent"
+      },
       "length": {
         "heading": "Durée",
         "duration": "Durée réglée",
@@ -1209,6 +1216,8 @@
       "summary": {
         "all_blink_count": "Toutes les lampes clignotent {count} fois (dans la couleur pour les lampes couleur)",
         "all_blink_stay": "Toutes les lampes clignotent (dans la couleur pour les lampes couleur)",
+        "blink_others_lit_count": "Les lampes couleur clignotent {count} fois dans la couleur ; les lampes sans couleur restent allumées",
+        "blink_others_lit_stay": "Les lampes couleur clignotent dans la couleur ; les lampes sans couleur restent allumées",
         "steady_others_blink_count": "Couleur fixe ; les lampes sans couleur clignotent {count} fois",
         "steady_others_blink_stay": "Couleur fixe ; les lampes sans couleur clignotent",
         "steady_others_lit": "Couleur fixe ; les lampes sans couleur restent allumées",

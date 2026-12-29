@@ -1144,8 +1144,10 @@
         "description": "Switch the whole feature on or off."
       },
       "lights": {
-        "heading": "Lamps and plugs",
-        "description": "The lamps or plugs that show the state. Several can be chosen: colour lamps take the colour (steady or flashing), lamps without colour and plugs flash. Afterwards each goes back exactly to what it was (on or off, brightness and colour)."
+        "heading": "Default lamps and plugs",
+        "description": "The lamps or plugs that show the state, for every state without its own list (below). Can stay empty if each state has its lamps. Colour lamps take the colour (steady or flashing), lamps without colour and plugs stay lit or flash, as chosen for each state. Afterwards each goes back exactly to what it was (on or off, brightness and colour).",
+        "state": "Lamps of this state",
+        "state_default": "Default lamps"
       },
       "duration": {
         "heading": "Duration (seconds)",
@@ -1201,6 +1203,11 @@
         "steady": "Steady colour",
         "blink": "Flash in colour"
       },
+      "effect_plain": {
+        "heading": "Lamps without colour",
+        "steady": "Stay lit",
+        "blink": "Flash"
+      },
       "length": {
         "heading": "How long",
         "duration": "Set duration",
@@ -1209,6 +1216,8 @@
       "summary": {
         "all_blink_count": "All lamps flash {count} times (in the colour for colour lamps)",
         "all_blink_stay": "All lamps flash (in the colour for colour lamps)",
+        "blink_others_lit_count": "Colour lamps flash {count} times in the colour; lamps without colour stay lit",
+        "blink_others_lit_stay": "Colour lamps flash in the colour; lamps without colour stay lit",
         "steady_others_blink_count": "Steady colour; lamps without colour flash {count} times",
         "steady_others_blink_stay": "Steady colour; lamps without colour flash",
         "steady_others_lit": "Steady colour; lamps without colour just stay on",

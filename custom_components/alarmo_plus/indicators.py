@@ -79,6 +79,10 @@ DEFAULT_CONFIG: dict[str, Any] = {
             "only_from": [],
             # colour lamps flash in colour too, instead of a steady colour
             "blink_color": False,
+            # lamps without colour flash (otherwise they just stay lit)
+            "blink_plain": True,
+            # lamps of this state (empty = the default lamps)
+            "lights": [],
             # stay lit (or keep flashing) until the next state change of the alarm
             "until_change": False,
         }
@@ -223,7 +227,9 @@ class IndicatorManager:
         settings = self.config["states"].get(state)
         if not settings or (not settings["enabled"] and not test):
             return "state_disabled"
-        lights = [e for e in self.config["lights"] if self.hass.states.get(e)]
+        # a state with its own lamps uses them, otherwise the default ones
+        chosen = settings.get("lights") or self.config["lights"]
+        lights = [e for e in chosen if self.hass.states.get(e)]
         if not lights:
             return "no_lights"
         # remember what each lamp was doing, but only once per series of
@@ -237,16 +243,18 @@ class IndicatorManager:
         rgb = hex_to_rgb(settings["color"])
         blinks = int(settings.get("blinks", 0))
         blink_color = bool(settings.get("blink_color"))
+        blink_plain = bool(settings.get("blink_plain", True))
         # a test always ends by itself
         until_change = bool(settings.get("until_change")) and not test
         interval = float(self.config["blink_interval"])
         wait = int(self.config["duration"])
         for entity_id in lights:
             colour = self._has_colour(entity_id)
-            # a lamp without colour can only flash; a colour lamp flashes in its
-            # colour when asked to. Until the change, the number of flashes does
-            # not count: they flash until the alarm changes state.
-            if (blinks or until_change) and (not colour or blink_color):
+            # a lamp without colour flashes or stays lit as chosen; a colour lamp
+            # flashes in its colour when asked to. Until the change, the number
+            # of flashes does not count: they flash until the alarm changes state.
+            flashes = blink_color if colour else blink_plain
+            if (blinks or until_change) and flashes:
                 self.hass.async_create_task(
                     self._async_blink(
                         entity_id,

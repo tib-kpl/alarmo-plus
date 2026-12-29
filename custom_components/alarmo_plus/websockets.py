@@ -711,6 +711,10 @@ class AlarmoIndicatorsView(HomeAssistantView):
                             vol.Coerce(int), vol.Range(min=0, max=30)
                         ),
                         vol.Optional("blink_color"): cv.boolean,
+                        vol.Optional("blink_plain"): cv.boolean,
+                        vol.Optional("lights"): vol.All(
+                            cv.ensure_list, vol.Unique(), [cv.entity_id]
+                        ),
                         vol.Optional("until_change"): cv.boolean,
                     }
                 },

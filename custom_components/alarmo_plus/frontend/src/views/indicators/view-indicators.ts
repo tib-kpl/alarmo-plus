@@ -125,6 +125,18 @@ export class AlarmViewIndicators extends SubscribeMixin(LitElement) {
         this.saveState(state, { blink_color: ev.detail.value === 'blink' });
       }}
           ></alarmo-select>
+          <alarmo-select
+            class="effect"
+            .hass=${this.hass}
+            label="${this.t('effect_plain.heading')}"
+            .items=${['steady', 'blink'].map(e => ({ value: e, name: this.t(`effect_plain.${e}`) }))}
+            .value=${settings.blink_plain ? 'blink' : 'steady'}
+            ?disabled=${off}
+            @value-changed=${(ev: CustomEvent) => {
+        ev.stopPropagation();
+        this.saveState(state, { blink_plain: ev.detail.value === 'blink' });
+      }}
+          ></alarmo-select>
           ${canStay
         ? html`
                 <alarmo-select
@@ -156,9 +168,25 @@ export class AlarmViewIndicators extends SubscribeMixin(LitElement) {
         })}
           ></ha-input>
         `}
-          <ha-button appearance="plain" ?disabled=${!cfg.lights.length} @click=${() => this.test(state)}>
+          <ha-button
+            appearance="plain"
+            ?disabled=${!(settings.lights.length || cfg.lights.length)}
+            @click=${() => this.test(state)}
+          >
             ${this.t('test')}
           </ha-button>
+          <alarmo-selector
+            class="state-lights"
+            .hass=${this.hass}
+            .items=${this.lightOptions()}
+            .value=${settings.lights || []}
+            label=${(settings.lights || []).length ? this.t('lights.state') : this.t('lights.state_default')}
+            showSearch
+            @value-changed=${(ev: CustomEvent) => {
+        ev.stopPropagation();
+        this.saveState(state, { lights: ev.detail.value as string[] });
+      }}
+          ></alarmo-selector>
         </div>
       `}
       ${state === 'disarmed' ? this.renderOnlyFrom() : ''}
@@ -172,7 +200,11 @@ export class AlarmViewIndicators extends SubscribeMixin(LitElement) {
     }
     const stay = settings.until_change && INDICATOR_UNTIL_CHANGE_STATES.includes(state);
     const blinking = stay || settings.blinks > 0;
-    const what = settings.blink_color && blinking ? 'all_blink' : blinking ? 'steady_others_blink' : 'steady_others_lit';
+    const colourFlash = settings.blink_color && blinking;
+    const plainFlash = settings.blink_plain && blinking;
+    const what = colourFlash
+      ? plainFlash ? 'all_blink' : 'blink_others_lit'
+      : plainFlash ? 'steady_others_blink' : 'steady_others_lit';
     const how = what === 'steady_others_lit' ? '' : stay ? '_stay' : '_count';
     return this.t(`summary.${what}${how}`).replace('{count}', String(settings.blinks))
       + this.t(stay ? 'summary.until_change' : 'summary.timed');
@@ -332,6 +364,9 @@ export class AlarmViewIndicators extends SubscribeMixin(LitElement) {
       alarmo-select.length {
         flex: 0 0 220px;
         width: 220px;
+      }
+      alarmo-selector.state-lights {
+        flex: 1 1 100%;
       }
       .state-controls.narrow alarmo-select.effect,
       .state-controls.narrow alarmo-select.length {

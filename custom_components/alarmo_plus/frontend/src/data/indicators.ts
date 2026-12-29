@@ -23,6 +23,8 @@ export interface IndicatorStateConfig {
   blinks: number;
   only_from: string[];
   blink_color: boolean;
+  blink_plain: boolean;
+  lights: string[];
   until_change: boolean;
 }
 

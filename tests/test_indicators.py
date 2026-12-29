@@ -63,6 +63,8 @@ def test_defaults_are_filled_in():
         "blinks": 3,
         "only_from": [],
         "blink_color": False,
+        "blink_plain": True,
+        "lights": [],
         "until_change": False,
     }
     assert config["states"]["triggered"]["color"] == "#ff0000"
@@ -354,3 +356,34 @@ async def test_until_change_flashes_even_with_no_count():
     # the white lamp flashes, the colour lamp (steady colour) just takes the colour
     assert len(started) == 1
     assert [c[3]["entity_id"] for c in hass.services.calls] == ["light.b"]
+
+
+async def test_state_lights_replace_the_default_ones():
+    """A state with its own lamps uses them; the others use the default list."""
+    states = {"light.a": _light("off"), "light.b": _light("off")}
+    manager, hass = _manager(states)
+    manager.config["lights"] = ["light.a"]
+    manager.config["states"]["armed_away"]["lights"] = ["light.b"]
+    with patch(
+        "custom_components.alarmo_plus.indicators.async_call_later",
+        return_value=lambda: None,
+    ):
+        await manager.async_indicate("armed_away")
+        assert {c[3]["entity_id"] for c in hass.services.calls} == {"light.b"}
+        hass.services.calls.clear()
+        await manager.async_indicate("disarmed")
+    assert {c[3]["entity_id"] for c in hass.services.calls} == {"light.a"}
+
+
+async def test_plain_lamp_stays_lit_when_not_asked_to_flash():
+    """blink_plain off: a lamp without colour is just switched on."""
+    states = {"light.a": _light("off", supported_color_modes=["brightness"])}
+    manager, hass = _manager(states)
+    manager.config["lights"] = ["light.a"]
+    manager.config["states"]["triggered"]["blink_plain"] = False
+    with patch(
+        "custom_components.alarmo_plus.indicators.async_call_later",
+        return_value=lambda: None,
+    ):
+        await manager.async_indicate("triggered")
+    assert [c[1] for c in hass.services.calls] == ["turn_on"]

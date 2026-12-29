@@ -1194,6 +1194,7 @@
         "description": "For flashing lamps: how long they stay on and then off at each flash."
       },
       "blinks": "Flashes",
+      "blinks_count": "Number of flashes",
       "only_from": {
         "heading": "Only when leaving these modes",
         "description": "Empty: the \"Disarmed\" colour is shown at every disarm. Choose for example \"Away\" to see it only when you come home: disarming from Home or Night then lights nothing. Also counts when the alarm was triggered in between.",

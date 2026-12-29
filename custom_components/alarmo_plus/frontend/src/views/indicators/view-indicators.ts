@@ -125,6 +125,12 @@ export class AlarmViewIndicators extends SubscribeMixin(LitElement) {
       }}
       ></alarmo-select>
     `;
+    const row = (heading: string, control: unknown) => html`
+      <alarmo-settings-row .narrow=${this.narrow}>
+        <span slot="heading">${heading}</span>
+        ${control}
+      </alarmo-settings-row>
+    `;
     const options = (group: string, keys: string[]) => keys.map(e => ({ value: e, name: this.t(`${group}.${e}`) }));
     // line 1: name, what the lamps will do, test and the on/off switch; then, only
     // when the state is on, its settings in the order of the questions they answer:
@@ -155,81 +161,101 @@ export class AlarmViewIndicators extends SubscribeMixin(LitElement) {
       ${off
         ? ''
         : html`
-            <div class="state-controls ${this.narrow ? 'narrow' : ''}">
-              ${select(
-          'scope',
+            <div class="state-settings ${this.narrow ? 'narrow' : ''}">
+              ${row(
           this.t('lights.state_heading'),
-          ['default', 'own'].map(e => ({ value: e, name: this.t(`lights.state_${e}`) })),
-          own ? 'own' : 'default',
-          value => this.setOwnLights(state, value === 'own')
-        )}
-              <span class="swatch" title="${this.t('color')}" style="background: ${settings.color}">
-                <input
-                  type="color"
-                  aria-label="${this.t('color')}"
-                  .value=${settings.color}
-                  @change=${(ev: Event) => this.saveState(state, { color: (ev.target as HTMLInputElement).value })}
-                />
-              </span>
-            </div>
-            ${own
-        ? html`
-                  <div class="state-lights">
-                    <alarmo-selector
-                      .hass=${this.hass}
-                      .items=${this.lightOptions()}
-                      .value=${settings.lights || []}
-                      label=${this.t('lights.state')}
-                      showSearch
-                      @value-changed=${(ev: CustomEvent) => {
-            ev.stopPropagation();
-            this.saveState(state, { lights: ev.detail.value as string[] });
-          }}
-                    ></alarmo-selector>
+          html`
+                  <div class="lamps">
+                    ${select(
+            'scope',
+            this.t('lights.state_heading'),
+            ['default', 'own'].map(e => ({ value: e, name: this.t(`lights.state_${e}`) })),
+            own ? 'own' : 'default',
+            value => this.setOwnLights(state, value === 'own')
+          )}
+                    ${own
+              ? html`
+                          <alarmo-selector
+                            .hass=${this.hass}
+                            .items=${this.lightOptions()}
+                            .value=${settings.lights || []}
+                            label=${this.t('lights.state')}
+                            showSearch
+                            @value-changed=${(ev: CustomEvent) => {
+                ev.stopPropagation();
+                this.saveState(state, { lights: ev.detail.value as string[] });
+              }}
+                          ></alarmo-selector>
+                        `
+              : ''}
                   </div>
                 `
-        : ''}
-            <div class="state-controls ${this.narrow ? 'narrow' : ''}">
-              ${select(
-          'effect',
-          this.t('effect.heading'),
-          options('effect', ['steady', 'blink']),
-          settings.blink_color ? 'blink' : 'steady',
-          value => this.saveState(state, { blink_color: value === 'blink' })
         )}
-              ${select(
-          'effect',
+              ${row(
+          this.t('color'),
+          html`
+                  <label class="color-field" title="${this.t('color')}">
+                    <span class="color-bar" style="background: ${settings.color}"></span>
+                    <input
+                      type="color"
+                      .value=${settings.color}
+                      @change=${(ev: Event) => this.saveState(state, { color: (ev.target as HTMLInputElement).value })}
+                    />
+                  </label>
+                `
+        )}
+              ${row(
+          this.t('effect.heading'),
+          select(
+            'effect',
+            this.t('effect.heading'),
+            options('effect', ['steady', 'blink']),
+            settings.blink_color ? 'blink' : 'steady',
+            value => this.saveState(state, { blink_color: value === 'blink' })
+          )
+        )}
+              ${row(
           this.t('effect_plain.heading'),
-          options('effect_plain', ['steady', 'blink']),
-          settings.blink_plain ? 'blink' : 'steady',
-          value => this.saveState(state, { blink_plain: value === 'blink' })
+          select(
+            'effect',
+            this.t('effect_plain.heading'),
+            options('effect_plain', ['steady', 'blink']),
+            settings.blink_plain ? 'blink' : 'steady',
+            value => this.saveState(state, { blink_plain: value === 'blink' })
+          )
         )}
               ${canStay
-        ? select(
-          'length',
+        ? row(
           this.t('length.heading'),
-          options('length', ['duration', 'until_change']),
-          settings.until_change ? 'until_change' : 'duration',
-          value => this.saveState(state, { until_change: value === 'until_change' })
+          select(
+            'length',
+            this.t('length.heading'),
+            options('length', ['duration', 'until_change']),
+            settings.until_change ? 'until_change' : 'duration',
+            value => this.saveState(state, { until_change: value === 'until_change' })
+          )
         )
         : ''}
               ${stays || !(settings.blink_color || settings.blink_plain)
         ? ''
-        : html`
-                    <ha-input
-                      class="blinks"
-                      type="number"
-                      label="${this.t('blinks')}"
-                      value=${String(settings.blinks)}
-                      @change=${(ev: Event) =>
-            this.saveState(state, {
-              blinks: Math.max(0, Math.min(30, Math.round(Number((ev.target as HTMLInputElement).value) || 0))),
-            })}
-                    ></ha-input>
-                  `}
+        : row(
+          this.t('blinks_count'),
+          html`
+                      <ha-input
+                        type="number"
+                        label="${this.t('blinks_count')}"
+                        value=${String(settings.blinks)}
+                        @change=${(ev: Event) =>
+              this.saveState(state, {
+                blinks: Math.max(0, Math.min(30, Math.round(Number((ev.target as HTMLInputElement).value) || 0))),
+              })}
+                      ></ha-input>
+                    `
+        )}
+              ${state === 'disarmed' ? this.renderOnlyFrom() : ''}
             </div>
           `}
-      ${state === 'disarmed' ? this.renderOnlyFrom() : ''}
+      ${state === 'disarmed' && off ? this.renderOnlyFrom() : ''}
     `;
   }
 
@@ -258,7 +284,7 @@ export class AlarmViewIndicators extends SubscribeMixin(LitElement) {
       `;
     }
     return html`
-      <alarmo-settings-row .narrow=${this.narrow} class="nested">
+      <alarmo-settings-row .narrow=${this.narrow}>
         <span slot="heading">${this.t('only_from.heading')}</span>
         <span slot="description">${this.t('only_from.description')}</span>
         <alarmo-selector
@@ -283,7 +309,7 @@ export class AlarmViewIndicators extends SubscribeMixin(LitElement) {
     const cfg = this.config;
 
     return html`
-      <ha-card header="${this.t('heading')}">
+      <ha-card header="${this.t('heading')}" class="${this.narrow ? 'narrow' : ''}">
         <div class="card-content">${this.t('description')}</div>
         ${!cfg.enabled
         ? html`
@@ -364,7 +390,7 @@ export class AlarmViewIndicators extends SubscribeMixin(LitElement) {
         </alarmo-settings-row>
       </ha-card>
 
-      <ha-card header="${this.t('states.title')}">
+      <ha-card header="${this.t('states.title')}" class="${this.narrow ? 'narrow' : ''}">
         <div class="card-content">${this.t('states.description')}</div>
         ${INDICATOR_STATES.map(state => this.renderState(state))}
       </ha-card>
@@ -378,14 +404,38 @@ export class AlarmViewIndicators extends SubscribeMixin(LitElement) {
         color: var(--secondary-text-color);
         padding-top: 0;
       }
-      /* the settings of a state, under its name, left-aligned so that the
-         columns line up from one state to the next */
-      .state-controls {
+      /* the settings of a state: one labelled row each (label on the left, control
+         on the right like the settings above), grouped under the state's name */
+      .state-settings {
+        margin: 0 16px 12px;
+        border-left: 3px solid var(--divider-color);
+        --alarmo-row-padding: 4px 0 4px 16px;
+      }
+      .state-settings alarmo-settings-row {
+        min-height: 0;
+      }
+      /* every control of the page has the same width (the whole width on a phone) */
+      ha-card alarmo-settings-row > alarmo-select,
+      ha-card alarmo-settings-row > alarmo-selector,
+      ha-card alarmo-settings-row > ha-input,
+      .lamps,
+      .color-field {
+        width: 260px;
+        max-width: 100%;
+        min-width: 0;
+      }
+      ha-card.narrow alarmo-settings-row > alarmo-select,
+      ha-card.narrow alarmo-settings-row > alarmo-selector,
+      ha-card.narrow alarmo-settings-row > ha-input,
+      ha-card.narrow .lamps,
+      ha-card.narrow .color-field {
+        width: 100%;
+      }
+      /* the choice of lamps, with its picker right under it when they are the state's own */
+      .lamps {
         display: flex;
-        align-items: center;
-        flex-wrap: wrap;
-        gap: 12px;
-        padding: 0 16px 12px;
+        flex-direction: column;
+        gap: 8px;
       }
       alarmo-settings-row.state-row {
         min-height: 0;
@@ -394,68 +444,29 @@ export class AlarmViewIndicators extends SubscribeMixin(LitElement) {
       alarmo-settings-row.state-row.open {
         --alarmo-row-padding: 16px 16px 12px;
       }
-      ha-input.blinks {
-        flex: 0 0 110px;
-        width: 110px;
-        min-width: 0;
-        max-width: 110px;
-      }
-      alarmo-select.effect,
-      alarmo-select.length {
-        flex: 0 0 220px;
-        width: 220px;
-      }
-      alarmo-select.scope {
-        flex: 0 0 220px;
-        width: 220px;
-      }
-      .state-controls.narrow alarmo-select.scope {
-        flex: 1 1 160px;
-        width: auto;
-      }
       .row-actions {
         display: flex;
         align-items: center;
         gap: 8px;
       }
-      /* the lamps of one state, under its settings and indented like them */
-      .state-lights {
-        padding: 0 16px 12px;
-        max-width: 440px;
-      }
-      .state-controls.narrow alarmo-select.effect,
-      .state-controls.narrow alarmo-select.length {
-        flex: 1 1 160px;
-        width: auto;
-      }
-      /* the "only after" setting belongs to the Disarmed row just above */
-      alarmo-settings-row.nested {
-        border-top: none;
-        margin-left: 32px;
-        padding-top: 0;
-        border-left: 3px solid var(--divider-color);
-      }
-      .nested-note {
-        margin: 0 16px 16px 48px;
-        color: var(--secondary-text-color);
-        font-style: italic;
-      }
-      /* iOS draws no swatch in a restyled colour input: the colour is painted by
-         the wrapper and the (invisible) input on top of it opens the picker. */
-      .swatch {
+      /* the colour as a bar; the (invisible) colour input on top opens the picker,
+         which also works on iOS where a restyled colour input shows no colour */
+      .color-field {
         position: relative;
-        display: inline-block;
-        flex: none;
-        width: 44px;
-        height: 32px;
+        display: block;
+        box-sizing: border-box;
+        height: 40px;
+        padding: 6px;
         border: 1px solid var(--divider-color);
-        border-radius: 6px;
-        overflow: hidden;
+        border-radius: 8px;
+        cursor: pointer;
       }
-      .swatch[data-disabled] {
-        opacity: 0.4;
+      .color-bar {
+        display: block;
+        height: 100%;
+        border-radius: 4px;
       }
-      .swatch input[type='color'] {
+      .color-field input[type='color'] {
         position: absolute;
         inset: 0;
         width: 100%;
@@ -466,8 +477,10 @@ export class AlarmViewIndicators extends SubscribeMixin(LitElement) {
         opacity: 0;
         cursor: pointer;
       }
-      .swatch input[type='color']:disabled {
-        cursor: default;
+      .nested-note {
+        margin: 0 16px 16px 19px;
+        color: var(--secondary-text-color);
+        font-style: italic;
       }
     `,
   ];

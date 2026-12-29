@@ -1194,6 +1194,7 @@
         "description": "Pour les lampes qui clignotent : durée d'allumage puis d'extinction à chaque clignotement."
       },
       "blinks": "Clignot.",
+      "blinks_count": "Nombre de clignotements",
       "only_from": {
         "heading": "Seulement en sortant de ces modes",
         "description": "Vide : la couleur « Désarmée » s'affiche à chaque désarmement. Choisissez par exemple « Absence » pour ne la voir qu'en rentrant : désarmer depuis Présence ou Nuit n'allume alors rien. Compte aussi si l'alarme s'est déclenchée entre-temps.",

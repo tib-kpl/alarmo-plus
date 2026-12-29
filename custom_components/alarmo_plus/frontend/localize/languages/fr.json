@@ -38,7 +38,7 @@
       "title": "Accueil"
     },
     "general": {
-      "title": "Généraux",
+      "title": "Réglages",
       "cards": {
         "general": {
           "description": "Ce panneau définit les paramètres globaux de l'alarme.",
@@ -63,7 +63,8 @@
           "actions": {
             "setup_mqtt": "Configuration MQTT",
             "setup_master": "Configuration pricipale"
-          }
+          },
+          "title": "Réglages de l'alarme"
         },
         "modes": {
           "title": "Modes",
@@ -227,9 +228,10 @@
       },
       "tabs": {
         "home": "Accueil",
-        "general": "Général",
+        "general": "Alarme",
         "modes": "Modes",
-        "areas": "Zones"
+        "areas": "Zones",
+        "access": "Accès"
       }
     },
     "sensors": {

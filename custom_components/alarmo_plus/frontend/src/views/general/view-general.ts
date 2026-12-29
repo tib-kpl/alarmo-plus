@@ -78,8 +78,13 @@ export class AlarmViewGeneral extends SubscribeMixin(LitElement) {
     `;
   }
 
+  /** Home Assistant users who are not administrators (they need to be given access). */
+  private accessCandidates() {
+    return this.haUsers.filter(u => !u.system_generated && !u.group_ids.includes('system-admin'));
+  }
+
   private renderAccessCard() {
-    const candidates = this.haUsers.filter(u => !u.system_generated && !u.group_ids.includes('system-admin'));
+    const candidates = this.accessCandidates();
     if (!candidates.length) return '';
     const t = (k: string) => localize(`panels.general.cards.panel_access.${k}`, this.hass!.language);
     const allowed = this.config?.panel_users || [];
@@ -153,29 +158,32 @@ export class AlarmViewGeneral extends SubscribeMixin(LitElement) {
         ></area-editor-card>
       `;
     } else {
-      const tabs = ['general', 'modes', 'areas'];
+      // one card per tab; "access" only when there is someone to give access to
+      const tabs = ['general', 'modes', 'areas', ...(this.accessCandidates().length ? ['access'] : [])];
+      const activeTab = tabs.includes(this.activeTab) ? this.activeTab : 'general';
       return html`
         <ha-tab-group @wa-tab-show=${(ev: CustomEvent) => (this.activeTab = ev.detail.name)}>
           ${tabs.map(
             key => html`
-              <ha-tab-group-tab slot="nav" panel="${key}" .active=${this.activeTab === key}>
+              <ha-tab-group-tab slot="nav" panel="${key}" .active=${activeTab === key}>
                 ${localize(`panels.general.tabs.${key}`, this.hass!.language)}
               </ha-tab-group-tab>
             `
           )}
         </ha-tab-group>
 
-        ${this.activeTab == 'general' ? this.renderGeneralTab() : ''}
-        ${this.activeTab == 'modes' ? html`<alarm-mode-card .hass=${this.hass} .narrow=${this.narrow}></alarm-mode-card>` : ''}
-        ${this.activeTab == 'areas' ? html`<area-config-card .hass=${this.hass} .narrow=${this.narrow}></area-config-card>` : ''}
+        ${activeTab == 'general' ? this.renderGeneralTab() : ''}
+        ${activeTab == 'modes' ? html`<alarm-mode-card .hass=${this.hass} .narrow=${this.narrow}></alarm-mode-card>` : ''}
+        ${activeTab == 'areas' ? html`<area-config-card .hass=${this.hass} .narrow=${this.narrow}></area-config-card>` : ''}
+        ${activeTab == 'access' ? this.renderAccessCard() : ''}
       `;
     }
   }
 
   private renderGeneralTab() {
     return html`
-        ${this.renderImportCard()} ${this.renderAccessCard()}
-        <ha-card header="${localize('panels.general.title', this.hass!.language)}">
+        ${this.renderImportCard()}
+        <ha-card header="${localize('panels.general.cards.general.title', this.hass!.language)}">
           <div class="card-content">
             ${localize('panels.general.cards.general.description', this.hass!.language)}
           </div>

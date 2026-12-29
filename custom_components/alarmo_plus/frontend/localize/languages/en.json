@@ -38,7 +38,7 @@
       "title": "Home"
     },
     "general": {
-      "title": "General",
+      "title": "Settings",
       "cards": {
         "general": {
           "description": "This panel defines some global settings for the alarm.",
@@ -63,7 +63,8 @@
           "actions": {
             "setup_mqtt": "MQTT Configuration",
             "setup_master": "Master Configuration"
-          }
+          },
+          "title": "Alarm settings"
         },
         "modes": {
           "title": "Modes",
@@ -227,9 +228,10 @@
       },
       "tabs": {
         "home": "Home",
-        "general": "General",
+        "general": "Alarm",
         "modes": "Modes",
-        "areas": "Areas"
+        "areas": "Areas",
+        "access": "Access"
       }
     },
     "sensors": {

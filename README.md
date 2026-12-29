@@ -58,7 +58,7 @@
 
 ### Captures d'écran / Screenshots
 
-Menu vertical, et page d'accueil : état et commande de chaque zone (sans code pour un administrateur, compte à rebours des délais), capteurs à surveiller, ouverts ou mis de côté, simulation de présence, activité et historique avec les actions et notifications exécutées / Side menu, and the home page: state and control of each area (no code for an administrator, countdown of the delays), sensors to watch, open or put aside, presence simulation, activity and history with the actions and notifications that ran:
+Menu vertical, et page d'accueil : état et commande de chaque zone (sans code pour un administrateur, compte à rebours des délais), capteurs à surveiller, ouverts ou mis de côté, simulation de présence, frise de l'état de chaque zone sur 24 heures ou 7 jours (part du temps armée, déclenchements, échecs, actions et notifications), historique / Side menu, and the home page: state and control of each area (no code for an administrator, countdown of the delays), sensors to watch, open or put aside, presence simulation, timeline of each area's state over 24 hours or 7 days (share of time armed, triggers, failures, actions and notifications), history:
 
 ![Accueil](screenshots/alarmo-plus-accueil.png)
 

@@ -412,7 +412,7 @@
             },
             "silent": {
               "heading": "Silent trigger",
-              "description": "When this sensor triggers the alarm, the alarm is silent: actions set to \"only normal alarms\" are not run. Use the \"Silent alarms\" option of your actions to choose what happens."
+              "description": "When this sensor triggers the alarm, the alarm is silent: the sirens of the Sirens tab do not sound, and actions set to \"only normal alarms\" are not run. If a normal sensor triggers afterwards, the alarm becomes audible. Use the \"Silent alarms\" option of your actions to choose what happens."
             }
           },
           "actions": {
@@ -1218,6 +1218,70 @@
         "off_disarmed": "Off: nothing is shown when disarming, whatever the mode before."
       },
       "color": "Colour"
+    },
+    "sirens": {
+      "title": "Sirens",
+      "heading": "Sirens",
+      "description": "The chosen sirens sound when the alarm is triggered, and stop when no area is triggered any more: alarm disarmed, or back to armed at the end of the trigger time. A silent alarm (triggered by silent sensors only) does not sound them; if a normal sensor triggers afterwards, they start. Only the sirens Alarmo switched on are switched off.",
+      "disabled_warning": "The sirens are switched off: they do not sound when the alarm is triggered. The Test button works anyway. Switch on \"Use the sirens\" to use them.",
+      "enabled": {
+        "heading": "Use the sirens",
+        "description": "Switches the whole feature on or off. Switching it off while they sound stops them."
+      },
+      "sirens": {
+        "heading": "Sirens",
+        "description": "The sirens to sound. Plugs and switches (switch, input_boolean) can be chosen too: they are switched on, then off."
+      },
+      "areas": {
+        "heading": "Areas",
+        "description": "The areas whose alarm sounds the sirens. Empty: every area. They stop when none of these areas is triggered any more.",
+        "all": "All areas"
+      },
+      "max_minutes": {
+        "heading": "Maximum duration (minutes)",
+        "description": "Stops the sirens after this time even if the alarm is still triggered. 0: they sound until the alarm stops. Outdoor sirens are often limited by law (3 minutes in France)."
+      },
+      "volume": {
+        "heading": "Volume (%)",
+        "description": "For sirens whose volume can be set. Empty: the siren's own setting.",
+        "default": "Siren's setting"
+      },
+      "actions": {
+        "test": "Test for 3 seconds",
+        "stop": "Stop the sirens",
+        "results": {
+          "started": "The sirens sound for 3 seconds.",
+          "no_sirens": "No siren available.",
+          "alarm_active": "The alarm is already sounding the sirens.",
+          "stopped": "Sirens stopped.",
+          "not_active": "No siren switched on by Alarmo."
+        }
+      },
+      "status": {
+        "sounding": "The sirens are sounding (alarm triggered)",
+        "testing": "Testing the sirens"
+      },
+      "last_event": {
+        "title": "Last activity",
+        "none": "No siren activity since Home Assistant started.",
+        "actions": {
+          "started": "sirens on",
+          "stopped": "sirens stopped",
+          "ignored": "ignored"
+        },
+        "reasons": {
+          "triggered": "alarm triggered",
+          "test": "test",
+          "disabled": "the sirens are switched off",
+          "silent": "silent alarm",
+          "no_sirens": "no siren available",
+          "disarmed": "alarm disarmed",
+          "alarm_over": "trigger time over",
+          "max_duration": "maximum duration reached",
+          "test_over": "end of the test",
+          "manual": "stopped by hand"
+        }
+      }
     },
     "notifications": {
       "title": "Notifications"

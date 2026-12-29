@@ -11,6 +11,7 @@ import './views/actions/view-notifications.ts';
 import './views/presence/view-presence.ts';
 import './views/health/view-health.ts';
 import './views/indicators/view-indicators.ts';
+import './views/sirens/view-sirens.ts';
 
 import { commonStyle } from './styles';
 import { VERSION } from './const';
@@ -20,6 +21,7 @@ import { localize } from '../localize/localize';
 import { exportPath, getPath, Path } from './common/navigation';
 import { navigate } from './helpers';
 import {
+  mdiAlarmLight,
   mdiBellRing,
   mdiCog,
   mdiDialpad,
@@ -40,6 +42,7 @@ enum EMenuItems {
   Notifications = 'notifications',
   Health = 'health',
   Indicators = 'indicators',
+  Sirens = 'sirens',
   Presence = 'presence'
 }
 
@@ -52,6 +55,7 @@ const MENU_ICONS: Record<EMenuItems, string> = {
   [EMenuItems.Notifications]: mdiBellRing,
   [EMenuItems.Health]: mdiHeartPulse,
   [EMenuItems.Indicators]: mdiLightbulbOn,
+  [EMenuItems.Sirens]: mdiAlarmLight,
   [EMenuItems.Presence]: mdiHomeAccount,
 };
 
@@ -159,6 +163,10 @@ export class MyAlarmPanel extends LitElement {
       case 'indicators':
         return html`
           <alarm-view-indicators .hass=${this.hass} .narrow=${this.narrow} .path=${path}></alarm-view-indicators>
+        `;
+      case 'sirens':
+        return html`
+          <alarm-view-sirens .hass=${this.hass} .narrow=${this.narrow} .path=${path}></alarm-view-sirens>
         `;
       case 'notifications':
         return html`

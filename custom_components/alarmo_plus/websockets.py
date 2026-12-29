@@ -41,6 +41,7 @@ from .mqtt import (
     CONF_EVENT_TOPIC,
 )
 from .legacy import async_import_alarmo, async_legacy_available
+from .sirens import SIREN_DOMAINS
 from .helpers import omit
 from .sensors import (
     ATTR_GROUPS,
@@ -737,6 +738,60 @@ def websocket_get_indicators(hass, connection, msg):
     )
 
 
+class AlarmoSirensView(HomeAssistantView):
+    """Configuration of the sirens."""
+
+    url = "/api/alarmo_plus/sirens"
+    name = "api:alarmo_plus:sirens"
+
+    @RequestDataValidator(
+        vol.Schema(
+            {
+                vol.Optional("enabled"): cv.boolean,
+                vol.Optional("sirens"): vol.All(
+                    cv.ensure_list,
+                    vol.Unique(),
+                    [vol.All(cv.entity_id, cv.entity_domain(SIREN_DOMAINS))],
+                ),
+                vol.Optional("areas"): vol.All(cv.ensure_list, vol.Unique(), [str]),
+                vol.Optional("max_minutes"): vol.All(
+                    vol.Coerce(int), vol.Range(min=0, max=60)
+                ),
+                vol.Optional("volume"): vol.Any(
+                    None, vol.All(vol.Coerce(int), vol.Range(min=1, max=100))
+                ),
+            }
+        )
+    )
+    async def post(self, request, data):
+        """Handle config update request."""
+        if denied := _deny_view(self, request):
+            return denied
+        hass = request.app["hass"]
+        hass.data[const.DOMAIN]["sirens"].async_update_config(data)
+        async_dispatcher_send(hass, "alarmo_plus_update_frontend")
+        return self.json({"success": True})
+
+
+@require_panel_access
+@callback
+def websocket_get_sirens(hass, connection, msg):
+    """Publish the configuration and the status of the sirens."""
+    connection.send_result(msg["id"], hass.data[const.DOMAIN]["sirens"].as_dict())
+
+
+@require_panel_access
+@websocket_api.async_response
+async def websocket_sirens_action(hass, connection, msg):
+    """Test the sirens for a few seconds, or silence them."""
+    manager = hass.data[const.DOMAIN]["sirens"]
+    if msg["action"] == "test":
+        result = await manager.async_test()
+    else:
+        result = "stopped" if await manager.async_silence("manual") else "not_active"
+    connection.send_result(msg["id"], {"result": result})
+
+
 @require_panel_access
 @callback
 def websocket_get_presence(hass, connection, msg):
@@ -908,6 +963,7 @@ async def async_register_websockets(hass):
     hass.http.register_view(AlarmoPresenceImportView)
     hass.http.register_view(AlarmoImportView)
     hass.http.register_view(AlarmoIndicatorsView)
+    hass.http.register_view(AlarmoSirensView)
 
     async_register_command(hass, handle_subscribe_updates)
 
@@ -1095,6 +1151,25 @@ async def async_register_websockets(hass):
         websocket_get_indicators,
         websocket_api.BASE_COMMAND_MESSAGE_SCHEMA.extend(
             {vol.Required("type"): "alarmo_plus/indicators"}
+        ),
+    )
+    async_register_command(
+        hass,
+        "alarmo_plus/sirens",
+        websocket_get_sirens,
+        websocket_api.BASE_COMMAND_MESSAGE_SCHEMA.extend(
+            {vol.Required("type"): "alarmo_plus/sirens"}
+        ),
+    )
+    async_register_command(
+        hass,
+        "alarmo_plus/sirens_action",
+        websocket_sirens_action,
+        websocket_api.BASE_COMMAND_MESSAGE_SCHEMA.extend(
+            {
+                vol.Required("type"): "alarmo_plus/sirens_action",
+                vol.Required("action"): vol.In(["test", "stop"]),
+            }
         ),
     )
     async_register_command(

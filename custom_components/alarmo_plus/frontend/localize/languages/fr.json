@@ -412,7 +412,7 @@
             },
             "silent": {
               "heading": "Déclenchement silencieux",
-              "description": "Quand ce capteur déclenche l'alarme, elle est silencieuse : les actions réglées sur « alarmes normales seulement » ne s'exécutent pas. Utilisez l'option « Alarmes silencieuses » de vos actions pour choisir ce qui se passe."
+              "description": "Quand ce capteur déclenche l'alarme, elle est silencieuse : les sirènes de l'onglet « Sirènes » ne sonnent pas, et les actions réglées sur « alarmes normales seulement » ne s'exécutent pas. Si un capteur normal se déclenche ensuite, l'alarme devient sonore. Utilisez l'option « Alarmes silencieuses » de vos actions pour choisir ce qui se passe."
             }
           },
           "actions": {
@@ -1218,6 +1218,70 @@
         "off_disarmed": "Désactivé : rien ne s'affiche au désarmement, quel que soit le mode d'avant."
       },
       "color": "Couleur"
+    },
+    "sirens": {
+      "title": "Sirènes",
+      "heading": "Sirènes",
+      "description": "Les sirènes choisies sonnent quand l'alarme se déclenche, et s'arrêtent quand plus aucune zone n'est déclenchée : alarme désarmée, ou retour à l'état armé à la fin du temps de déclenchement. Une alarme silencieuse (déclenchée seulement par des capteurs silencieux) ne les fait pas sonner ; si un capteur normal se déclenche ensuite, elles se mettent à sonner. Seules les sirènes allumées par Alarmo sont éteintes.",
+      "disabled_warning": "Les sirènes sont désactivées : elles ne sonnent pas quand l'alarme se déclenche. Le bouton Tester fonctionne quand même. Activez « Utiliser les sirènes » pour qu'elles sonnent.",
+      "enabled": {
+        "heading": "Utiliser les sirènes",
+        "description": "Active ou désactive toute la fonction. Désactiver pendant qu'elles sonnent les arrête."
+      },
+      "sirens": {
+        "heading": "Sirènes",
+        "description": "Les sirènes à faire sonner. Vous pouvez aussi choisir des prises ou des interrupteurs (switch, input_boolean) : ils sont allumés puis éteints."
+      },
+      "areas": {
+        "heading": "Zones",
+        "description": "Les zones dont le déclenchement fait sonner les sirènes. Vide : toutes les zones. Elles s'arrêtent quand plus aucune de ces zones n'est déclenchée.",
+        "all": "Toutes les zones"
+      },
+      "max_minutes": {
+        "heading": "Durée maximale (minutes)",
+        "description": "Arrête les sirènes au bout de ce temps même si l'alarme est toujours déclenchée. 0 : elles sonnent jusqu'à l'arrêt de l'alarme. Pour une sirène extérieure, la réglementation limite souvent la durée (3 minutes en France)."
+      },
+      "volume": {
+        "heading": "Volume (%)",
+        "description": "Pour les sirènes qui permettent de régler le volume. Vide : le réglage de la sirène.",
+        "default": "Réglage de la sirène"
+      },
+      "actions": {
+        "test": "Tester 3 secondes",
+        "stop": "Arrêter les sirènes",
+        "results": {
+          "started": "Les sirènes sonnent pendant 3 secondes.",
+          "no_sirens": "Aucune sirène disponible.",
+          "alarm_active": "L'alarme fait déjà sonner les sirènes.",
+          "stopped": "Sirènes arrêtées.",
+          "not_active": "Aucune sirène allumée par Alarmo."
+        }
+      },
+      "status": {
+        "sounding": "Les sirènes sonnent (alarme déclenchée)",
+        "testing": "Test des sirènes en cours"
+      },
+      "last_event": {
+        "title": "Dernière activité",
+        "none": "Aucune activité des sirènes depuis le démarrage de Home Assistant.",
+        "actions": {
+          "started": "sirènes allumées",
+          "stopped": "sirènes arrêtées",
+          "ignored": "ignoré"
+        },
+        "reasons": {
+          "triggered": "alarme déclenchée",
+          "test": "test",
+          "disabled": "les sirènes sont désactivées",
+          "silent": "alarme silencieuse",
+          "no_sirens": "aucune sirène disponible",
+          "disarmed": "alarme désarmée",
+          "alarm_over": "fin du déclenchement",
+          "max_duration": "durée maximale atteinte",
+          "test_over": "fin du test",
+          "manual": "arrêtées à la main"
+        }
+      }
     },
     "notifications": {
       "title": "Notifications"

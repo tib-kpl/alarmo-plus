@@ -1153,7 +1153,7 @@
       },
       "duration": {
         "heading": "Durée (secondes)",
-        "description": "Combien de temps la couleur est affichée avant que les lampes reviennent à leur état précédent (sauf pour les états réglés « Jusqu'au changement d'état »)."
+        "description": "Combien de temps les lampes restent allumées (fixes) avant de revenir à leur état précédent. Des lampes qui clignotent vont jusqu'à la fin de leurs clignotements si c'est plus long, et les lampes fixes restent alors allumées avec elles. Sans effet pour les états réglés « Jusqu'au changement d'état »."
       },
       "brightness": {
         "heading": "Luminosité (%)",

@@ -1153,7 +1153,7 @@
       },
       "duration": {
         "heading": "Duration (seconds)",
-        "description": "How long the colour is shown before the lamps go back to what they were doing (except for states set to \"Until the state changes\")."
+        "description": "How long the lamps stay lit (steady) before going back to what they were doing. Lamps that flash go on until their flashes are over if that is longer, and steady lamps then stay lit along with them. No effect for states set to \"Until the state changes\"."
       },
       "brightness": {
         "heading": "Brightness (%)",

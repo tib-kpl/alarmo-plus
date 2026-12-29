@@ -26,6 +26,18 @@ STORAGE_VERSION_MINOR = 3
 SAVE_DELAY = 10
 
 
+
+def _new_id(existing) -> str:
+    """Return a time based id that no entry uses yet.
+
+    Two entries created within the same second used to get the same id, so
+    the second one replaced the first.
+    """
+    new_id = int(time.time())
+    while str(new_id) in existing:
+        new_id += 1
+    return str(new_id)
+
 @attr.s(slots=True, frozen=True)
 class ModeEntry:
     """Mode storage Entry."""
@@ -553,7 +565,7 @@ class AlarmoStorage:
     @callback
     def async_create_area(self, data: dict) -> AreaEntry:
         """Create a new AreaEntry."""
-        area_id = str(int(time.time()))
+        area_id = _new_id(self.areas)
         new_area = AreaEntry(**data, area_id=area_id)
         self.areas[area_id] = new_area
         self.async_schedule_save()
@@ -634,7 +646,7 @@ class AlarmoStorage:
     @callback
     def async_create_user(self, data: dict) -> UserEntry:
         """Create a new UserEntry."""
-        user_id = str(int(time.time()))
+        user_id = _new_id(self.users)
         new_user = UserEntry(**data, user_id=user_id)
         self.users[user_id] = new_user
         self.async_schedule_save()
@@ -668,7 +680,7 @@ class AlarmoStorage:
     @callback
     def async_create_automation(self, data: dict) -> AutomationEntry:
         """Create a new AutomationEntry."""
-        automation_id = str(int(time.time()))
+        automation_id = _new_id(self.automations)
         new_automation = AutomationEntry(
             **parse_automation_entry(data), automation_id=automation_id
         )
@@ -714,7 +726,7 @@ class AlarmoStorage:
     @callback
     def async_create_sensor_group(self, data: dict) -> SensorGroupEntry:
         """Create a new SensorGroupEntry."""
-        group_id = str(int(time.time()))
+        group_id = _new_id(self.sensor_groups)
         new_group = SensorGroupEntry(**data, group_id=group_id)
         self.sensor_groups[group_id] = new_group
         self.async_schedule_save()

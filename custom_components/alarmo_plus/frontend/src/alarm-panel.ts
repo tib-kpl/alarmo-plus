@@ -246,11 +246,11 @@ export class MyAlarmPanel extends LitElement {
       }
       .sidenav {
         flex: none;
-        width: 220px;
+        width: 176px;
         box-sizing: border-box;
         overflow-y: auto;
-        padding: 12px 8px max(12px, env(safe-area-inset-bottom));
-        padding-left: max(8px, env(safe-area-inset-left));
+        padding: 8px 6px max(8px, env(safe-area-inset-bottom));
+        padding-left: max(6px, env(safe-area-inset-left));
         display: flex;
         flex-direction: column;
         gap: 2px;
@@ -261,9 +261,9 @@ export class MyAlarmPanel extends LitElement {
         position: relative;
         display: flex;
         align-items: center;
-        gap: 16px;
+        gap: 12px;
         min-height: 44px;
-        padding: 0 12px;
+        padding: 4px 10px;
         border-radius: 8px;
         color: var(--sidebar-text-color, var(--primary-text-color));
         text-decoration: none;

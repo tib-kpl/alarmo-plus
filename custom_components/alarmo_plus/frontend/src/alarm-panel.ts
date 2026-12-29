@@ -99,6 +99,7 @@ export class MyAlarmPanel extends LitElement {
               <ha-tab-group @wa-tab-show=${this.handlePageSelected}>
                 ${Object.values(EMenuItems).map(e => html`
                   <ha-tab-group-tab slot="nav" panel="${e}" .active=${path.page === e}>
+                    <ha-svg-icon class="tab-icon" .path=${MENU_ICONS[e]}></ha-svg-icon>
                     ${localize(`panels.${e}.title`, this.hass.language)}
                   </ha-tab-group-tab>
                 `)}
@@ -233,6 +234,14 @@ export class MyAlarmPanel extends LitElement {
         --ha-tab-active-text-color: var(--app-header-text-color, white);
         --ha-tab-indicator-color: var(--app-header-text-color, white);
         --ha-tab-track-color: transparent;
+      }
+      /* the same icons as the side menu, beside each tab's name */
+      .tab-icon {
+        --mdc-icon-size: 18px;
+        width: 18px;
+        height: 18px;
+        margin-inline-end: 6px;
+        vertical-align: -3px;
       }
       /* menu on the left (wide screens), the page scrolls on its own beside it */
       .layout {

@@ -26,7 +26,6 @@ STORAGE_VERSION_MINOR = 3
 SAVE_DELAY = 10
 
 
-
 def _new_id(existing) -> str:
     """Return a time based id that no entry uses yet.
 
@@ -37,6 +36,7 @@ def _new_id(existing) -> str:
     while str(new_id) in existing:
         new_id += 1
     return str(new_id)
+
 
 @attr.s(slots=True, frozen=True)
 class ModeEntry:

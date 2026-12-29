@@ -593,6 +593,8 @@ class AlarmoBaseEntity(AlarmControlPanelEntity, RestoreEntity):
             )
         else:
             res, info = (True, None)
+            if "changed_by" in kwargs:
+                self._changed_by = kwargs["changed_by"]
 
         if not res and not skip_code:
             dispatcher_send(
@@ -732,7 +734,8 @@ class AlarmoBaseEntity(AlarmControlPanelEntity, RestoreEntity):
             elif info and info[const.ATTR_IS_OVERRIDE_CODE]:
                 bypass_open_sensors = True
         else:
-            self._changed_by = None
+            # no code: only a caller that knows who asked can say it
+            self._changed_by = kwargs.get("changed_by")
 
         if self._state in const.ARM_MODES:
             # we are switching between arm modes
@@ -1654,6 +1657,9 @@ class AlarmoMasterEntity(AlarmoBaseEntity):
         """Send disarm command."""
         skip_code = kwargs.get("skip_code", False)
         context_id = kwargs.get("context_id", None)
+
+        if skip_code and "changed_by" in kwargs:
+            self._changed_by = kwargs["changed_by"]
 
         # when skip_code is False, validate the code before disarming
         if not skip_code:

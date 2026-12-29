@@ -845,6 +845,34 @@ def websocket_get_countdown(hass, connection, msg):
     connection.send_result(msg["id"], data)
 
 
+def _alarm_entity(hass, entity_id):
+    """Return the area or master entity with this entity_id."""
+    data = hass.data[const.DOMAIN]
+    for entity in [*data["areas"].values(), data["master"]]:
+        if entity and entity.entity_id == entity_id:
+            return entity
+    return None
+
+
+@websocket_api.require_admin
+@websocket_api.async_response
+async def websocket_alarm_command(hass, connection, msg):
+    """Arm or disarm from the panel: an administrator needs no code."""
+    entity = _alarm_entity(hass, msg["entity_id"])
+    if not entity:
+        connection.send_error(msg["id"], "not_found", "Unknown alarm entity")
+        return
+    # no code is checked, so say who did it: the Home Assistant user
+    user = connection.user.name if connection.user else None
+    if msg["command"] == "disarm":
+        await entity.async_alarm_disarm(None, skip_code=True, changed_by=user)
+    else:
+        await entity.async_handle_arm_request(
+            msg["command"], skip_code=True, changed_by=user
+        )
+    connection.send_result(msg["id"])
+
+
 @callback
 def websocket_get_ready_to_arm_modes(hass, connection, msg):
     """Publish ready_to_arm_modes for alarm entity."""
@@ -882,6 +910,19 @@ async def async_register_websockets(hass):
     hass.http.register_view(AlarmoIndicatorsView)
 
     async_register_command(hass, handle_subscribe_updates)
+
+    async_register_command(
+        hass,
+        "alarmo_plus/alarm_command",
+        websocket_alarm_command,
+        websocket_api.BASE_COMMAND_MESSAGE_SCHEMA.extend(
+            {
+                vol.Required("type"): "alarmo_plus/alarm_command",
+                vol.Required("entity_id"): cv.entity_id,
+                vol.Required("command"): vol.In(["disarm", *const.ARM_MODES]),
+            }
+        ),
+    )
 
     async_register_command(
         hass,

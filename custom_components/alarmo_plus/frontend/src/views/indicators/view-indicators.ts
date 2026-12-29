@@ -86,6 +86,8 @@ export class AlarmViewIndicators extends SubscribeMixin(LitElement) {
     const settings = cfg.states[state];
     const off = !settings.enabled;
     const canStay = INDICATOR_UNTIL_CHANGE_STATES.includes(state);
+    // until the change, lamps flash until it happens: no number of flashes
+    const stays = canStay && settings.until_change;
     return html`
       <alarmo-settings-row .narrow=${this.narrow}>
         <span slot="heading">${this.t(`states.names.${state}`)}</span>
@@ -112,17 +114,6 @@ export class AlarmViewIndicators extends SubscribeMixin(LitElement) {
         this.saveState(state, { blink_color: ev.detail.value === 'blink' });
       }}
           ></alarmo-select>
-          <ha-input
-            class="blinks"
-            type="number"
-            label="${this.t('blinks')}"
-            value=${String(settings.blinks)}
-            ?disabled=${off}
-            @change=${(ev: Event) =>
-        this.saveState(state, {
-          blinks: Math.max(0, Math.min(30, Math.round(Number((ev.target as HTMLInputElement).value) || 0))),
-        })}
-          ></ha-input>
           ${canStay
         ? html`
                 <alarmo-select
@@ -139,6 +130,21 @@ export class AlarmViewIndicators extends SubscribeMixin(LitElement) {
                 ></alarmo-select>
               `
         : ''}
+          ${stays
+        ? ''
+        : html`
+          <ha-input
+            class="blinks"
+            type="number"
+            label="${this.t('blinks')}"
+            value=${String(settings.blinks)}
+            ?disabled=${off}
+            @change=${(ev: Event) =>
+        this.saveState(state, {
+          blinks: Math.max(0, Math.min(30, Math.round(Number((ev.target as HTMLInputElement).value) || 0))),
+        })}
+          ></ha-input>
+        `}
           <ha-button appearance="plain" ?disabled=${!cfg.lights.length} @click=${() => this.test(state)}>
             ${this.t('test')}
           </ha-button>
@@ -158,7 +164,7 @@ export class AlarmViewIndicators extends SubscribeMixin(LitElement) {
       return state === 'disarmed' ? this.t('summary.off_disarmed') : this.t('summary.off');
     }
     const stay = settings.until_change && INDICATOR_UNTIL_CHANGE_STATES.includes(state);
-    const blinking = settings.blinks > 0;
+    const blinking = stay || settings.blinks > 0;
     const what = settings.blink_color && blinking ? 'all_blink' : blinking ? 'steady_others_blink' : 'steady_others_lit';
     const how = what === 'steady_others_lit' ? '' : stay ? '_stay' : '_count';
     return this.t(`summary.${what}${how}`).replace('{count}', String(settings.blinks))

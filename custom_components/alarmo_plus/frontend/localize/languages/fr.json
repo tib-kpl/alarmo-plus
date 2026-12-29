@@ -1126,7 +1126,7 @@
       "test": "Tester",
       "states": {
         "title": "Couleur de chaque état",
-        "description": "Pour chaque état : sa couleur, si les lampes couleur restent fixes ou clignotent, le nombre de clignotements (0 = pas de clignotement, les lampes sans couleur restent simplement allumées) et, pour les délais et l'alarme déclenchée, combien de temps l'afficher. Le bouton Tester l'affiche tout de suite (un test s'arrête toujours après la durée réglée).",
+        "description": "Pour chaque état : sa couleur, si les lampes couleur restent fixes ou clignotent, le nombre de clignotements (0 = pas de clignotement, les lampes sans couleur restent simplement allumées) et, pour les délais et l'alarme déclenchée, combien de temps l'afficher. Avec « Jusqu'au changement d'état », les lampes qui clignotent continuent jusqu'au changement : il n'y a plus de nombre de clignotements. Le bouton Tester l'affiche tout de suite (un test s'arrête toujours après la durée réglée).",
         "names": {
           "disarmed": "Désarmée",
           "armed_home": "Armée (présence)",

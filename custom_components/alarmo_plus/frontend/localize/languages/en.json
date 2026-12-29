@@ -1126,7 +1126,7 @@
       "test": "Test",
       "states": {
         "title": "Colour of each state",
-        "description": "For each state: its colour, whether colour lamps stay steady or flash, the number of flashes (0 = no flashing, lamps without colour just stay on) and, for the delays and the triggered alarm, how long to show it. The Test button shows it right now (a test always stops after the set duration).",
+        "description": "For each state: its colour, whether colour lamps stay steady or flash, the number of flashes (0 = no flashing, lamps without colour just stay on) and, for the delays and the triggered alarm, how long to show it. With \"Until the state changes\", flashing lamps go on until the change: there is no number of flashes any more. The Test button shows it right now (a test always stops after the set duration).",
         "names": {
           "disarmed": "Disarmed",
           "armed_home": "Armed (home)",

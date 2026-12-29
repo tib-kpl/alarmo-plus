@@ -243,9 +243,10 @@ class IndicatorManager:
         wait = int(self.config["duration"])
         for entity_id in lights:
             colour = self._has_colour(entity_id)
-            if blinks and (not colour or blink_color):
-                # a lamp without colour can only flash; a colour lamp flashes in
-                # its colour when asked to
+            # a lamp without colour can only flash; a colour lamp flashes in its
+            # colour when asked to. Until the change, the number of flashes does
+            # not count: they flash until the alarm changes state.
+            if (blinks or until_change) and (not colour or blink_color):
                 self.hass.async_create_task(
                     self._async_blink(
                         entity_id,

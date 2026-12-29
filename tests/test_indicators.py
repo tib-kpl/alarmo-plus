@@ -338,3 +338,19 @@ async def test_a_test_never_stays_until_the_change():
         await manager.async_indicate("pending", test=True)
         assert timer.called
     assert not manager._until_change
+
+
+async def test_until_change_flashes_even_with_no_count():
+    """Until the change the number of flashes does not count: lamps still flash."""
+    states = {
+        "light.a": _light("off", supported_color_modes=["brightness"]),
+        "light.b": _light("off"),
+    }
+    manager, hass = _manager(states)
+    manager.config["states"]["pending"].update(blinks=0, until_change=True)
+    started = []
+    hass.async_create_task = lambda coro: (started.append(coro), coro.close())
+    await manager.async_indicate("pending")
+    # the white lamp flashes, the colour lamp (steady colour) just takes the colour
+    assert len(started) == 1
+    assert [c[3]["entity_id"] for c in hass.services.calls] == ["light.b"]

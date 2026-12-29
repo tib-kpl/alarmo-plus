@@ -34,6 +34,15 @@ const RED = 'var(--error-color, #d93025)';
 const ORANGE = '#ef6c00';
 const GREY = 'var(--secondary-text-color, #727272)';
 
+// arm modes in the order they are offered, with their supported_features bit and service
+const MODES: [string, number, string][] = [
+  ['armed_away', 2, 'alarm_arm_away'],
+  ['armed_home', 1, 'alarm_arm_home'],
+  ['armed_night', 4, 'alarm_arm_night'],
+  ['armed_vacation', 32, 'alarm_arm_vacation'],
+  ['armed_custom_bypass', 16, 'alarm_arm_custom_bypass'],
+];
+
 const HOUR = 3600 * 1000;
 const PAGE = 8;
 
@@ -47,9 +56,14 @@ export class AlarmHomeCard extends LitElement {
   @state() private failed = false;
   @state() private limit = PAGE;
   @state() private health: Dictionary<SensorHealth> = {};
-  @state() private sensorCount = 0;
+  @state() private sensorIds: string[] = [];
   @state() private highlight?: number;
   @state() private picked?: number;
+  @state() private code = '';
+  @state() private busy?: string;
+  @state() private feedback?: { text: string; error: boolean };
+
+  private unsubscribe?: Promise<() => void>;
 
   private signature = '';
 
@@ -67,7 +81,9 @@ export class AlarmHomeCard extends LitElement {
     const ids = this.alarmEntities();
     try {
       this.health = await fetchSensorHealth(this.hass);
-      this.sensorCount = Object.keys(await fetchSensors(this.hass)).length;
+      this.sensorIds = Object.entries(await fetchSensors(this.hass))
+        .filter(([, e]) => e.enabled !== false)
+        .map(([id]) => id);
     } catch (_e) {
       this.health = {};
     }
@@ -97,6 +113,54 @@ export class AlarmHomeCard extends LitElement {
 
   firstUpdated() {
     this.load();
+    this.subscribe();
+  }
+
+  connectedCallback() {
+    super.connectedCallback();
+    if (this.hasUpdated) this.subscribe();
+  }
+
+  disconnectedCallback() {
+    super.disconnectedCallback();
+    this.unsubscribe?.then(unsub => unsub()).catch(() => undefined);
+    this.unsubscribe = undefined;
+  }
+
+  /** a refused command only shows as an event: say why it was refused */
+  private subscribe() {
+    if (this.unsubscribe || !this.hass) return;
+    this.unsubscribe = this.hass.connection.subscribeEvents((ev: any) => this.onFailure(ev.data || {}), 'alarmo_failed_to_arm');
+    this.unsubscribe.catch(() => (this.unsubscribe = undefined));
+  }
+
+  private onFailure(data: { entity_id?: string; reason?: string; sensors?: string[] }) {
+    if (!data.entity_id || !this.alarmEntities().includes(data.entity_id)) return;
+    const area = String(this.hass.states[data.entity_id].attributes.friendly_name || data.entity_id);
+    const sensors = (data.sensors || []).map(e => this.sensorName(e)).join(', ');
+    const key = data.reason == 'open_sensors' ? 'open_sensors' : data.reason == 'invalid_code' ? 'invalid_code' : 'not_allowed';
+    this.feedback = { text: this.t(`control.errors.${key}`, '{area}', area, '{sensors}', sensors), error: true };
+  }
+
+  private async command(id: string, service: string) {
+    const s = this.hass.states[id];
+    const needsCode =
+      !!s.attributes.code_format && (service == 'alarm_disarm' || s.attributes.code_arm_required !== false);
+    if (needsCode && !this.code) {
+      this.feedback = { text: this.t('control.code_needed'), error: true };
+      (this.shadowRoot?.querySelector('.code') as HTMLElement | null)?.focus();
+      return;
+    }
+    this.busy = `${id}:${service}`;
+    this.feedback = undefined;
+    try {
+      await this.hass.callService('alarm_control_panel', service, { entity_id: id, ...(needsCode ? { code: this.code } : {}) });
+      this.code = '';
+    } catch (e: any) {
+      this.feedback = { text: e?.message || String(e), error: true };
+    } finally {
+      this.busy = undefined;
+    }
   }
 
   protected updated(changed: PropertyValues) {
@@ -137,8 +201,11 @@ export class AlarmHomeCard extends LitElement {
     return localize('panels.general.cards.history.messages.sensors', this.hass.language, '{sensors}', names);
   }
 
-  private toItem(e: LogEntry): Item {
-    const zone = e.name || '';
+  private toItem(e: LogEntry, zones: Record<string, string> = {}): Item {
+    // the logbook gives no name with the state changes: take the area name the
+    // activity messages of the same entity carry, else the entity's name
+    const id = e.entity_id || '';
+    const zone = e.name || zones[id] || this.hass.states[id]?.attributes.friendly_name || '';
     const base = { when: e.when, zone };
     const make = (kind: Kind, icon: string, color: string, title: string, sub = ''): Item => ({
       ...base, kind, icon, color, tint: tint(color), title, sub,
@@ -171,6 +238,10 @@ export class AlarmHomeCard extends LitElement {
   private items(): Item[] {
     const entries = this.entries || [];
     const messages = entries.filter(e => !e.state);
+    const zones: Record<string, string> = {};
+    messages.forEach(m => {
+      if (m.name && m.entity_id && !zones[m.entity_id]) zones[m.entity_id] = m.name;
+    });
     return entries
       .filter(
         e =>
@@ -178,7 +249,7 @@ export class AlarmHomeCard extends LitElement {
           !['triggered', 'disarmed'].concat(['armed_home', 'armed_away', 'armed_night', 'armed_custom_bypass', 'armed_vacation']).includes(e.state) ||
           !messages.some(m => m.entity_id == e.entity_id && Math.abs(m.when - e.when) <= 5000)
       )
-      .map(e => this.toItem(e));
+      .map(e => this.toItem(e, zones));
   }
 
   // ---- presentation -------------------------------------------------------
@@ -206,10 +277,6 @@ export class AlarmHomeCard extends LitElement {
       return text.charAt(0).toUpperCase() + text.slice(1);
     }
     return new Intl.DateTimeFormat(this.hass.language, { weekday: 'long', day: 'numeric', month: 'long' }).format(day);
-  }
-
-  private zoneColor(state: string) {
-    return alarmStyle(state).color;
   }
 
   // ---- render -------------------------------------------------------------
@@ -266,21 +333,12 @@ export class AlarmHomeCard extends LitElement {
   }
 
   private renderTiles() {
-    const ids = this.alarmEntities();
     const watch = byDevice(this.health).filter(e => ['watch', 'check', 'failed'].includes(e.status));
-    const open = ids.reduce((all: string[], id) => all.concat(Object.keys(this.hass.states[id].attributes.open_sensors || {})), []);
+    // the sensors open now: the open_sensors attribute of an area keeps the ones
+    // that blocked the last arming until its next change, closed or not
+    const open = this.sensorIds.filter(id => this.hass.states[id]?.state == 'on');
+    // the state of each area is in the control card, with its buttons
     const tiles = [
-      ...ids.map(id => {
-        const s = this.hass.states[id];
-        const since = new Date(s.last_changed).getTime();
-        const by = s.attributes.changed_by ? this.by(String(s.attributes.changed_by)) : '';
-        return {
-          label: String(s.attributes.friendly_name || id),
-          value: this.stateLabel(s.state),
-          sub: [this.t('tiles.since', '{time}', this.time(since)), by].filter(Boolean).join(' · '),
-          color: this.zoneColor(s.state),
-        };
-      }),
       {
         label: this.t('tiles.to_watch'),
         value: String(watch.length),
@@ -289,7 +347,7 @@ export class AlarmHomeCard extends LitElement {
       },
       {
         label: this.t('tiles.open'),
-        value: this.sensorCount ? `${open.length} / ${this.sensorCount}` : String(open.length),
+        value: this.sensorIds.length ? `${open.length} / ${this.sensorIds.length}` : String(open.length),
         sub: open.slice(0, 2).map(e => this.sensorName(e)).join(' · '),
         color: open.length ? ORANGE : GREY,
       },
@@ -305,6 +363,88 @@ export class AlarmHomeCard extends LitElement {
             </ha-card>
           `
         )}
+      </div>
+    `;
+  }
+
+  private renderControl() {
+    const ids = this.alarmEntities();
+    if (!ids.length) return nothing;
+    const withCode = ids.filter(id => this.hass.states[id].attributes.code_format);
+    const numeric = withCode.every(id => this.hass.states[id].attributes.code_format == 'number');
+    return html`
+      <ha-card class="control">
+        <div class="control-head">
+          <div class="control-text">
+            <div class="card-title">${this.t('control.title')}</div>
+            <div class="secondary">${this.t('control.hint')}</div>
+          </div>
+          ${withCode.length
+            ? html`
+                <ha-input
+                  class="code"
+                  type="password"
+                  inputmode=${numeric ? 'numeric' : 'text'}
+                  autocomplete="off"
+                  label=${this.t('control.code')}
+                  .value=${this.code}
+                  @input=${(ev: Event) => (this.code = String((ev.target as HTMLInputElement).value))}
+                ></ha-input>
+              `
+            : nothing}
+        </div>
+        ${ids.map(id => this.renderControlRow(id))}
+        ${this.feedback
+          ? html`
+              <div class="feedback ${this.feedback.error ? 'error' : ''}">
+                <ha-icon icon="mdi:alert-circle-outline"></ha-icon><span>${this.feedback.text}</span>
+              </div>
+            `
+          : nothing}
+      </ha-card>
+    `;
+  }
+
+  private renderControlRow(id: string) {
+    const s = this.hass.states[id];
+    const style = alarmStyle(s.state);
+    const features = Number(s.attributes.supported_features || 0);
+    // no new mode while a delay before triggering runs or the alarm sounds: disarm first
+    const blocked = ['pending', 'triggered'].includes(s.state);
+    const current = s.state == 'arming' ? `armed_${String(s.attributes.arm_mode || '').replace(/^armed_/, '')}` : s.state;
+    const button = (mode: string, service: string, label: string, active: boolean, disabled: boolean) => {
+      const st = alarmStyle(mode);
+      return html`
+        <button
+          class="mode ${active ? 'active' : ''}"
+          style="--accent: ${st.color}; --tint: ${tint(st.color)}"
+          ?disabled=${disabled || !!this.busy}
+          @click=${() => this.command(id, service)}
+        >
+          <ha-icon icon=${st.icon}></ha-icon><span>${label}</span>
+        </button>
+      `;
+    };
+    return html`
+      <div class="control-row">
+        <div class="zone" style="--accent: ${style.color}; --tint: ${tint(style.color)}">
+          <span class="zone-icon"><ha-icon icon=${style.icon}></ha-icon></span>
+          <div class="zone-text">
+            <div class="zone-name">${s.attributes.friendly_name || id}</div>
+            <div class="zone-state">
+              <b>${this.stateLabel(s.state)}</b> ·
+              ${[this.t('tiles.since', '{time}', this.time(new Date(s.last_changed).getTime())), s.attributes.changed_by ? this.by(String(s.attributes.changed_by)) : '']
+                .filter(Boolean)
+                .join(' · ')}
+            </div>
+          </div>
+        </div>
+        <div class="modes">
+          ${MODES.filter(([, bit]) => features & bit).map(([mode, , service]) =>
+            button(mode, service, localize(`common.modes_short.${mode}`, this.hass.language), current == mode, blocked || s.state == mode)
+          )}
+          ${button('disarmed', 'alarm_disarm', this.t('control.disarm'), s.state == 'disarmed', s.state == 'disarmed')}
+        </div>
       </div>
     `;
   }
@@ -467,7 +607,7 @@ export class AlarmHomeCard extends LitElement {
     if (!this.entries) return html`<ha-card><div class="card-content">…</div></ha-card>`;
     const items = this.items();
     return html`
-      ${this.renderHero(items)} ${this.renderTiles()} ${this.renderChart(items)} ${this.renderHistory(items)}
+      ${this.renderHero(items)} ${this.renderControl()} ${this.renderTiles()} ${this.renderChart(items)} ${this.renderHistory(items)}
     `;
   }
 
@@ -516,6 +656,145 @@ export class AlarmHomeCard extends LitElement {
         margin-top: 6px;
         color: var(--secondary-text-color);
         overflow-wrap: anywhere;
+      }
+      .control {
+        padding: 16px 24px 18px;
+      }
+      .control-head {
+        display: flex;
+        align-items: center;
+        gap: 16px;
+        flex-wrap: wrap;
+        margin-bottom: 4px;
+      }
+      .control-text {
+        flex: 1;
+        min-width: 200px;
+      }
+      .control .card-title {
+        font-size: 1.15em;
+        font-weight: 500;
+      }
+      .code {
+        width: 160px;
+        min-width: 0;
+        max-width: 160px;
+      }
+      .control-row {
+        display: flex;
+        align-items: center;
+        gap: 12px 20px;
+        flex-wrap: wrap;
+        padding: 12px 0;
+        border-top: 1px solid var(--divider-color);
+      }
+      .control-row:first-of-type {
+        border-top: none;
+      }
+      .zone {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        width: 300px;
+        flex: none;
+      }
+      .zone-icon {
+        width: 40px;
+        height: 40px;
+        border-radius: 50%;
+        background: var(--tint);
+        color: var(--accent);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        flex: none;
+      }
+      .zone-name {
+        font-weight: 500;
+      }
+      .zone-state {
+        color: var(--secondary-text-color);
+        font-size: 0.9em;
+      }
+      .zone-state b {
+        color: var(--primary-text-color);
+        font-weight: 500;
+      }
+      .modes {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+        flex: 1;
+      }
+      .mode {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        height: 36px;
+        padding: 0 14px 0 10px;
+        border-radius: 18px;
+        border: 1px solid var(--divider-color);
+        background: var(--card-background-color);
+        color: var(--primary-text-color);
+        font: inherit;
+        font-size: 0.95em;
+        cursor: pointer;
+        --mdc-icon-size: 20px;
+      }
+      .mode ha-icon {
+        color: var(--accent);
+      }
+      .mode:hover:not([disabled]) {
+        background: var(--tint);
+        border-color: var(--accent);
+      }
+      .mode.active {
+        background: var(--tint);
+        border-color: var(--accent);
+        font-weight: 500;
+        cursor: default;
+      }
+      .mode[disabled]:not(.active) {
+        opacity: 0.45;
+        cursor: default;
+      }
+      .feedback {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        margin-top: 8px;
+        padding: 10px 12px;
+        border-radius: 8px;
+        background: var(--secondary-background-color);
+        --mdc-icon-size: 20px;
+      }
+      .feedback.error {
+        background: color-mix(in srgb, var(--error-color, #d93025) 12%, transparent);
+        color: var(--error-color, #d93025);
+      }
+      @media (max-width: 600px) {
+        .control {
+          padding: 14px 16px;
+        }
+        .hero {
+          flex-wrap: wrap;
+          gap: 12px 16px;
+          padding: 16px;
+        }
+        .hero-icon {
+          width: 44px;
+          height: 44px;
+          --mdc-icon-size: 24px;
+        }
+        .hero-text {
+          flex-basis: calc(100% - 60px);
+        }
+        .hero-title {
+          font-size: 1.25em;
+        }
+        .zone {
+          width: 100%;
+        }
       }
       .tiles {
         display: grid;

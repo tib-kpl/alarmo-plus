@@ -200,7 +200,19 @@
             "arming": "Armements",
             "failure": "Échecs"
           },
-          "show_more": "Afficher plus"
+          "show_more": "Afficher plus",
+          "control": {
+            "title": "Commander l'alarme",
+            "hint": "Choisissez un mode pour armer une zone, ou désarmez-la",
+            "code": "Code",
+            "disarm": "Désarmer",
+            "code_needed": "Saisissez votre code d'abord",
+            "errors": {
+              "open_sensors": "{area} : impossible d'armer, capteurs ouverts : {sensors}",
+              "invalid_code": "{area} : code incorrect ou non autorisé",
+              "not_allowed": "{area} : commande impossible dans l'état actuel"
+            }
+          }
         }
       },
       "dialogs": {

@@ -200,7 +200,19 @@
             "arming": "Arming",
             "failure": "Failures"
           },
-          "show_more": "Show more"
+          "show_more": "Show more",
+          "control": {
+            "title": "Control the alarm",
+            "hint": "Pick a mode to arm an area, or disarm it",
+            "code": "Code",
+            "disarm": "Disarm",
+            "code_needed": "Enter your code first",
+            "errors": {
+              "open_sensors": "{area}: cannot arm, open sensors: {sensors}",
+              "invalid_code": "{area}: wrong or unauthorised code",
+              "not_allowed": "{area}: command not possible in the current state"
+            }
+          }
         }
       },
       "dialogs": {

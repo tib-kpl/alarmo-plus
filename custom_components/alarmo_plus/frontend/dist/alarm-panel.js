@@ -4976,17 +4976,41 @@ var e=function(a,i){return e=Object.setPrototypeOf||{__proto__:[]}instanceof Arr
         `},strip:{title:this.t("columns.heartbeat"),width:"230px",hide:this.narrow,renderer:e=>W`${this.sparkline(e)}`},battery:{title:this.t("columns.battery"),width:"70px",hide:this.narrow,text:!0,renderer:e=>W`${null!==e.battery?`${Math.round(e.battery)}%`:"–"}`},last_seen:{title:this.t("columns.last_seen"),width:"22%",hide:this.narrow,text:!0,renderer:e=>W`
           ${e.last_seen?new Date(1e3*e.last_seen).toLocaleString():"–"}
           ${e.typical_gap?W`<span class="secondary">${this.t("usually","{time}",this.duration(e.typical_gap))}</span>`:J}
-        `}};}sparkline(e){const a=e.strip;if(!a||!a.length)return J;const i=e.status,t=28,n=Math.max(1,...a.map(e=>e||0)),s=Co[i]||Co.ok,r=a.map((e,a)=>{const i=3*a;if(null===e)return Q`<rect x=${i} y=${27} width=${2} height="1" fill="var(--divider-color)" />`;if(0===e)return Q`<rect x=${i} y=${25} width=${2} height="3" fill="var(--error-color)" opacity="0.7" />`;const r=4+22*e/n;return Q`<rect x=${i} y=${t-r} width=${2} height=${r} rx="0.5" fill=${s} />`;}),o=a.map((a,i)=>Q`<rect x=${3*i} y="0" width=${3} height=${t} fill="transparent" pointer-events="all" style="cursor: help"><title>${this.windowText(e,i,a)}</title></rect>`);return W`
-      <svg
-        class="strip"
-        viewBox="0 0 ${3*a.length} ${t}"
-        preserveAspectRatio="none"
-        role="img"
-        aria-label=${this.t("heartbeat_label")}
+        `}};}sparkline(e){const a=e.strip;if(!a||!a.length)return J;const i=e.status,t=28,n=Math.max(1,...a.map(e=>e||0)),s=Co[i]||Co.ok,r=a.map((e,a)=>{const i=3*a;if(null===e)return Q`<rect x=${i} y=${27} width=${2} height="1" fill="var(--divider-color)" />`;if(0===e)return Q`<rect x=${i} y=${25} width=${2} height="3" fill="var(--error-color)" opacity="0.7" />`;const r=4+22*e/n;return Q`<rect x=${i} y=${t-r} width=${2} height=${r} rx="0.5" fill=${s} />`;});return W`
+      <div
+        style="position: relative; max-width: 210px; margin-top: 4px; touch-action: pan-y"
+        @pointermove=${a=>this.pointStrip(a,e)}
+        @pointerdown=${a=>this.pointStrip(a,e)}
+        @pointerleave=${this.leaveStrip}
+        @click=${e=>e.stopPropagation()}
       >
-        ${r} ${o}
-      </svg>
-    `;}windowText(e,a,i){var t;const n=this.hass.language,s=e.strip_window||7200,r=null!==(t=e.strip_start)&&void 0!==t?t:Math.floor(Date.now()/1e3/s)*s-(e.strip.length-1)*s,o=new Date(1e3*(r+a*s)),d=new Date(1e3*(r+(a+1)*s)),l=`${o.toLocaleString(n,{weekday:"short",day:"numeric",month:"numeric",hour:"2-digit",minute:"2-digit"})} – ${d.toLocaleTimeString(n,{hour:"2-digit",minute:"2-digit"})}`,c=a==e.strip.length-1;let m;return m=null===i?this.t("window.no_data"):0===i?c?this.t("window.nothing_yet"):this.t("window.nothing"):this.t("window.messages","{count}",i),`${l} : ${m}`;}rows(e){return e.map(e=>Object.assign(Object.assign({},e),{id:e.entity_id,reasonText:this.reason(e)}));}toggleRhythm(e){this.config=Object.assign(Object.assign({},this.config),{health_rhythm:e}),Te(this.hass,{health_rhythm:e}).catch(e=>ws(e,this.shadowRoot.querySelector("ha-card"))).then(()=>this._fetchData());}};Oo.styles=[Cs,m`
+        <svg
+          viewBox="0 0 ${3*a.length} ${t}"
+          preserveAspectRatio="none"
+          role="img"
+          aria-label=${this.t("heartbeat_label")}
+          style="display: block; width: 100%; height: ${t}px"
+        >
+          ${r}
+          <rect
+            class="mark"
+            x="0"
+            y="0"
+            width=${3}
+            height=${t}
+            fill="var(--primary-text-color)"
+            fill-opacity="0.3"
+            visibility="hidden"
+          />
+        </svg>
+        <div
+          class="tip"
+          style="position: fixed; z-index: 10; display: none; pointer-events: none; white-space: nowrap;
+            transform: translate(-50%, -100%); padding: 4px 8px; border-radius: 4px; font-size: 12px;
+            line-height: 1.4; color: #fff; background: rgba(50, 50, 50, 0.92)"
+        ></div>
+      </div>
+    `;}pointStrip(e,a){const i=e.currentTarget,t=i.querySelector("svg"),n=i.querySelector("rect.mark"),s=i.querySelector(".tip"),r=t.getBoundingClientRect(),o=a.strip.length,d=Math.min(o-1,Math.max(0,Math.floor((e.clientX-r.left)/r.width*o)));n.setAttribute("x",String(3*d)),n.setAttribute("visibility","visible"),s.textContent=this.windowText(a,d,a.strip[d]),s.style.display="block";const l=r.left+(d+.5)/o*r.width,c=s.offsetWidth/2+4;s.style.left=`${Math.min(window.innerWidth-c,Math.max(c,l))}px`,s.style.top=r.top-6+"px";}leaveStrip(e){var a;const i=e.currentTarget;null===(a=i.querySelector("rect.mark"))||void 0===a||a.setAttribute("visibility","hidden"),i.querySelector(".tip").style.display="none";}windowText(e,a,i){var t;const n=this.hass.language,s=e.strip_window||7200,r=null!==(t=e.strip_start)&&void 0!==t?t:Math.floor(Date.now()/1e3/s)*s-(e.strip.length-1)*s,o=new Date(1e3*(r+a*s)),d=new Date(1e3*(r+(a+1)*s)),l=`${o.toLocaleString(n,{weekday:"short",day:"numeric",month:"numeric",hour:"2-digit",minute:"2-digit"})} – ${d.toLocaleTimeString(n,{hour:"2-digit",minute:"2-digit"})}`,c=a==e.strip.length-1;let m;return m=null===i?this.t("window.no_data"):0===i?c?this.t("window.nothing_yet"):this.t("window.nothing"):this.t("window.messages","{count}",i),`${l} : ${m}`;}rows(e){return e.map(e=>Object.assign(Object.assign({},e),{id:e.entity_id,reasonText:this.reason(e)}));}toggleRhythm(e){this.config=Object.assign(Object.assign({},this.config),{health_rhythm:e}),Te(this.hass,{health_rhythm:e}).catch(e=>ws(e,this.shadowRoot.querySelector("ha-card"))).then(()=>this._fetchData());}};Oo.styles=[Cs,m`
       .chip {
         display: inline-flex;
         align-items: center;
@@ -5008,13 +5032,6 @@ var e=function(a,i){return e=Object.setPrototypeOf||{__proto__:[]}instanceof Arr
         align-items: center;
         gap: 8px;
         padding: 16px;
-      }
-      svg.strip {
-        display: block;
-        width: 100%;
-        max-width: 210px;
-        height: 28px;
-        margin-top: 4px;
       }
       .controls {
         display: flex;

@@ -377,24 +377,69 @@ export class AlarmViewHealth extends SubscribeMixin(LitElement) {
       const h = 4 + ((height - 6) * value) / max;
       return svg`<rect x=${x} y=${height - h} width=${width - 1} height=${h} rx="0.5" fill=${color} />`;
     });
-    // a full height invisible zone per window: hovering it tells what it shows.
-    // Styled inline: the table draws its cells where the styles of this view
-    // do not apply.
-    const hits = strip.map(
-      (value, i) =>
-        svg`<rect x=${i * width} y="0" width=${width} height=${height} fill="transparent" pointer-events="all" style="cursor: help"><title>${this.windowText(data, i, value)}</title></rect>`
-    );
+    // Styled inline: the table draws its cells where the styles of this view do
+    // not apply. Anywhere over the chart picks the nearest window.
     return html`
-      <svg
-        class="strip"
-        viewBox="0 0 ${strip.length * width} ${height}"
-        preserveAspectRatio="none"
-        role="img"
-        aria-label=${this.t('heartbeat_label')}
+      <div
+        style="position: relative; max-width: 210px; margin-top: 4px; touch-action: pan-y"
+        @pointermove=${(ev: PointerEvent) => this.pointStrip(ev, data)}
+        @pointerdown=${(ev: PointerEvent) => this.pointStrip(ev, data)}
+        @pointerleave=${this.leaveStrip}
+        @click=${(ev: Event) => ev.stopPropagation()}
       >
-        ${bars} ${hits}
-      </svg>
+        <svg
+          viewBox="0 0 ${strip.length * width} ${height}"
+          preserveAspectRatio="none"
+          role="img"
+          aria-label=${this.t('heartbeat_label')}
+          style="display: block; width: 100%; height: ${height}px"
+        >
+          ${bars}
+          <rect
+            class="mark"
+            x="0"
+            y="0"
+            width=${width}
+            height=${height}
+            fill="var(--primary-text-color)"
+            fill-opacity="0.3"
+            visibility="hidden"
+          />
+        </svg>
+        <div
+          class="tip"
+          style="position: fixed; z-index: 10; display: none; pointer-events: none; white-space: nowrap;
+            transform: translate(-50%, -100%); padding: 4px 8px; border-radius: 4px; font-size: 12px;
+            line-height: 1.4; color: #fff; background: rgba(50, 50, 50, 0.92)"
+        ></div>
+      </div>
     `;
+  }
+
+  /** Show the window under the pointer: highlighted, with its details above. */
+  private pointStrip(ev: PointerEvent, data: SensorHealth) {
+    const box = ev.currentTarget as HTMLElement;
+    const svgEl = box.querySelector('svg')!;
+    const mark = box.querySelector('rect.mark') as SVGRectElement;
+    const tip = box.querySelector('.tip') as HTMLElement;
+    const rect = svgEl.getBoundingClientRect();
+    const count = data.strip!.length;
+    const index = Math.min(count - 1, Math.max(0, Math.floor(((ev.clientX - rect.left) / rect.width) * count)));
+    mark.setAttribute('x', String(index * 3));
+    mark.setAttribute('visibility', 'visible');
+    tip.textContent = this.windowText(data, index, data.strip![index]);
+    tip.style.display = 'block';
+    const x = rect.left + ((index + 0.5) / count) * rect.width;
+    // kept inside the window
+    const half = tip.offsetWidth / 2 + 4;
+    tip.style.left = `${Math.min(window.innerWidth - half, Math.max(half, x))}px`;
+    tip.style.top = `${rect.top - 6}px`;
+  }
+
+  private leaveStrip(ev: PointerEvent) {
+    const box = ev.currentTarget as HTMLElement;
+    box.querySelector('rect.mark')?.setAttribute('visibility', 'hidden');
+    (box.querySelector('.tip') as HTMLElement).style.display = 'none';
   }
 
   /** "Thu 31/12 14:00 – 16:00: 5 messages" for one window of the strip. */
@@ -452,13 +497,6 @@ export class AlarmViewHealth extends SubscribeMixin(LitElement) {
         align-items: center;
         gap: 8px;
         padding: 16px;
-      }
-      svg.strip {
-        display: block;
-        width: 100%;
-        max-width: 210px;
-        height: 28px;
-        margin-top: 4px;
       }
       .controls {
         display: flex;

@@ -90,14 +90,14 @@ export class AlarmViewHealth extends SubscribeMixin(LitElement) {
   render() {
     if (!this.hass || !this.health || !this.config || !this.notifications) return html``;
 
-    // first the sensors whose heartbeat is bad, then those with a low battery
-    // (the emptiest first), then the rest; each group worst status first
-    const group = (e: SensorHealth) => (e.status === 'ok' || e.status === 'learning' ? 2 : e.reason === 'battery_low' ? 1 : 0);
+    // first the devices with a communication problem (worst first), then all the
+    // others by battery level, the emptiest first (no battery last), then by name
+    const problem = (e: SensorHealth) => e.status !== 'ok' && e.status !== 'learning' && e.reason !== 'battery_low';
     const items = byDevice(this.health).sort(
       (a, b) =>
-        group(a) - group(b) ||
-        RANK[a.status] - RANK[b.status] ||
-        (group(a) === 1 ? (a.battery ?? 101) - (b.battery ?? 101) : 0) ||
+        Number(problem(b)) - Number(problem(a)) ||
+        (problem(a) ? RANK[b.status] - RANK[a.status] : 0) ||
+        (a.battery ?? 101) - (b.battery ?? 101) ||
         sortAlphabetically(a.name, b.name)
     );
     const count = (statuses: string[]) => items.filter(e => statuses.includes(e.status)).length;

@@ -5,6 +5,7 @@ import { fetchAreas, fetchSensorHealth, fetchSensors, SensorHealth } from '../..
 import { byDevice } from '../../common/health';
 import { alarmStyle, tint } from '../../common/alarm-style';
 import { commonStyle } from '../../styles';
+import './presence-history-card';
 import { Dictionary, HomeAssistant } from '../../types';
 
 type Kind = 'trigger' | 'arming' | 'failure' | 'automation' | 'other';
@@ -881,7 +882,9 @@ export class AlarmHomeCard extends LitElement {
     if (!this.entries) return html`<ha-card><div class="card-content">…</div></ha-card>`;
     const items = this.items();
     return html`
-      ${this.renderHero(items)} ${this.renderTiles()} ${this.renderChart(items)} ${this.renderHistory(items)}
+      ${this.renderHero(items)} ${this.renderTiles()} ${this.renderChart(items)}
+      <alarm-presence-history-card .hass=${this.hass}></alarm-presence-history-card>
+      ${this.renderHistory(items)}
     `;
   }
 

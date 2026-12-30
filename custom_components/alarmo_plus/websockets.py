@@ -810,6 +810,15 @@ def websocket_get_presence(hass, connection, msg):
 
 
 @callback
+def websocket_get_presence_log(hass, connection, msg):
+    """What the presence simulations did (default: the last run)."""
+    presence = hass.data[const.DOMAIN]["presence"]
+    connection.send_result(
+        msg["id"], presence.log.query(msg.get("start"), msg.get("end"))
+    )
+
+
+@callback
 def websocket_get_config(hass, connection, msg):
     """Publish config data."""
     coordinator = hass.data[const.DOMAIN]["coordinator"]
@@ -1073,6 +1082,18 @@ async def async_register_websockets(hass):
         websocket_get_presence,
         websocket_api.BASE_COMMAND_MESSAGE_SCHEMA.extend(
             {vol.Required("type"): "alarmo_plus/presence"}
+        ),
+    )
+    async_register_command(
+        hass,
+        "alarmo_plus/presence_log",
+        websocket_get_presence_log,
+        websocket_api.BASE_COMMAND_MESSAGE_SCHEMA.extend(
+            {
+                vol.Required("type"): "alarmo_plus/presence_log",
+                vol.Optional("start"): vol.Coerce(float),
+                vol.Optional("end"): vol.Coerce(float),
+            }
         ),
     )
     async_register_command(

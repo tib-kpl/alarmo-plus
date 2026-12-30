@@ -37,6 +37,7 @@ from .variety import (
     state_before_day,
 )
 from .shutters import DEFAULT_SHUTTERS, ShutterRoutine, shutter_config
+from .presence_log import KIND_STOP, KIND_START, KIND_ACTION, KIND_KEPT_ON, PresenceLog
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -113,7 +114,8 @@ DEFAULT_CONFIG: dict[str, Any] = {
     ATTR_LABELS: [],
     ATTR_DELTA: 7,
     ATTR_RANDOM: 0,
-    ATTR_INTERVAL: 30,
+    # only how soon a waiting task notices a stop: actions keep their exact time
+    ATTR_INTERVAL: 60,
     ATTR_RESTORE: False,
     ATTR_UNAVAILABLE_AS_OFF: False,
     ATTR_BRIGHTNESS: 0,
@@ -699,6 +701,7 @@ class PresenceManager:
         self._controller = EntityController(hass)
         self._unsub_started = None
         self.looks = LookJournal(hass, self._lamp_is_busy)
+        self.log = PresenceLog(hass)
         self._look_lamps: dict[str, list[str]] = {}
         self._unsub_looks: list = []
 
@@ -727,6 +730,7 @@ class PresenceManager:
     async def async_load(self) -> None:
         await self.store.async_load()
         await self.looks.async_load()
+        await self.log.async_load()
         self._unsub_looks = [
             self.hass.bus.async_listen(EVENT_STATE_CHANGED, self._async_lamp_changed),
             async_track_time_interval(
@@ -865,6 +869,7 @@ class PresenceManager:
             await Snapshot(self.hass, sim_id).async_remove()
         await self.store.async_delete()
         await self.looks.async_delete()
+        await self.log.async_delete()
 
     # -------------------------------------------------------------- lifecycle
 
@@ -909,7 +914,7 @@ class PresenceManager:
                 sim.auto_started = sim.running
                 sim.notify()
             elif not wanted and sim.running and sim.auto_started:
-                await self.async_stop(sim)
+                await self.async_stop(sim, reason="mode")
 
     async def async_relaunch_if_running(self, sim: PresenceSimulation) -> None:
         """Resume a simulation that was running before a (re)start."""
@@ -1015,6 +1020,13 @@ class PresenceManager:
         sim.notify()
 
         if not restart:
+            if after_ha_restart:
+                reason = "ha_restart"
+            else:
+                reason = "mode" if sim.auto_started else "manual"
+            self.log.async_add(
+                sim.simulation_id, sim.config["name"], KIND_START, reason=reason
+            )
             sim.attrs["simulation_start"] = sim.format_dt(dt_util.now())
             # lamps and shutters have their own restore setting
             to_restore = []
@@ -1106,12 +1118,26 @@ class PresenceManager:
                 and self.is_dark(sim)
             ):
                 _LOGGER.debug("%s is kept on, it is dark", entity_id)
+                self.log.async_add(
+                    sim.simulation_id,
+                    sim.config["name"],
+                    KIND_KEPT_ON,
+                    entity_id=entity_id,
+                )
                 return
             state = self._with_known_look(entity_id, state)
             data = await self._controller.update_entity(
                 entity_id, state, unavailable_as_off, brightness
             )
             if data:
+                self.log.async_add(
+                    sim.simulation_id,
+                    sim.config["name"],
+                    KIND_ACTION,
+                    entity_id=data["entity_id"],
+                    service=data["service"],
+                    data=data["service_data"],
+                )
                 sim.attrs["last_event"] = {
                     "datetime": sim.format_dt(datetime.now(UTC)),
                     "entity_id": data["entity_id"],
@@ -1151,7 +1177,7 @@ class PresenceManager:
     ) -> None:
         """Replay one entity, day after day, each day from a randomly chosen day."""
         random_val = int(sim.get(ATTR_RANDOM) or 0)
-        interval = int(sim.config.get(ATTR_INTERVAL, 30))
+        interval = int(sim.config.get(ATTR_INTERVAL) or DEFAULT_CONFIG[ATTR_INTERVAL])
         apply = self._make_apply(sim, entity_id)
         by_day = group_by_day(states)
         today = dt_util.now().date()
@@ -1229,7 +1255,7 @@ class PresenceManager:
     ) -> None:
         """Replay the history of one entity."""
         random_val = int(sim.get(ATTR_RANDOM) or 0)
-        interval = int(sim.config.get(ATTR_INTERVAL, 30))
+        interval = int(sim.config.get(ATTR_INTERVAL) or DEFAULT_CONFIG[ATTR_INTERVAL])
         apply = self._make_apply(sim, entity_id)
         last_past = None
         prev_target = None
@@ -1284,7 +1310,7 @@ class PresenceManager:
     async def _schedule_restart(self, sim, history_end, run_id) -> None:
         """Once `delta` days are over, start the simulation over."""
         delta = int(sim.get(ATTR_DELTA))
-        interval = int(sim.config.get(ATTR_INTERVAL, 30))
+        interval = int(sim.config.get(ATTR_INTERVAL) or DEFAULT_CONFIG[ATTR_INTERVAL])
         if history_end is None:
             restart_at = datetime.now(UTC) + timedelta(days=delta)
         else:
@@ -1303,9 +1329,15 @@ class PresenceManager:
             await self.async_stop(sim, restart=True)
             await self.async_start(sim, restart=True)
 
-    async def async_stop(self, sim: PresenceSimulation, restart: bool = False) -> None:
+    async def async_stop(
+        self, sim: PresenceSimulation, restart: bool = False, reason: str = "manual"
+    ) -> None:
         """Stop a simulation (or only close the current cycle when `restart`)."""
         was_running = sim.running
+        if was_running and not restart:
+            self.log.async_add(
+                sim.simulation_id, sim.config["name"], KIND_STOP, reason=reason
+            )
         if not restart:
             sim.auto_started = False
         sim.running = False

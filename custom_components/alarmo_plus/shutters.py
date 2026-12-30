@@ -184,6 +184,17 @@ class ShutterRoutine:
             "simulation": self._sim.config["name"],
             "reason": reason,
         }
+        log = getattr(self._manager, "log", None)
+        if log is not None:
+            log.async_add(
+                self._sim.simulation_id,
+                self._sim.config["name"],
+                "action",
+                entity_id=cover,
+                service=f"cover.{service}",
+                data=dict(data),
+                reason=reason,
+            )
         self._sim.attrs["last_event"] = {
             "datetime": self._sim.format_dt(datetime.now(UTC)),
             "entity_id": cover,

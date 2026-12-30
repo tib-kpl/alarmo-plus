@@ -232,6 +232,59 @@
             "disarmed": "Disarmed",
             "exit_left": "exit in {seconds} s",
             "entry_left": "disarm within {seconds} s"
+          },
+          "presence_history": {
+            "title": "Presence simulation history",
+            "hint": "What the simulation did, device by device: hover a line for details.",
+            "range": {
+              "run": "Simulation",
+              "day": "24 h",
+              "week": "7 days"
+            },
+            "running": "running",
+            "now": "now",
+            "figures": {
+              "actions": "actions",
+              "devices": "devices",
+              "duration": "duration",
+              "kept": "lamps left on"
+            },
+            "empty": "No simulation recorded yet. The journal starts with the next simulation.",
+            "no_action": "No action of the simulation in this period.",
+            "events": "Simulation",
+            "start": "Start",
+            "stop": "Stop",
+            "reasons": {
+              "start": {
+                "manual": "Started by hand",
+                "mode": "Started by the alarm mode",
+                "ha_restart": "Resumed after a restart of Home Assistant"
+              },
+              "stop": {
+                "manual": "Stopped by hand",
+                "mode": "Stopped by the alarm mode"
+              }
+            },
+            "on": "On",
+            "off": "Off",
+            "open": "Open",
+            "closed": "Closed",
+            "position": "Open at {pct} %",
+            "brightness": "Brightness {pct} %",
+            "white": "White {kelvin} K",
+            "kept_on": "Left on (it is dark)",
+            "shutter_reasons": {
+              "open": "Morning opening",
+              "close": "Evening closing",
+              "heat": "Heat protection",
+              "heat_end": "End of the heat protection"
+            },
+            "legend": {
+              "light": "Lamp on (in its colour)",
+              "cover": "Shutter (height = how open)",
+              "other": "Other device on",
+              "kept": "Left on"
+            }
           }
         }
       },
@@ -831,7 +884,7 @@
             },
             "interval": {
               "heading": "Polling interval (seconds)",
-              "description": "How quickly a stop request is noticed. Smaller values use more resources."
+              "description": "Advice: 60 s. It does not change when the actions happen (each one waits for its exact time): it is only the longest time for a waiting task to notice that the simulation stopped. Each check costs very little; below 10 s there is no gain."
             },
             "restore_states": {
               "heading": "Restore states",

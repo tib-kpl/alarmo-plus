@@ -85,7 +85,7 @@ export const defaultPresence = (): AlarmoPresence => ({
   labels: [],
   delta: 7,
   random: 0,
-  interval: 30,
+  interval: 60,
   restore_states: false,
   unavailable_as_off: false,
   brightness: 0,

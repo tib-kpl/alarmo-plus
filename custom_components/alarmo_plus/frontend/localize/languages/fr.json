@@ -232,6 +232,59 @@
             "disarmed": "Désarmée",
             "exit_left": "sortie dans {seconds} s",
             "entry_left": "désarmez dans {seconds} s"
+          },
+          "presence_history": {
+            "title": "Historique de la simulation de présence",
+            "hint": "Ce que la simulation a fait, appareil par appareil : survolez une ligne pour le détail.",
+            "range": {
+              "run": "Simulation",
+              "day": "24 h",
+              "week": "7 jours"
+            },
+            "running": "en cours",
+            "now": "maintenant",
+            "figures": {
+              "actions": "actions",
+              "devices": "appareils",
+              "duration": "durée",
+              "kept": "lampes laissées allumées"
+            },
+            "empty": "Aucune simulation enregistrée pour l'instant. Le journal commence avec la prochaine simulation.",
+            "no_action": "Aucune action de la simulation sur cette période.",
+            "events": "Simulation",
+            "start": "Démarrage",
+            "stop": "Arrêt",
+            "reasons": {
+              "start": {
+                "manual": "Démarrée à la main",
+                "mode": "Démarrée par le mode de l'alarme",
+                "ha_restart": "Reprise après un redémarrage de Home Assistant"
+              },
+              "stop": {
+                "manual": "Arrêtée à la main",
+                "mode": "Arrêtée par le mode de l'alarme"
+              }
+            },
+            "on": "Allumé",
+            "off": "Éteint",
+            "open": "Ouvert",
+            "closed": "Fermé",
+            "position": "Ouvert à {pct} %",
+            "brightness": "Luminosité {pct} %",
+            "white": "Blanc {kelvin} K",
+            "kept_on": "Laissée allumée (il fait nuit)",
+            "shutter_reasons": {
+              "open": "Ouverture du matin",
+              "close": "Fermeture du soir",
+              "heat": "Protection contre la chaleur",
+              "heat_end": "Fin de la protection contre la chaleur"
+            },
+            "legend": {
+              "light": "Lampe allumée (dans sa couleur)",
+              "cover": "Volet (hauteur = ouverture)",
+              "other": "Autre appareil allumé",
+              "kept": "Laissée allumée"
+            }
           }
         }
       },
@@ -831,7 +884,7 @@
             },
             "interval": {
               "heading": "Intervalle de vérification (secondes)",
-              "description": "Rapidité de prise en compte d'un arrêt. Une petite valeur consomme plus de ressources."
+              "description": "Conseil : 60 s. Ne change pas l'heure des actions (chacune attend son heure exacte) : c'est seulement le délai maximal pour qu'une tâche en attente remarque l'arrêt de la simulation. Chaque vérification coûte très peu ; en dessous de 10 s, aucun intérêt."
             },
             "restore_states": {
               "heading": "Restaurer les états",

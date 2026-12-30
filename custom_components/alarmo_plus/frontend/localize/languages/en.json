@@ -818,6 +818,13 @@
               "heading": "Random offset (seconds)",
               "description": "Each event is shifted by a random duration up to this value. 0 disables it."
             },
+            "look_days": {
+              "heading": "Days of lamp colours kept",
+              "description": "Home Assistant does not record the brightness and colour of lamps, so Alarmo keeps them itself to replay the lamps in their colour. Only the changes are kept, at most 100 per lamp and per day, and older ones are deleted. 1 to 60 days.",
+              "advice": "Advice: {days} days (at least the {delta} days of history above, 14 or more otherwise). More days take more disk space for little gain.",
+              "too_short": "Shorter than the days of history: the oldest replayed days will have no colour.",
+              "used": "Currently kept: {entries} changes (about {size} KB)."
+            },
             "brightness": {
               "heading": "Light brightness (%)",
               "description": "Fixed brightness for lights. 0 keeps the recorded brightness."

@@ -818,6 +818,13 @@
               "heading": "Décalage aléatoire (secondes)",
               "description": "Chaque évènement est décalé d'une durée aléatoire jusqu'à cette valeur. 0 désactive."
             },
+            "look_days": {
+              "heading": "Jours de couleurs des lampes conservés",
+              "description": "Home Assistant n'enregistre pas la luminosité ni la couleur des lampes : Alarmo les garde lui-même pour rejouer les lampes dans leur couleur. Seuls les changements sont gardés, au plus 100 par lampe et par jour, et les plus anciens sont supprimés. De 1 à 60 jours.",
+              "advice": "Conseil : {days} jours (au moins les {delta} jours d'historique ci-dessus, 14 ou plus sinon). Plus de jours prend plus de place sur le disque pour peu de gain.",
+              "too_short": "Plus court que les jours d'historique : les jours rejoués les plus anciens n'auront pas de couleur.",
+              "used": "Actuellement conservé : {entries} changements (environ {size} Ko)."
+            },
             "brightness": {
               "heading": "Luminosité des lumières (%)",
               "description": "Luminosité fixe des lumières. 0 conserve la luminosité enregistrée."

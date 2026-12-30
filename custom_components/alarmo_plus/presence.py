@@ -7,6 +7,7 @@ Based on the presence_simulation integration by slashback100.
 
 from __future__ import annotations
 
+import json
 import uuid
 import random
 import asyncio
@@ -21,6 +22,7 @@ from homeassistant.util import slugify
 from homeassistant.const import EVENT_STATE_CHANGED, EVENT_HOMEASSISTANT_STARTED
 from homeassistant.helpers import label_registry as lr
 from homeassistant.helpers import entity_registry as er
+from homeassistant.helpers.event import async_track_time_interval
 from homeassistant.helpers.storage import Store
 from homeassistant.helpers.dispatcher import async_dispatcher_send
 
@@ -43,6 +45,16 @@ STORAGE_VERSION = 1
 SNAPSHOT_VERSION = 1
 SNAPSHOT_KEY = f"{const.DOMAIN}.presence_snapshot_"
 SAVE_DELAY = 5
+# journal of the brightness and colour of the lamps (Home Assistant does not
+# record them): bounded in days by the simulations, and in changes per lamp
+LOOKS_KEY = f"{const.DOMAIN}.presence_looks"
+LOOKS_SAVE_DELAY = 60
+DEFAULT_LOOK_DAYS = 14
+MAX_LOOK_DAYS = 60
+LOOKS_PER_DAY = 100
+# a change of the journal this close to a recorded state belongs to it
+LOOK_MATCH = timedelta(seconds=5)
+LOOKS_REFRESH = timedelta(hours=1)
 
 EVENT_PRESENCE_CHANGE = f"{const.DOMAIN}_presence_change"
 SIGNAL_REGISTER = f"{const.DOMAIN}_presence_register"
@@ -92,6 +104,7 @@ ATTR_ILLUMINANCE_THRESHOLD = "illuminance_threshold"
 ATTR_VARIETY = "variety"
 ATTR_SAME_DAY_TYPE = "same_day_type"
 ATTR_PREFERRED_ENTITY_ID = "preferred_entity_id"
+ATTR_LOOK_DAYS = "look_days"
 LEGACY_DOMAIN = "presence_simulation"
 
 DEFAULT_CONFIG: dict[str, Any] = {
@@ -113,6 +126,8 @@ DEFAULT_CONFIG: dict[str, Any] = {
     # draw the replayed day at random instead of "the same weekday last week"
     ATTR_VARIETY: True,
     ATTR_SAME_DAY_TYPE: True,
+    # days the brightness and colour of the lamps are kept for the replay
+    ATTR_LOOK_DAYS: DEFAULT_LOOK_DAYS,
     "shutters": DEFAULT_SHUTTERS,
 }
 # alarm states that tell whether the alarm is armed (or not); anything else
@@ -153,6 +168,162 @@ class HistoryState:
     state: str
     attributes: dict[str, Any]
     last_updated: datetime
+
+
+def light_look(attributes) -> dict[str, Any]:
+    """The brightness and colour of a lamp that is on, as turn_on parameters."""
+    look: dict[str, Any] = {}
+    if attributes.get("brightness") is not None:
+        look["brightness"] = attributes["brightness"]
+    mode = attributes.get("color_mode")
+    if mode:
+        key = "color_temp_kelvin" if mode == "color_temp" else f"{mode}_color"
+        value = attributes.get(key)
+        if value is not None:
+            look[key] = list(value) if isinstance(value, (list, tuple)) else value
+    return look
+
+
+def look_attributes(look: dict | None) -> dict[str, Any]:
+    """A look as state attributes: with the colour mode of its colour."""
+    attributes = dict(look or {})
+    for key in list(attributes):
+        if key == "color_temp_kelvin":
+            attributes["color_mode"] = "color_temp"
+        elif key.endswith("_color"):
+            attributes["color_mode"] = key.removesuffix("_color")
+    return attributes
+
+
+class LookJournal:
+    """Brightness and colour of the simulated lamps over the last days.
+
+    Home Assistant does not record them, so the history only says on or off:
+    the journal gives the replayed lamps their colour back. Only a change is
+    written, older ones are dropped after the days asked by the simulations, and
+    a lamp never keeps more than LOOKS_PER_DAY changes per day kept.
+    """
+
+    def __init__(self, hass: HomeAssistant, is_busy) -> None:
+        self._store = Store(hass, STORAGE_VERSION, LOOKS_KEY)
+        # entity_id -> [[iso time, look], ...] oldest first
+        self.looks: dict[str, list[list]] = {}
+        # entity_id -> days to keep (lamps of no simulation are not followed)
+        self.days: dict[str, int] = {}
+        # lamps showing something else than their own colour (indicator lights)
+        self._is_busy = is_busy
+
+    async def async_load(self) -> None:
+        data = await self._store.async_load()
+        if isinstance(data, dict):
+            self.looks = data.get("looks", {})
+
+    async def async_delete(self) -> None:
+        await self._store.async_remove()
+
+    def _save(self) -> None:
+        self._store.async_delay_save(lambda: {"looks": self.looks}, LOOKS_SAVE_DELAY)
+
+    @callback
+    def async_set_lamps(self, days: dict[str, int], now: datetime) -> None:
+        """Follow these lamps, keeping their changes this many days."""
+        self.days = days
+        self.async_prune(now)
+
+    @callback
+    def async_prune(self, now: datetime) -> None:
+        changed = False
+        for entity_id in list(self.looks):
+            days = self.days.get(entity_id)
+            if not days:
+                del self.looks[entity_id]
+                changed = True
+                continue
+            rows = self.looks[entity_id]
+            cutoff = now - timedelta(days=days)
+            # the last change before the limit stays: it still applies after it
+            old = sum(1 for row in rows if datetime.fromisoformat(row[0]) < cutoff)
+            drop = max(old - 1, len(rows) - days * LOOKS_PER_DAY, 0)
+            if drop:
+                del rows[:drop]
+                changed = True
+        if changed:
+            self._save()
+
+    @callback
+    def async_record(self, entity_id: str, state) -> None:
+        """Write the look of a lamp that is on, when it changed."""
+        days = self.days.get(entity_id)
+        if not days or state is None or state.state != "on":
+            return
+        if self._is_busy(entity_id):
+            return
+        look = light_look(state.attributes)
+        if not look:
+            return
+        rows = self.looks.setdefault(entity_id, [])
+        if rows and rows[-1][1] == look:
+            return
+        rows.append([state.last_updated.isoformat(), look])
+        if len(rows) > days * LOOKS_PER_DAY:
+            del rows[: len(rows) - days * LOOKS_PER_DAY]
+        self._save()
+
+    def stats(self, entity_ids) -> dict[str, int]:
+        """Number of changes kept for these lamps and their size on disk."""
+        rows = {e: self.looks[e] for e in entity_ids if e in self.looks}
+        return {
+            "entries": sum(len(r) for r in rows.values()),
+            "bytes": len(json.dumps(rows)) if rows else 0,
+        }
+
+    def enrich(self, history: dict, end: datetime | None = None) -> dict:
+        """Give the lamps of a history their brightness and colour back.
+
+        A recorded "on" takes the look the lamp had then, and the changes of
+        look while it stayed on are added as states of their own.
+        """
+        result = {}
+        for entity_id, states in history.items():
+            rows = self.looks.get(entity_id)
+            if not rows or not entity_id.startswith("light.") or not states:
+                result[entity_id] = states
+                continue
+            changes = [(datetime.fromisoformat(t), look) for t, look in rows]
+            result[entity_id] = _merge_looks(states, changes, end)
+        return result
+
+
+def _merge_looks(states: list, changes: list, end: datetime | None) -> list:
+    def with_look(state, look, when=None):
+        return HistoryState(
+            "on",
+            {**state.attributes, **look_attributes(look)},
+            when or state.last_updated,
+        )
+
+    merged = []
+    for state in states:
+        look = None
+        if state.state == "on" and not light_look(state.attributes):
+            limit = state.last_updated + LOOK_MATCH
+            look = next((lk for t, lk in reversed(changes) if t <= limit), None)
+        merged.append(with_look(state, look) if look else state)
+    first = states[0].last_updated
+    added = []
+    for when, look in changes:
+        if when <= first or (end is not None and when > end):
+            continue
+        current = next((s for s in reversed(merged) if s.last_updated <= when), None)
+        if (
+            current is not None
+            and current.state == "on"
+            and when - current.last_updated > LOOK_MATCH
+        ):
+            added.append(with_look(current, look, when))
+    if not added:
+        return merged
+    return sorted(merged + added, key=lambda s: s.last_updated)
 
 
 def _filter_undefined(history: dict, drop_unavailable: bool) -> dict:
@@ -527,9 +698,41 @@ class PresenceManager:
         self.simulations: dict[str, PresenceSimulation] = {}
         self._controller = EntityController(hass)
         self._unsub_started = None
+        self.looks = LookJournal(hass, self._lamp_is_busy)
+        self._look_lamps: dict[str, list[str]] = {}
+        self._unsub_looks: list = []
+
+    def _lamp_is_busy(self, entity_id: str) -> bool:
+        indicators = self.hass.data.get(const.DOMAIN, {}).get("indicators")
+        return bool(indicators and indicators.is_showing(entity_id))
+
+    @callback
+    def _async_lamp_changed(self, event) -> None:
+        entity_id = event.data.get("entity_id", "")
+        if entity_id.startswith("light."):
+            self.looks.async_record(entity_id, event.data.get("new_state"))
+
+    async def async_refresh_looks(self, _now=None) -> None:
+        """Lamps followed by the journal, and the days each one keeps."""
+        days: dict[str, int] = {}
+        self._look_lamps = {}
+        for sim_id, sim in self.simulations.items():
+            lamps = [e for e in await self._expand_all(sim) if e.startswith("light.")]
+            self._look_lamps[sim_id] = lamps
+            keep = min(MAX_LOOK_DAYS, max(1, int(sim.get(ATTR_LOOK_DAYS) or 1)))
+            for entity_id in lamps:
+                days[entity_id] = max(days.get(entity_id, 0), keep)
+        self.looks.async_set_lamps(days, datetime.now(UTC))
 
     async def async_load(self) -> None:
         await self.store.async_load()
+        await self.looks.async_load()
+        self._unsub_looks = [
+            self.hass.bus.async_listen(EVENT_STATE_CHANGED, self._async_lamp_changed),
+            async_track_time_interval(
+                self.hass, self.async_refresh_looks, LOOKS_REFRESH
+            ),
+        ]
         for sim_id, config in self.store.simulations.items():
             self.simulations[sim_id] = PresenceSimulation(self, sim_id, config)
         self._unsub_alarm = self.hass.bus.async_listen(
@@ -539,6 +742,8 @@ class PresenceManager:
             self._unsub_started = self.hass.bus.async_listen_once(
                 EVENT_HOMEASSISTANT_STARTED, self._async_on_started
             )
+        else:
+            await self.async_refresh_looks()
 
     # ------------------------------------------------------------------ config
 
@@ -553,6 +758,7 @@ class PresenceManager:
                 "shutters": shutter_config(sim.config.get("shutters")),
                 ATTR_SIMULATION_ID: sim_id,
                 "entity_id": entity_id,
+                "look_journal": self.looks.stats(self._look_lamps.get(sim_id, [])),
             }
         return result
 
@@ -578,6 +784,7 @@ class PresenceManager:
         self.store.async_schedule_save()
         async_dispatcher_send(self.hass, "alarmo_plus_update_frontend")
         self.hass.async_create_task(self.async_evaluate_modes())
+        self.hass.async_create_task(self.async_refresh_looks())
 
     async def async_import_legacy(self) -> int:
         """Migrate presence_simulation config entries into Alarmo simulations.
@@ -645,6 +852,9 @@ class PresenceManager:
         if self._unsub_started:
             self._unsub_started()
             self._unsub_started = None
+        for unsub in self._unsub_looks:
+            unsub()
+        self._unsub_looks = []
         for sim in self.simulations.values():
             sim.running = False
             sim.new_run()
@@ -654,11 +864,13 @@ class PresenceManager:
         for sim_id in list(self.simulations):
             await Snapshot(self.hass, sim_id).async_remove()
         await self.store.async_delete()
+        await self.looks.async_delete()
 
     # -------------------------------------------------------------- lifecycle
 
     async def _async_on_started(self, _event=None) -> None:
         self._unsub_started = None
+        await self.async_refresh_looks()
         for sim in list(self.simulations.values()):
             await self.async_relaunch_if_running(sim)
         await self.async_evaluate_modes()
@@ -862,7 +1074,7 @@ class PresenceManager:
         self, sim, history, replay_offset, history_end, run_id, window=None
     ) -> None:
         history = _filter_undefined(history, not sim.get(ATTR_UNAVAILABLE_AS_OFF))
-        history = _remove_redundant(history)
+        history = _remove_redundant(self.looks.enrich(history, history_end))
         sim.attrs.pop("source_day", None)
         days = complete_days(*window) if window else []
         if sim.get(ATTR_VARIETY) and len(days) >= MIN_DAYS:
@@ -924,8 +1136,8 @@ class PresenceManager:
         """
         if not entity_id.startswith("light.") or state.state != "on":
             return state
-        if state.attributes.get("color_mode") is not None:
-            return state  # the history has the colour
+        if light_look(state.attributes):
+            return state  # the history has the brightness or colour
         indicators = self.hass.data.get(const.DOMAIN, {}).get("indicators")
         look = indicators.look_attributes(entity_id) if indicators else {}
         if not look:
@@ -1152,7 +1364,9 @@ class PresenceManager:
             _fetch_history, self.hass, start, entities, end
         )
         history = _remove_redundant(
-            _filter_undefined(history, not sim.get(ATTR_UNAVAILABLE_AS_OFF))
+            self.looks.enrich(
+                _filter_undefined(history, not sim.get(ATTR_UNAVAILABLE_AS_OFF)), end
+            )
         )
         snapshot = await Snapshot(self.hass, sim.simulation_id).async_save(
             history, start, end, entities

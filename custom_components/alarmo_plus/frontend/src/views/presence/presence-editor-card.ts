@@ -429,6 +429,39 @@ export class PresenceEditorCard extends LitElement {
     `;
   }
 
+  private renderLookDays() {
+    const lang = this.hass.language;
+    const t = (k: string, ...args: any[]) =>
+      localize(`panels.presence.cards.editor.fields.look_days.${k}`, lang, ...args);
+    const days = this.data.look_days ?? 14;
+    const advised = Math.min(60, Math.max(14, this.data.delta || 0));
+    const journal = this.data.look_journal;
+    return html`
+      <alarmo-settings-row .narrow=${this.narrow}>
+        <span slot="heading">${t('heading')}</span>
+        <span slot="description">
+          ${t('description')}
+          <br />${t('advice', '{days}', String(advised), '{delta}', String(this.data.delta || 0))}
+          ${days < (this.data.delta || 0) ? html`<br /><b>${t('too_short')}</b>` : ''}
+          ${journal
+        ? html`<br />${t('used', '{entries}', String(journal.entries), '{size}', String(Math.max(1, Math.ceil(journal.bytes / 1024))))}`
+        : ''}
+        </span>
+        <ha-input
+          type="number"
+          min="1"
+          max="60"
+          label="${t('heading')}"
+          value=${String(days)}
+          @input=${(ev: Event) => {
+        const value = Number((ev.target as HTMLInputElement).value) || 1;
+        this.data = { ...this.data, look_days: Math.min(60, Math.max(1, value)) };
+      }}
+        ></ha-input>
+      </alarmo-settings-row>
+    `;
+  }
+
   private switchField(key: 'restore_states' | 'unavailable_as_off' | 'variety' | 'same_day_type') {
     const lang = this.hass.language;
     return html`
@@ -500,6 +533,7 @@ export class PresenceEditorCard extends LitElement {
           html`
               ${this.numberField('delta')} ${this.switchField('variety')}
               ${this.data.variety ? this.switchField('same_day_type') : ''} ${this.numberField('random')}
+              ${this.renderLookDays()}
             `
         )
         : ''}
@@ -680,7 +714,12 @@ export class PresenceEditorCard extends LitElement {
       showErrorDialog(ev, localize('panels.presence.cards.editor.errors.no_entities', this.hass.language));
       return;
     }
-    const { entity_id: _entity_id, preferred_entity_id: _preferred, ...payload } = this.data as AlarmoPresence & {
+    const {
+      entity_id: _entity_id,
+      preferred_entity_id: _preferred,
+      look_journal: _journal,
+      ...payload
+    } = this.data as AlarmoPresence & {
       preferred_entity_id?: string;
     };
     savePresence(this.hass, payload)

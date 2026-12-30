@@ -20,6 +20,8 @@ export interface AlarmoPresence {
   illuminance_threshold: number;
   variety: boolean;
   same_day_type: boolean;
+  look_days: number;
+  look_journal?: { entries: number; bytes: number };
   shutters?: Shutters;
 }
 
@@ -93,6 +95,7 @@ export const defaultPresence = (): AlarmoPresence => ({
   illuminance_threshold: 50,
   variety: true,
   same_day_type: true,
+  look_days: 14,
 });
 
 export const PRESENCE_MODES = ['armed_away', 'armed_home', 'armed_night', 'armed_custom_bypass', 'armed_vacation'];

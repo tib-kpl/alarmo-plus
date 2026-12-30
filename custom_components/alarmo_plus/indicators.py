@@ -26,7 +26,7 @@ from homeassistant.helpers.storage import Store
 from homeassistant.helpers.dispatcher import async_dispatcher_connect
 
 from . import const
-from .presence import EntityController
+from .presence import EntityController, light_look, look_attributes
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -112,20 +112,6 @@ def config_with_defaults(config: dict | None) -> dict:
         if state in merged["states"]:
             merged["states"][state].update(values)
     return merged
-
-
-def light_look(attributes) -> dict[str, Any]:
-    """The brightness and colour of a lamp that is on, as turn_on parameters."""
-    look: dict[str, Any] = {}
-    if attributes.get("brightness") is not None:
-        look["brightness"] = attributes["brightness"]
-    mode = attributes.get("color_mode")
-    if mode:
-        key = "color_temp_kelvin" if mode == "color_temp" else f"{mode}_color"
-        value = attributes.get(key)
-        if value is not None:
-            look[key] = list(value) if isinstance(value, (list, tuple)) else value
-    return look
 
 
 def hex_to_rgb(value: str) -> list[int]:
@@ -222,13 +208,11 @@ class IndicatorManager:
 
     def look_attributes(self, entity_id: str) -> dict[str, Any]:
         """The last known brightness and colour of a lamp, as state attributes."""
-        look = dict(self._looks.get(entity_id) or {})
-        for key in list(look):
-            if key == "color_temp_kelvin":
-                look["color_mode"] = "color_temp"
-            elif key.endswith("_color"):
-                look["color_mode"] = key.removesuffix("_color")
-        return look
+        return look_attributes(self._looks.get(entity_id))
+
+    def is_showing(self, entity_id: str) -> bool:
+        """The lamp shows the alarm (or is on its way back) right now."""
+        return entity_id in self._saved or entity_id in self._pausing
 
     async def _async_give_back(self, entity_id: str, saved, generation: int) -> None:
         """Put a lamp back as it was before the indications."""

@@ -70,6 +70,8 @@ from .presence import (
     ATTR_KEEP_ON,
     ATTR_RESTORE,
     ATTR_INTERVAL,
+    MAX_LOOK_DAYS,
+    ATTR_LOOK_DAYS,
     ATTR_BRIGHTNESS,
     ATTR_SIMULATION_ID,
     ATTR_ILLUMINANCE_ENTITY,
@@ -565,6 +567,9 @@ class AlarmoPresenceView(HomeAssistantView):
                     vol.Coerce(float), vol.Range(min=0)
                 ),
                 vol.Optional(ATTR_DELTA): vol.All(vol.Coerce(int), vol.Range(min=1)),
+                vol.Optional(ATTR_LOOK_DAYS): vol.All(
+                    vol.Coerce(int), vol.Range(1, MAX_LOOK_DAYS)
+                ),
                 vol.Optional(ATTR_RANDOM): vol.All(vol.Coerce(int), vol.Range(min=0)),
                 vol.Optional(ATTR_INTERVAL): vol.All(vol.Coerce(int), vol.Range(min=1)),
                 vol.Optional(ATTR_RESTORE): cv.boolean,

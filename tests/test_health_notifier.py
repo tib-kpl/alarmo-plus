@@ -113,3 +113,42 @@ def test_history_fills_strip_and_rhythm():
     assert strip[-3] == 4  # four reports in a window of two hours
     assert strip[0] is None  # nothing recorded that day: no data
     assert tracker._last["dev"] > now - 4 * HOUR
+
+
+def test_history_of_a_device_added_later_fills_only_before_it_was_followed():
+    """Reports counted live are not counted again from the history."""
+    now = (int(time.time() // BUCKET_SECONDS) + 1) * BUCKET_SECONDS - 60
+    tracker = _tracker()
+    tracker._started = now - 6 * 24 * HOUR
+    tracker._last = {}
+    tracker._gaps = {}
+    followed = now - 2 * 24 * HOUR
+    tracker._since["dev"] = followed
+    tracker._count("dev", now - HOUR)  # counted live
+    start = now - 7 * 24 * HOUR
+    tracker._merge_history({"dev": [followed - 5 * HOUR, now - HOUR]}, start)
+    counts = tracker._buckets["dev"]
+    assert counts[str(int((followed - 5 * HOUR) // BUCKET_SECONDS))] == 1
+    assert counts[str(int((now - HOUR) // BUCKET_SECONDS))] == 1  # not twice
+    assert tracker._since["dev"] == start
+
+
+def test_each_device_is_read_from_history_once():
+    """A device added later still needs its past days, the others do not."""
+    tracker = _tracker()
+    tracker._last, tracker._gaps = {}, {}
+    tracker._backfilled = {"dev"}
+    tracker._backfilling = False
+    tracker._entity_keys = {"binary_sensor.door": "dev"}
+    assert not tracker.needs_backfill
+    tracker._entity_keys["binary_sensor.window"] = "new"
+    assert tracker.needs_backfill
+    tracker.async_set_tracked({"binary_sensor.window": "new"})
+    assert tracker._backfilled == set()  # "dev" is no longer followed
+
+
+def test_strip_start_is_the_first_window():
+    """The strip covers the windows up to the current one."""
+    now = 1_000_000 * BUCKET_SECONDS + 100
+    start = RhythmTracker.strip_start(now)
+    assert start == (1_000_000 - STRIP_BUCKETS + 1) * BUCKET_SECONDS

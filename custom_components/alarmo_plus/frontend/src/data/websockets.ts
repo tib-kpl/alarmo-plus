@@ -138,6 +138,8 @@ export interface SensorHealth {
   silent_for?: number;
   typical_gap?: number | null;
   strip?: (number | null)[];
+  strip_start?: number;
+  strip_window?: number;
 }
 
 export const fetchSensorHealth = (hass: HomeAssistant): Promise<Dictionary<SensorHealth>> =>

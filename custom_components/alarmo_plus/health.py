@@ -21,7 +21,7 @@ from homeassistant.helpers.dispatcher import (
 )
 
 from . import const
-from .rhythm import RhythmTracker
+from .rhythm import BUCKET_SECONDS, RhythmTracker
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -95,7 +95,6 @@ class SensorHealthMonitor:
         )
         self.rhythm.async_start()
         self._async_refresh()
-        self.hass.async_create_task(self._async_backfill())
 
     @callback
     def async_stop(self) -> None:
@@ -120,6 +119,9 @@ class SensorHealthMonitor:
             return
         sensors = coordinator.store.async_get_sensors()
         self._update_tracked(sensors)
+        if self.rhythm.needs_backfill:
+            # a device added to the alarm: its past days are read from history
+            self.hass.async_create_task(self._async_backfill())
         results = {
             entity_id: self._evaluate(entity_id)
             for entity_id, config in sensors.items()
@@ -152,10 +154,13 @@ class SensorHealthMonitor:
 
     def results_with_strip(self) -> dict[str, dict]:
         """The results, with the heartbeat strip (reports per window) of each."""
+        start = self.rhythm.strip_start()
         return {
             entity_id: {
                 **result,
                 "strip": self.rhythm.strip(result["device_id"] or entity_id),
+                "strip_start": start,
+                "strip_window": BUCKET_SECONDS,
             }
             for entity_id, result in self.results.items()
         }
@@ -166,9 +171,10 @@ class SensorHealthMonitor:
         worst: dict[str, dict] = {}
         for entity_id, result in self.results.items():
             key = result.get("device_id") or entity_id
-            if key not in worst or STATUS_RANK[result["status"]] > STATUS_RANK[
-                worst[key]["status"]
-            ]:
+            if (
+                key not in worst
+                or STATUS_RANK[result["status"]] > STATUS_RANK[worst[key]["status"]]
+            ):
                 worst[key] = result
         return [
             {**result, "name": result.get("device_name") or result["name"]}
@@ -239,9 +245,7 @@ class SensorHealthMonitor:
         if result is None:
             result = {"status": STATUS_OK, "reason": "", "source": "alarmo"}
         key = device_id or entity_id
-        device = (
-            dr.async_get(self.hass).async_get(device_id) if device_id else None
-        )
+        device = dr.async_get(self.hass).async_get(device_id) if device_id else None
         return {
             "entity_id": entity_id,
             "name": name,

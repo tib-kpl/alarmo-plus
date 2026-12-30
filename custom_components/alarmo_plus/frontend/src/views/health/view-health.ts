@@ -166,6 +166,7 @@ export class AlarmViewHealth extends SubscribeMixin(LitElement) {
                   <li>${this.t('how.rhythm')}</li>
                   <li>${this.t('how.pulse')}</li>
                 </ul>
+                <p>${this.t('how.heartbeat')}</p>
                 <p>${this.t('how.report')}</p>
               </div>
             </ha-card>
@@ -318,7 +319,7 @@ export class AlarmViewHealth extends SubscribeMixin(LitElement) {
         renderer: (data: any) => html`
           <span>${data.name}</span>
           <span class="secondary">${data.entity_id}</span>
-          ${this.narrow ? this.sparkline(data.strip, data.status) : nothing}
+          ${this.narrow ? this.sparkline(data) : nothing}
         `,
       },
       status: {
@@ -334,7 +335,7 @@ export class AlarmViewHealth extends SubscribeMixin(LitElement) {
         title: this.t('columns.heartbeat'),
         width: '230px',
         hide: this.narrow,
-        renderer: (data: any) => html`${this.sparkline(data.strip, data.status)}`,
+        renderer: (data: any) => html`${this.sparkline(data)}`,
       },
       battery: {
         title: this.t('columns.battery'),
@@ -359,8 +360,10 @@ export class AlarmViewHealth extends SubscribeMixin(LitElement) {
   }
 
   /** Reports per window of two hours over the last days, as a small heartbeat chart. */
-  private sparkline(strip: (number | null)[] | undefined, status: string) {
+  private sparkline(data: SensorHealth) {
+    const strip = data.strip;
     if (!strip || !strip.length) return nothing;
+    const status = data.status;
     const width = 3;
     const height = 28;
     const max = Math.max(1, ...strip.map(v => v || 0));
@@ -374,6 +377,11 @@ export class AlarmViewHealth extends SubscribeMixin(LitElement) {
       const h = 4 + ((height - 6) * value) / max;
       return svg`<rect x=${x} y=${height - h} width=${width - 1} height=${h} rx="0.5" fill=${color} />`;
     });
+    // a full height zone per window: hovering it tells what it shows
+    const hits = strip.map(
+      (value, i) =>
+        svg`<rect class="hit" x=${i * width} y="0" width=${width} height=${height}><title>${this.windowText(data, i, value)}</title></rect>`
+    );
     return html`
       <svg
         class="strip"
@@ -382,10 +390,25 @@ export class AlarmViewHealth extends SubscribeMixin(LitElement) {
         role="img"
         aria-label=${this.t('heartbeat_label')}
       >
-        <title>${this.t('heartbeat_label')}</title>
-        ${bars}
+        ${bars} ${hits}
       </svg>
     `;
+  }
+
+  /** "Thu 31/12 14:00 – 16:00: 5 messages" for one window of the strip. */
+  private windowText(data: SensorHealth, index: number, value: number | null): string {
+    const lang = this.hass!.language;
+    const window = data.strip_window || 7200;
+    const first = data.strip_start ?? Math.floor(Date.now() / 1000 / window) * window - (data.strip!.length - 1) * window;
+    const from = new Date((first + index * window) * 1000);
+    const to = new Date((first + (index + 1) * window) * 1000);
+    const period = `${from.toLocaleString(lang, { weekday: 'short', day: 'numeric', month: 'numeric', hour: '2-digit', minute: '2-digit' })} – ${to.toLocaleTimeString(lang, { hour: '2-digit', minute: '2-digit' })}`;
+    const current = index == data.strip!.length - 1;
+    let what: string;
+    if (value === null) what = this.t('window.no_data');
+    else if (value === 0) what = current ? this.t('window.nothing_yet') : this.t('window.nothing');
+    else what = this.t('window.messages', '{count}', value);
+    return `${period} : ${what}`;
   }
 
   private rows(items: SensorHealth[]): TableData[] {
@@ -427,6 +450,14 @@ export class AlarmViewHealth extends SubscribeMixin(LitElement) {
         align-items: center;
         gap: 8px;
         padding: 16px;
+      }
+      svg.strip .hit {
+        fill: transparent;
+        cursor: help;
+      }
+      svg.strip .hit:hover {
+        fill: var(--primary-text-color);
+        fill-opacity: 0.12;
       }
       svg.strip {
         display: block;

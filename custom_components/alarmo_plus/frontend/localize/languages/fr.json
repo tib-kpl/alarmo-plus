@@ -1064,10 +1064,17 @@
         "unavailable": "Communication : indisponible depuis 20 minutes = à vérifier, depuis 2 heures = ne répond plus.",
         "rhythm": "Rythme (si activé) : silencieux depuis 2,5 fois l'intervalle habituel (au moins 45 min) = à surveiller, 4 fois (2 h) = à vérifier, 8 fois (6 h) = ne répond plus. Il faut environ 7 messages pour connaître le rythme.",
         "pulse": "Si l'intégration Pulse est installée, son avis sur l'appareil est aussi utilisé.",
+        "heartbeat": "Graphique des pulsations : chaque message de l'appareil sur les 7 derniers jours, une barre par tranche de 2 heures (plus elle est haute, plus il y a eu de messages). Rouge : Home Assistant tournait et rien n'est venu de l'appareil pendant ces 2 heures (normal pour un capteur qui ne parle que quand il se passe quelque chose). Trait gris : pas de données, Home Assistant était arrêté ou le capteur n'était pas encore suivi. Survolez une barre pour voir ses horaires et son nombre de messages.",
         "report": "Pour être prévenu, créez une action ou une notification dans l'onglet Actions avec l'évènement « Un capteur demande votre attention ». Les variables {{sensor_name}}, {{sensor_reason}} et {{problem_sensors}} sont disponibles."
       },
       "heading": "Santé des capteurs",
-      "heartbeat_label": "Messages de l'appareil sur les 7 derniers jours : une barre par tranche de 2 heures, rouge = rien reçu, gris = non suivi",
+      "heartbeat_label": "Messages de l'appareil sur les 7 derniers jours : une barre par tranche de 2 heures, rouge = rien reçu, gris = pas de données. Survolez une barre pour le détail.",
+      "window": {
+        "messages": "{count, plural, one {# message} other {# messages}}",
+        "nothing": "rien reçu",
+        "nothing_yet": "rien reçu pour l'instant",
+        "no_data": "pas de données (Home Assistant arrêté ou capteur pas encore suivi)"
+      },
       "notifications": {
         "title": "Notifications",
         "description": "Choisissez quand être prévenu d'un capteur qui demande de l'attention : tout de suite, dans un résumé quotidien ou jamais, pour chaque type de problème. Les messages vont sur vos téléphones (application Companion) sauf si vous choisissez d'autres destinataires. Un capteur qui ne répond plus apparaît aussi dans Paramètres > Réparations de Home Assistant.",

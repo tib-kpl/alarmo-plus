@@ -1064,10 +1064,17 @@
         "unavailable": "Communication: unavailable for 20 minutes = check it, for 2 hours = not responding.",
         "rhythm": "Rhythm (when enabled): silent for 2.5 times the usual gap (at least 45 min) = to watch, 4 times (2 h) = check it, 8 times (6 h) = not responding. About 7 reports are needed to know the rhythm.",
         "pulse": "If the Pulse integration is installed, its verdict for the device is used as well.",
+        "heartbeat": "Heartbeat chart: every message of the device over the last 7 days, one bar per 2 hours (the higher, the more messages). Red: Home Assistant was running and nothing came from the device in those 2 hours (normal for a sensor that only reports when something happens). Grey line: no data, Home Assistant was stopped or the sensor was not followed yet. Hover a bar to see its hours and number of messages.",
         "report": "To be notified, create an action or notification in the Actions tab with the event \"A sensor needs attention\". The placeholders {{sensor_name}}, {{sensor_reason}} and {{problem_sensors}} are available."
       },
       "heading": "Sensor health",
-      "heartbeat_label": "Reports of the device over the last 7 days: one bar per 2 hours, red = nothing received, grey = not followed",
+      "heartbeat_label": "Messages of the device over the last 7 days: one bar per 2 hours, red = nothing received, grey = no data. Hover a bar for details.",
+      "window": {
+        "messages": "{count, plural, one {# message} other {# messages}}",
+        "nothing": "nothing received",
+        "nothing_yet": "nothing received yet",
+        "no_data": "no data (Home Assistant stopped or sensor not followed yet)"
+      },
       "notifications": {
         "title": "Notifications",
         "description": "Choose when you are told about a sensor that needs attention: right away, in a daily summary or never, for each kind of problem. Messages go to your phones (Companion app) unless you choose other recipients. A sensor that does not respond also appears in Settings > Repairs of Home Assistant.",

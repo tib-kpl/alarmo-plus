@@ -377,10 +377,12 @@ export class AlarmViewHealth extends SubscribeMixin(LitElement) {
       const h = 4 + ((height - 6) * value) / max;
       return svg`<rect x=${x} y=${height - h} width=${width - 1} height=${h} rx="0.5" fill=${color} />`;
     });
-    // a full height zone per window: hovering it tells what it shows
+    // a full height invisible zone per window: hovering it tells what it shows.
+    // Styled inline: the table draws its cells where the styles of this view
+    // do not apply.
     const hits = strip.map(
       (value, i) =>
-        svg`<rect class="hit" x=${i * width} y="0" width=${width} height=${height}><title>${this.windowText(data, i, value)}</title></rect>`
+        svg`<rect x=${i * width} y="0" width=${width} height=${height} fill="transparent" pointer-events="all" style="cursor: help"><title>${this.windowText(data, i, value)}</title></rect>`
     );
     return html`
       <svg
@@ -450,14 +452,6 @@ export class AlarmViewHealth extends SubscribeMixin(LitElement) {
         align-items: center;
         gap: 8px;
         padding: 16px;
-      }
-      svg.strip .hit {
-        fill: transparent;
-        cursor: help;
-      }
-      svg.strip .hit:hover {
-        fill: var(--primary-text-color);
-        fill-opacity: 0.12;
       }
       svg.strip {
         display: block;

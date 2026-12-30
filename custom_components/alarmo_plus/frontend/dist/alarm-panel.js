@@ -4976,7 +4976,7 @@ var e=function(a,i){return e=Object.setPrototypeOf||{__proto__:[]}instanceof Arr
         `},strip:{title:this.t("columns.heartbeat"),width:"230px",hide:this.narrow,renderer:e=>W`${this.sparkline(e)}`},battery:{title:this.t("columns.battery"),width:"70px",hide:this.narrow,text:!0,renderer:e=>W`${null!==e.battery?`${Math.round(e.battery)}%`:"–"}`},last_seen:{title:this.t("columns.last_seen"),width:"22%",hide:this.narrow,text:!0,renderer:e=>W`
           ${e.last_seen?new Date(1e3*e.last_seen).toLocaleString():"–"}
           ${e.typical_gap?W`<span class="secondary">${this.t("usually","{time}",this.duration(e.typical_gap))}</span>`:J}
-        `}};}sparkline(e){const a=e.strip;if(!a||!a.length)return J;const i=e.status,t=28,n=Math.max(1,...a.map(e=>e||0)),s=Co[i]||Co.ok,r=a.map((e,a)=>{const i=3*a;if(null===e)return Q`<rect x=${i} y=${27} width=${2} height="1" fill="var(--divider-color)" />`;if(0===e)return Q`<rect x=${i} y=${25} width=${2} height="3" fill="var(--error-color)" opacity="0.7" />`;const r=4+22*e/n;return Q`<rect x=${i} y=${t-r} width=${2} height=${r} rx="0.5" fill=${s} />`;}),o=a.map((a,i)=>Q`<rect class="hit" x=${3*i} y="0" width=${3} height=${t}><title>${this.windowText(e,i,a)}</title></rect>`);return W`
+        `}};}sparkline(e){const a=e.strip;if(!a||!a.length)return J;const i=e.status,t=28,n=Math.max(1,...a.map(e=>e||0)),s=Co[i]||Co.ok,r=a.map((e,a)=>{const i=3*a;if(null===e)return Q`<rect x=${i} y=${27} width=${2} height="1" fill="var(--divider-color)" />`;if(0===e)return Q`<rect x=${i} y=${25} width=${2} height="3" fill="var(--error-color)" opacity="0.7" />`;const r=4+22*e/n;return Q`<rect x=${i} y=${t-r} width=${2} height=${r} rx="0.5" fill=${s} />`;}),o=a.map((a,i)=>Q`<rect x=${3*i} y="0" width=${3} height=${t} fill="transparent" pointer-events="all" style="cursor: help"><title>${this.windowText(e,i,a)}</title></rect>`);return W`
       <svg
         class="strip"
         viewBox="0 0 ${3*a.length} ${t}"
@@ -5008,14 +5008,6 @@ var e=function(a,i){return e=Object.setPrototypeOf||{__proto__:[]}instanceof Arr
         align-items: center;
         gap: 8px;
         padding: 16px;
-      }
-      svg.strip .hit {
-        fill: transparent;
-        cursor: help;
-      }
-      svg.strip .hit:hover {
-        fill: var(--primary-text-color);
-        fill-opacity: 0.12;
       }
       svg.strip {
         display: block;

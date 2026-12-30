@@ -321,10 +321,11 @@ class EntityController:
     async def _light(self, entity_id, state, unavailable_as_off, brightness):
         data: dict = {}
         attrs = state.attributes
-        if attrs.get("brightness") is not None:
-            data["brightness"] = attrs["brightness"]
         if state.state == "on" and brightness > 0:
+            # the chosen brightness replaces the recorded one (HA refuses both)
             data["brightness_pct"] = brightness
+        elif attrs.get("brightness") is not None:
+            data["brightness"] = attrs["brightness"]
         color_mode = attrs.get("color_mode")
         if color_mode is not None:
             key = (
@@ -894,6 +895,7 @@ class PresenceManager:
             ):
                 _LOGGER.debug("%s is kept on, it is dark", entity_id)
                 return
+            state = self._with_known_look(entity_id, state)
             data = await self._controller.update_entity(
                 entity_id, state, unavailable_as_off, brightness
             )
@@ -911,6 +913,26 @@ class PresenceManager:
                     )
 
         return apply
+
+    def _with_known_look(self, entity_id, state):
+        """A lamp switched on without a colour gets its last known one.
+
+        Home Assistant does not record the brightness and colour of lamps, so
+        the history only says "on": a lamp would come on in the colour it last
+        had, the one of the indicator lights if they used it. The indicators
+        remember the colour each of their lamps had outside the indications.
+        """
+        if not entity_id.startswith("light.") or state.state != "on":
+            return state
+        if state.attributes.get("color_mode") is not None:
+            return state  # the history has the colour
+        indicators = self.hass.data.get(const.DOMAIN, {}).get("indicators")
+        look = indicators.look_attributes(entity_id) if indicators else {}
+        if not look:
+            return state
+        return HistoryState(
+            state.state, {**state.attributes, **look}, state.last_updated
+        )
 
     async def _simulate_entity_varied(
         self, sim, entity_id, states, picker, run_id

@@ -1,12 +1,18 @@
 """Tests for the indicator lights."""
 
+import asyncio
 from types import SimpleNamespace
 from unittest.mock import patch
 
-from custom_components.alarmo_plus.presence import EntityController
+from custom_components.alarmo_plus.presence import (
+    HistoryState,
+    PresenceManager,
+    EntityController,
+)
 from custom_components.alarmo_plus.indicators import (
     IndicatorManager,
     hex_to_rgb,
+    light_look,
     config_with_defaults,
 )
 
@@ -21,6 +27,18 @@ class FakeServices:
     async def async_call(self, domain, service, data, blocking=False, **kwargs):
         """Record a service call."""
         self.calls.append((domain, service, data, kwargs.get("target")))
+
+
+class FakeStore:
+    """Counts the delayed saves."""
+
+    def __init__(self):
+        """Nothing saved yet."""
+        self.saves = 0
+
+    def async_delay_save(self, data_func, delay):
+        """Record a save."""
+        self.saves += 1
 
 
 def _manager(states):
@@ -41,6 +59,9 @@ def _manager(states):
     manager._restored = set()
     manager._last_mode = {}
     manager._until_change = False
+    manager._looks = {}
+    manager._looks_store = FakeStore()
+    manager._pausing = {}
     return manager, hass
 
 
@@ -387,3 +408,152 @@ async def test_plain_lamp_stays_lit_when_not_asked_to_flash():
     ):
         await manager.async_indicate("triggered")
     assert [c[1] for c in hass.services.calls] == ["turn_on"]
+
+
+def _event(entity_id, new_state):
+    return SimpleNamespace(data={"entity_id": entity_id, "new_state": new_state})
+
+
+def test_look_of_a_lamp():
+    """Brightness and the colour of the current colour mode, as turn_on data."""
+    assert light_look(
+        {"brightness": 80, "color_mode": "xy", "xy_color": (0.3, 0.4)}
+    ) == {"brightness": 80, "xy_color": [0.3, 0.4]}
+    assert light_look(
+        {"brightness": 50, "color_mode": "color_temp", "color_temp_kelvin": 2700}
+    ) == {"brightness": 50, "color_temp_kelvin": 2700}
+    assert light_look({"color_mode": None, "brightness": None}) == {}
+
+
+def test_the_colour_of_a_lamp_switched_on_is_remembered():
+    """Only for the lamps of the indicators, and not while they show the alarm."""
+    manager, _ = _manager({})
+    manager.config["states"]["armed_away"]["lights"] = ["light.c"]
+    warm = _light("on", color_mode="color_temp", color_temp_kelvin=2700)
+    manager._async_light_changed(_event("light.a", warm))
+    manager._async_light_changed(_event("light.c", warm))
+    manager._async_light_changed(_event("light.other", warm))
+    manager._async_light_changed(_event("light.b", _light("off")))
+    assert manager._looks == {
+        "light.a": {"color_temp_kelvin": 2700},
+        "light.c": {"color_temp_kelvin": 2700},
+    }
+    # red during an indication: not the colour of the lamp
+    manager._saved = {"light.a": _light("off")}
+    red = _light("on", color_mode="rgb", rgb_color=(255, 0, 0))
+    manager._async_light_changed(_event("light.a", red))
+    assert manager._looks["light.a"] == {"color_temp_kelvin": 2700}
+
+
+async def test_a_lamp_that_was_off_gets_its_colour_back_before_turning_off():
+    """So it does not come back on red (by hand or by the presence simulation)."""
+    states = {"light.a": _light("off"), "light.b": _light("off")}
+    manager, hass = _manager(states)
+    manager._looks = {"light.a": {"brightness": 60, "rgb_color": [255, 200, 150]}}
+    with (
+        patch(
+            "custom_components.alarmo_plus.indicators.async_call_later",
+            return_value=lambda: None,
+        ),
+        patch("custom_components.alarmo_plus.indicators.LOOK_PAUSE", 0),
+    ):
+        await manager.async_indicate("armed_away")
+        hass.services.calls.clear()
+        await manager._async_restore()
+    a = [c for c in hass.services.calls if c[3]["entity_id"] == "light.a"]
+    assert [c[1] for c in a] == ["turn_on", "turn_off"]
+    assert a[0][2] == {"brightness": 60, "rgb_color": [255, 200, 150]}
+    # a lamp whose colour is not known yet is just turned off
+    b = [c for c in hass.services.calls if c[3]["entity_id"] == "light.b"]
+    assert [c[1] for c in b] == ["turn_off"]
+
+
+async def test_a_lamp_that_was_on_is_remembered_when_the_alarm_changes():
+    """Its colour is known for later, even with no state change seen before."""
+    states = {"light.a": _light("on", color_mode="rgb", rgb_color=(1, 2, 3))}
+    manager, _ = _manager(states)
+    manager.config["lights"] = ["light.a"]
+    with patch(
+        "custom_components.alarmo_plus.indicators.async_call_later",
+        return_value=lambda: None,
+    ):
+        await manager.async_indicate("armed_away")
+    assert manager._looks["light.a"] == {"rgb_color": [1, 2, 3]}
+
+
+async def test_a_new_indication_during_the_pause_keeps_the_lamp_off_after():
+    """Lit in its colour on the way to off, the lamp is still saved as off."""
+    states = {"light.a": _light("off")}
+    manager, hass = _manager(states)
+    manager.config["lights"] = ["light.a"]
+    manager._looks = {"light.a": {"rgb_color": [255, 200, 150]}}
+    with (
+        patch(
+            "custom_components.alarmo_plus.indicators.async_call_later",
+            return_value=lambda: None,
+        ),
+        patch("custom_components.alarmo_plus.indicators.LOOK_PAUSE", 0.05),
+    ):
+        await manager.async_indicate("armed_away")
+        restore = asyncio.create_task(manager._async_restore())
+        await asyncio.sleep(0.01)  # lit in its own colour now
+        states["light.a"] = _light("on", color_mode="rgb", rgb_color=(255, 200, 150))
+        await manager.async_indicate("disarmed")
+        await restore
+    assert manager._saved["light.a"].state == "off"
+    # the older give back did not turn off the new indication
+    assert hass.services.calls[-1][1] == "turn_on"
+
+
+def test_look_as_state_attributes():
+    """The remembered look gives back the colour mode of its colour."""
+    manager, _ = _manager({})
+    manager._looks = {
+        "light.a": {"brightness": 60, "xy_color": [0.3, 0.4]},
+        "light.b": {"color_temp_kelvin": 2700},
+    }
+    assert manager.look_attributes("light.a") == {
+        "brightness": 60,
+        "xy_color": [0.3, 0.4],
+        "color_mode": "xy",
+    }
+    assert manager.look_attributes("light.b")["color_mode"] == "color_temp"
+    assert manager.look_attributes("light.c") == {}
+
+
+def _presence(looks):
+    indicators, _ = _manager({})
+    indicators._looks = looks
+    presence = PresenceManager.__new__(PresenceManager)
+    presence.hass = SimpleNamespace(data={"alarmo_plus": {"indicators": indicators}})
+    return presence
+
+
+def test_simulation_switches_a_lamp_on_in_its_known_colour():
+    """The history has no colour: the colour known by the indicators is used."""
+    presence = _presence({"light.a": {"brightness": 60, "rgb_color": [1, 2, 3]}})
+    recorded = HistoryState("on", {"friendly_name": "lamp"}, None)
+    state = presence._with_known_look("light.a", recorded)
+    assert state.attributes["rgb_color"] == [1, 2, 3]
+    assert state.attributes["color_mode"] == "rgb"
+    # a recorded colour, a lamp turned off or an unknown lamp: unchanged
+    coloured = HistoryState("on", {"color_mode": "xy", "xy_color": [0.1, 0.2]}, None)
+    assert presence._with_known_look("light.a", coloured) is coloured
+    off = HistoryState("off", {}, None)
+    assert presence._with_known_look("light.a", off) is off
+    assert presence._with_known_look("light.b", recorded) is recorded
+
+
+async def test_simulation_brightness_replaces_the_recorded_one():
+    """Home Assistant refuses brightness and brightness_pct together."""
+    hass = SimpleNamespace(services=FakeServices())
+    controller = EntityController(hass)
+    state = SimpleNamespace(
+        state="on",
+        attributes={"brightness": 60, "color_mode": "rgb", "rgb_color": [1, 2, 3]},
+    )
+    await controller.update_entity("light.a", state, False, 40)
+    data = hass.services.calls[-1][2]
+    assert data == {"brightness_pct": 40, "rgb_color": [1, 2, 3]}
+    await controller.update_entity("light.a", state, False, 0)
+    assert hass.services.calls[-1][2] == {"brightness": 60, "rgb_color": [1, 2, 3]}

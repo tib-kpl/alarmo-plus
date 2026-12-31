@@ -882,9 +882,8 @@ export class AlarmHomeCard extends LitElement {
     if (!this.entries) return html`<ha-card><div class="card-content">…</div></ha-card>`;
     const items = this.items();
     return html`
-      ${this.renderHero(items)} ${this.renderTiles()} ${this.renderChart(items)}
+      ${this.renderHero(items)} ${this.renderTiles()} ${this.renderChart(items)} ${this.renderHistory(items)}
       <alarm-presence-history-card .hass=${this.hass}></alarm-presence-history-card>
-      ${this.renderHistory(items)}
     `;
   }
 

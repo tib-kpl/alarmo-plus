@@ -2273,9 +2273,8 @@ var e=function(a,t){return e=Object.setPrototypeOf||{__proto__:[]}instanceof Arr
               `:W`<div class="empty">${Hn("panels.general.cards.history.empty",this.hass.language)}</div>`}
       </ha-card>
     `;}render(){if(!this.hass)return J;if(!this.entries)return W`<ha-card><div class="card-content">…</div></ha-card>`;const e=this.items();return W`
-      ${this.renderHero(e)} ${this.renderTiles()} ${this.renderChart(e)}
+      ${this.renderHero(e)} ${this.renderTiles()} ${this.renderChart(e)} ${this.renderHistory(e)}
       <alarm-presence-history-card .hass=${this.hass}></alarm-presence-history-card>
-      ${this.renderHistory(e)}
     `;}};Er.styles=[Cs,m`
       :host {
         display: block;

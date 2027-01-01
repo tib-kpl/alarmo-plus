@@ -11,7 +11,7 @@ import {
   AlarmoConfig,
   HomeAssistant,
 } from '../../types';
-import { handleError, isDefined, Unique, omit, showErrorDialog, navigate, computeEntity } from '../../helpers';
+import { handleError, isDefined, Unique, omit, showErrorDialog, computeEntity } from '../../helpers';
 import { saveAutomation, fetchAreas, fetchConfig, deleteAutomation } from '../../data/websockets';
 import { AlarmoTriggerFilters } from '../../components/alarmo-trigger-filters';
 import { localize } from '../../../localize/localize';
@@ -35,7 +35,7 @@ import {
   findMatchingAction,
 } from '../../data/actions';
 import { EAutomationTypes } from '../../const';
-import { exportPath } from '../../common/navigation';
+import { exportPath, closeSubpage } from '../../common/navigation';
 import { loadHaYamlEditor } from '../../load-ha-elements';
 
 import '../../components/alarmo-selector';
@@ -632,7 +632,7 @@ export class AutomationEditorCard extends LitElement {
   }
 
   private _cancelClick() {
-    navigate(this, exportPath('actions'), true);
+    closeSubpage(this, exportPath('actions'));
   }
 
   static get styles(): CSSResultGroup {

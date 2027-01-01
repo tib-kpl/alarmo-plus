@@ -314,6 +314,11 @@ export class AlarmHomeCard extends LitElement {
       const key = `${notification ? 'notification' : 'action'}_${failed ? 'failed' : 'done'}`;
       return make('automation', icon, failed ? RED : BLUE, localize(`panels.general.cards.history.messages.${key}`, this.hass.language, '{name}', match[3]), match[4] || '');
     }
+    if ((match = message.match(/^command (\w+) not allowed in state (\w+)$/))) {
+      const command = localize(`panels.general.cards.history.messages.commands.${match[1]}`, this.hass.language) || match[1];
+      const detail = localize('panels.general.cards.history.messages.in_state', this.hass.language, '{state}', this.stateLabel(match[2]));
+      return make('other', 'mdi:cancel', GREY, localize('panels.general.cards.history.messages.refused', this.hass.language, '{command}', command), detail);
+    }
     if (message == 'command not allowed in the current state') return make('other', 'mdi:cancel', GREY, m('not_allowed'));
     if (message == 'invalid or missing code') return make('failure', 'mdi:key-alert-outline', ORANGE, m('invalid_code'));
     return make('other', 'mdi:text-box-outline', GREY, message);

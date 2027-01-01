@@ -16,12 +16,12 @@ import {
   saveSensor,
   deleteSensor,
 } from '../../data/websockets';
-import { computeName, handleError, navigate, sortAlphabetically } from '../../helpers';
+import { computeName, handleError, sortAlphabetically } from '../../helpers';
 import { commonStyle } from '../../styles';
 import { SubscribeMixin } from '../../subscribe-mixin';
 import { AlarmoArea, AlarmoSensor, Dictionary, EArmModes, HomeAssistant } from '../../types';
 import { getModesList, modesByArea } from '../../common/modes';
-import { exportPath } from '../../common/navigation';
+import { exportPath, openSubpage } from '../../common/navigation';
 
 import '../../components/alarmo-table';
 import '../../components/alarmo-activity-strip';
@@ -159,7 +159,7 @@ export class SensorsOverviewCard extends SubscribeMixin(LitElement) {
           .columns=${this.tableColumns()}
           .data=${this.getTableData()}
           .filters=${this.getTableFilterOptions()}
-          @row-click=${(ev: CustomEvent) => navigate(this, exportPath('sensors', { params: { edit: ev.detail.id } }), true)}
+          @row-click=${(ev: CustomEvent) => openSubpage(this, exportPath('sensors', { params: { edit: ev.detail.id } }))}
         >
           ${this.silent
             ? localize('panels.sensors.cards.sensors.no_silent_items', this.hass.language)

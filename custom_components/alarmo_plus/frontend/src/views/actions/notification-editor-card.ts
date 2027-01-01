@@ -12,7 +12,7 @@ import {
   HomeAssistant,
 } from '../../types';
 
-import { handleError, omit, showErrorDialog, isDefined, computeName, computeDomain, navigate, prettyPrint } from '../../helpers';
+import { handleError, omit, showErrorDialog, isDefined, computeName, computeDomain, prettyPrint } from '../../helpers';
 import { fetchSensors, fetchSensorHealth, SensorHealth } from '../../data/websockets';
 import { byDevice, healthReason } from '../../common/health';
 import { saveAutomation, fetchAreas, fetchConfig, deleteAutomation } from '../../data/websockets';
@@ -37,7 +37,7 @@ import {
 } from '../../data/actions';
 
 import { EAutomationTypes } from '../../const';
-import { exportPath } from '../../common/navigation';
+import { exportPath, closeSubpage } from '../../common/navigation';
 import { loadHaYamlEditor } from '../../load-ha-elements';
 
 import '../../components/alarmo-selector';
@@ -1084,7 +1084,7 @@ export class NotificationEditorCard extends LitElement {
   }
 
   private _cancelClick() {
-    navigate(this, exportPath('notifications'), true);
+    closeSubpage(this, exportPath('notifications'));
   }
 
   static get styles(): CSSResultGroup {

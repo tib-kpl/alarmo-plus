@@ -121,7 +121,15 @@ class EventHandler:
                 else ("failed to arm")
             )
         elif event == const.EVENT_COMMAND_NOT_ALLOWED:
-            message = "command not allowed in the current state"
+            command = str(args.get("command") or "")
+            state = str(args.get("state") or "")
+            if command == const.COMMAND_DISARM and state == "disarmed":
+                return  # disarming a disarmed alarm changes nothing: not worth a line
+            message = (
+                f"command {command} not allowed in state {state}"
+                if command and state
+                else "command not allowed in the current state"
+            )
         elif event in (const.EVENT_INVALID_CODE_PROVIDED, const.EVENT_NO_CODE_PROVIDED):
             message = "invalid or missing code"
         else:

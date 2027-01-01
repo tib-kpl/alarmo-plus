@@ -1,12 +1,12 @@
 import { LitElement, html } from 'lit';
-import { property, customElement, state } from 'lit/decorators.js';
+import { property, customElement } from 'lit/decorators.js';
 import { loadHaForm } from '../../load-ha-elements';
 
 import './sensor-editor-card.ts';
 import './sensors-overview-card.ts';
 import './add-sensors-card.ts';
 import { EArmModes, HomeAssistant } from '../../types';
-import { Path } from '../../common/navigation';
+import { Path, currentTab, showTab } from '../../common/navigation';
 import { localize } from '../../../localize/localize';
 
 @customElement('alarm-view-sensors')
@@ -20,8 +20,9 @@ export class AlarmViewSensors extends LitElement {
   @property()
   path!: Path;
 
-  @state()
-  private activeTab: 'normal' | 'silent' | 'add' = 'normal';
+  private get activeTab(): 'normal' | 'silent' | 'add' {
+    return currentTab('normal') as 'normal' | 'silent' | 'add';
+  }
 
   firstUpdated() {
     (async () => await loadHaForm())();
@@ -55,7 +56,7 @@ export class AlarmViewSensors extends LitElement {
       const tabs = ['normal', 'silent', 'add'];
 
       return html`
-        <ha-tab-group @wa-tab-show=${(ev: CustomEvent) => (this.activeTab = ev.detail.name)}>
+        <ha-tab-group @wa-tab-show=${(ev: CustomEvent) => showTab(ev.detail.name, 'normal')}>
           ${tabs.map(
             key => html`
               <ha-tab-group-tab slot="nav" panel="${key}" .active=${this.activeTab === key}>

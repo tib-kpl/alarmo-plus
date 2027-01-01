@@ -17,7 +17,7 @@ import '../../components/alarmo-settings-row';
 
 import { EAutomationTypes } from '../../const';
 import { getAreaOptions, computeAreaDisplay } from '../../data/actions';
-import { exportPath, Path } from '../../common/navigation';
+import { exportPath, Path, openSubpage } from '../../common/navigation';
 import { automationColumns, automationRow, selectionBar } from './automation-table';
 
 const noArea = 'no_area';
@@ -121,7 +121,7 @@ export class AlarmViewActions extends SubscribeMixin(LitElement) {
             .data=${automationData}
             .filters=${this.getTableFilterOptions()}
             @row-click=${(ev: CustomEvent) =>
-          navigate(this, exportPath('actions', { params: { edit_action: ev.detail.id } }), true)}
+          openSubpage(this, exportPath('actions', { params: { edit_action: ev.detail.id } }))}
           >
             ${localize('panels.actions.cards.actions.table.no_items', this.hass.language)}
           </alarmo-table>
@@ -190,7 +190,7 @@ export class AlarmViewActions extends SubscribeMixin(LitElement) {
   }
 
   addActionClick() {
-    navigate(this, exportPath('actions', 'new_action'), true);
+    openSubpage(this, exportPath('actions', 'new_action'));
   }
 
   static styles = [commonStyle, actionBarStyle];

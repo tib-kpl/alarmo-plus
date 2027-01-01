@@ -72,6 +72,11 @@ export class MyAlarmPanel extends LitElement {
       if (!window.location.pathname.includes('alarmo_plus')) return;
       this.requestUpdate();
     });
+    // the back and forward buttons of the browser
+    window.addEventListener('popstate', () => {
+      if (!window.location.pathname.includes('alarmo_plus')) return;
+      this.requestUpdate();
+    });
 
     await loadHaForm();
     this.userConfig = await fetchUsers(this.hass);

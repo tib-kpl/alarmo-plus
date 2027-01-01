@@ -168,6 +168,16 @@
             "triggered": "Triggered",
             "failed_to_arm": "Failed to arm",
             "not_allowed": "Command not allowed in the current state",
+            "refused": "{command} refused",
+            "in_state": "alarm: {state}",
+            "commands": {
+              "disarm": "Disarming",
+              "arm_away": "Arming away",
+              "arm_home": "Arming home",
+              "arm_night": "Arming night",
+              "arm_vacation": "Arming vacation",
+              "arm_custom_bypass": "Custom arming"
+            },
             "invalid_code": "Invalid or missing code",
             "by": "by {name}",
             "sensors": "sensors: {sensors}",

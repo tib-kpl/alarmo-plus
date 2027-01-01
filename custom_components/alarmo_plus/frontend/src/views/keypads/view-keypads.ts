@@ -9,9 +9,8 @@ import '../../components/alarmo-settings-row';
 import { commonStyle } from '../../styles';
 import { localize } from '../../../localize/localize';
 import { SubscribeMixin } from '../../subscribe-mixin';
-import { navigate } from '../../helpers';
 import { AlarmoArea, AlarmoConfig, Dictionary, HomeAssistant } from '../../types';
-import { exportPath, Path } from '../../common/navigation';
+import { exportPath, Path, openSubpage, closeSubpage } from '../../common/navigation';
 import { Option } from '../../components/alarmo-select';
 import { TableColumn } from '../../components/alarmo-table';
 import { fetchAreas, fetchConfig } from '../../data/websockets';
@@ -177,12 +176,12 @@ export class AlarmViewKeypads extends SubscribeMixin(LitElement) {
           ?selectable=${true}
           .columns=${this.columns()}
           .data=${this.data.keypads.map(k => ({ ...k, id: k.id! }))}
-          @row-click=${(ev: CustomEvent) => navigate(this, exportPath('codes', 'keypads', { params: { edit: ev.detail.id } }), true)}
+          @row-click=${(ev: CustomEvent) => openSubpage(this, exportPath('codes', 'keypads', { params: { edit: ev.detail.id } }))}
         >
           ${t(hass, 'no_items')}
         </alarmo-table>
         <div class="card-actions">
-          <ha-button appearance="plain" @click=${() => navigate(this, exportPath('codes', 'keypads', { params: { new: '1' } }), true)}>
+          <ha-button appearance="plain" @click=${() => openSubpage(this, exportPath('codes', 'keypads', { params: { new: '1' } }))}>
             ${t(hass, 'add')}
           </ha-button>
         </div>
@@ -270,7 +269,7 @@ export class KeypadEditorCard extends LitElement {
   }
 
   private back() {
-    navigate(this, exportPath('codes', 'keypads'), true);
+    closeSubpage(this, exportPath('codes', 'keypads'));
   }
 
   private async save() {

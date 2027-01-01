@@ -5,7 +5,7 @@ import { commonStyle } from '../../styles';
 import { AlarmoSensor, EArmModes, Dictionary, AlarmoArea, SensorGroup, HomeAssistant } from '../../types';
 import { fetchSensors, saveSensor, deleteSensor, fetchAreas, fetchSensorGroups } from '../../data/websockets';
 import { localize } from '../../../localize/localize';
-import { Unique, Without, handleError, showErrorDialog, computeName, navigate, omit, isDefined } from '../../helpers';
+import { Unique, Without, handleError, showErrorDialog, computeName, omit, isDefined } from '../../helpers';
 import { HassEntity, UnsubscribeFunc } from 'home-assistant-js-websocket';
 import { sensorConfigByType, getSensorTypeOptions, getConfigurableSensors, binarySensorIcon } from '../../data/sensors';
 import { EArmModeIcons, ESensorTypes } from '../../const';
@@ -19,7 +19,7 @@ import '../../components/alarmo-chip-set';
 import '../../components/alarmo-collapsible-section';
 import '../../components/alarmo-duration-picker';
 
-import { exportPath } from '../../common/navigation';
+import { exportPath, closeSubpage } from '../../common/navigation';
 import { fireEvent } from '../../fire_event';
 @customElement('sensor-editor-card')
 export class SensorEditorCard extends SubscribeMixin(LitElement) {
@@ -618,7 +618,7 @@ export class SensorEditorCard extends SubscribeMixin(LitElement) {
   }
 
   private cancelClick() {
-    navigate(this, exportPath('sensors'), true);
+    closeSubpage(this, exportPath('sensors'));
   }
 
   manageGroupsClick(ev: Event) {

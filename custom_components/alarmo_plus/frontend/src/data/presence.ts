@@ -1,6 +1,5 @@
 import { Dictionary, HomeAssistant } from '../types';
-import { navigate } from '../helpers';
-import { fireEvent } from '../fire_event';
+import { openSubpage, closeSubpage } from '../common/navigation';
 
 export interface AlarmoPresence {
   simulation_id?: string;
@@ -128,16 +127,10 @@ export const importPresence = (hass: HomeAssistant): Promise<{ success: boolean;
   hass.callApi('POST', 'alarmo_plus/presence_import', {});
 
 // Open the editor as a new history entry, so that "back" returns to the list.
-export const openPresenceEditor = (path: string) => {
-  history.pushState({ alarmoFromList: true }, '', path);
-  fireEvent(window, 'location-changed', { replace: false });
-};
+export const openPresenceEditor = (path: string) => openSubpage(undefined, path);
 
 // Leave the editor: go back when it was opened from the list, else replace.
-export const closePresenceEditor = (node: any, listPath: string) => {
-  if (history.state?.alarmoFromList) history.back();
-  else navigate(node, listPath, true);
-};
+export const closePresenceEditor = (node: any, listPath: string) => closeSubpage(node, listPath);
 
 export const fetchLegacyPresence = (hass: HomeAssistant): Promise<{ available: boolean }> =>
   hass.callWS({ type: 'alarmo_plus/legacy_presence' });

@@ -12,9 +12,9 @@ import { UnsubscribeFunc } from 'home-assistant-js-websocket';
 import { fetchConfig, saveConfig, fetchAreas } from '../../data/websockets';
 import { SubscribeMixin } from '../../subscribe-mixin';
 import { localize } from '../../../localize/localize';
-import { handleError, prettyPrint, filterState, commandToState, Assign, navigate } from '../../helpers';
+import { handleError, prettyPrint, filterState, commandToState, Assign } from '../../helpers';
 import { AlarmStates, AlarmCommands } from '../../const';
-import { exportPath } from '../../common/navigation';
+import { exportPath, closeSubpage } from '../../common/navigation';
 
 @customElement('mqtt-config-card')
 export class MqttConfigCard extends SubscribeMixin(LitElement) {
@@ -207,7 +207,7 @@ export class MqttConfigCard extends SubscribeMixin(LitElement) {
   }
 
   private cancelClick() {
-    navigate(this, exportPath('general'), true);
+    closeSubpage(this, exportPath('general'));
   }
 
   static styles = commonStyle;

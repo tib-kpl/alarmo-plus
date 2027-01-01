@@ -1,3 +1,5 @@
+import { fireEvent } from '../fire_event';
+
 export interface Path {
   page: string;
   subpage?: string;
@@ -76,4 +78,34 @@ export const exportPath = (
   if (path.filter) url = `${url}/filter/${dictToString(path.filter)}`;
 
   return url;
+};
+
+// ---- history: "back" returns to where one was, never out of the panel ----
+
+const changed = (replace: boolean) => fireEvent(window, 'location-changed', { replace });
+
+/** Open a form or a detail page as a new history entry: "back" returns to the list. */
+export const openSubpage = (_node: any, path: string) => {
+  history.pushState({ alarmoFromList: true }, '', path);
+  changed(false);
+};
+
+/** Leave a form: back to the list (and its tab) when it was opened from there. */
+export const closeSubpage = (_node: any, listPath: string) => {
+  if (history.state?.alarmoFromList) history.back();
+  else {
+    history.replaceState(null, '', listPath);
+    changed(true);
+  }
+};
+
+/** The tab shown in the page (kept in the address: ?tab=...). */
+export const currentTab = (fallback: string) =>
+  new URLSearchParams(window.location.search).get('tab') || fallback;
+
+/** Show a tab: a new history entry, so that "back" returns to the tab before. */
+export const showTab = (tab: string, fallback: string) => {
+  if (tab == currentTab(fallback)) return;
+  history.pushState({ alarmoTab: true }, '', `${window.location.pathname}?tab=${encodeURIComponent(tab)}`);
+  changed(false);
 };

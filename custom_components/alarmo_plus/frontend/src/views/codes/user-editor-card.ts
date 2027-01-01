@@ -5,8 +5,8 @@ import { commonStyle } from '../../styles';
 import { AlarmoArea, AlarmoUser, Dictionary, HomeAssistant } from '../../types';
 import { fetchUsers, saveUser, deleteUser, fetchAreas } from '../../data/websockets';
 import { localize } from '../../../localize/localize';
-import { omit, showErrorDialog, handleError, sortAlphabetically, navigate } from '../../helpers';
-import { exportPath } from '../../common/navigation';
+import { omit, showErrorDialog, handleError, sortAlphabetically } from '../../helpers';
+import { exportPath, closeSubpage } from '../../common/navigation';
 
 @customElement('user-editor-card')
 export class UserEditorCard extends LitElement {
@@ -313,7 +313,7 @@ export class UserEditorCard extends LitElement {
   }
 
   private cancelClick() {
-    navigate(this, exportPath('codes'), true);
+    closeSubpage(this, exportPath('codes'));
   }
 
   static get styles(): CSSResultGroup {

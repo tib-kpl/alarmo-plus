@@ -13,7 +13,7 @@ import { SubscribeMixin } from '../../subscribe-mixin';
 import { handleError, sortAlphabetically } from '../../helpers';
 import { AlarmoConfig, Dictionary, HomeAssistant } from '../../types';
 import { byDevice } from '../../common/health';
-import { Path } from '../../common/navigation';
+import { Path, currentTab, showTab } from '../../common/navigation';
 import { TableColumn, TableData } from '../../components/alarmo-table';
 import {
   ConfigFinding,
@@ -55,7 +55,9 @@ export class AlarmViewHealth extends SubscribeMixin(LitElement) {
 
   @property() findings?: ConfigFinding[];
 
-  @property() activeTab = 'status';
+  private get activeTab() {
+    return currentTab('status');
+  }
 
   public hassSubscribe(): Promise<UnsubscribeFunc>[] {
     this._fetchData();
@@ -114,7 +116,7 @@ export class AlarmViewHealth extends SubscribeMixin(LitElement) {
         <div class="card-content">${this.t('description')}</div>
       </ha-card>
 
-      <ha-tab-group @wa-tab-show=${(ev: CustomEvent) => (this.activeTab = ev.detail.name)}>
+      <ha-tab-group @wa-tab-show=${(ev: CustomEvent) => showTab(ev.detail.name, 'status')}>
         ${tabs.map(
           key => html`
             <ha-tab-group-tab slot="nav" panel="${key}" .active=${this.activeTab === key}>

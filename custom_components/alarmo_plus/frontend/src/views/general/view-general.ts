@@ -13,11 +13,11 @@ import {
 } from '../../data/websockets';
 import { SubscribeMixin } from '../../subscribe-mixin';
 import { localize } from '../../../localize/localize';
-import { pick, handleError, navigate } from '../../helpers';
+import { pick, handleError } from '../../helpers';
 import { loadHaForm } from '../../load-ha-elements';
 import { AlarmoConfig, Dictionary, AlarmoArea, AlarmoAutomation, HomeAssistant } from '../../types';
 import { commonStyle } from '../../styles';
-import { exportPath, Path } from '../../common/navigation';
+import { exportPath, Path, currentTab, showTab, openSubpage } from '../../common/navigation';
 
 import './alarm-mode-card';
 import './mqtt-config-card.ts';
@@ -35,7 +35,9 @@ export class AlarmViewGeneral extends SubscribeMixin(LitElement) {
 
   @property() data?: Partial<AlarmoConfig>;
 
-  @property() activeTab = 'general';
+  private get activeTab() {
+    return currentTab('general');
+  }
 
   @property() legacyAvailable = false;
   @property() haUsers: { id: string; name: string; is_owner: boolean; group_ids: string[]; system_generated: boolean }[] = [];
@@ -162,7 +164,7 @@ export class AlarmViewGeneral extends SubscribeMixin(LitElement) {
       const tabs = ['general', 'modes', 'areas', ...(this.accessCandidates().length ? ['access'] : [])];
       const activeTab = tabs.includes(this.activeTab) ? this.activeTab : 'general';
       return html`
-        <ha-tab-group @wa-tab-show=${(ev: CustomEvent) => (this.activeTab = ev.detail.name)}>
+        <ha-tab-group @wa-tab-show=${(ev: CustomEvent) => showTab(ev.detail.name, 'general')}>
           ${tabs.map(
             key => html`
               <ha-tab-group-tab slot="nav" panel="${key}" .active=${activeTab === key}>
@@ -241,7 +243,7 @@ export class AlarmViewGeneral extends SubscribeMixin(LitElement) {
                 <div style="padding: 0px 0px 16px 16px; margin-top: -8px">
                   <ha-button
                     appearance="filled"
-                    @click=${() => navigate(this, exportPath('general', 'mqtt_configuration'), true)}
+                    @click=${() => openSubpage(this, exportPath('general', 'mqtt_configuration'))}
                   >
                     ${localize('panels.general.cards.general.actions.setup_mqtt', this.hass!.language)}
                     <ha-icon slot="end" icon="mdi:open-in-new"></ha-icon>

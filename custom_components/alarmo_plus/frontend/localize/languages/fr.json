@@ -168,6 +168,16 @@
             "triggered": "Déclenchée",
             "failed_to_arm": "Échec de l'armement",
             "not_allowed": "Commande non autorisée dans l'état actuel",
+            "refused": "{command} refusé",
+            "in_state": "alarme : {state}",
+            "commands": {
+              "disarm": "Désarmement",
+              "arm_away": "Armement absent",
+              "arm_home": "Armement présent",
+              "arm_night": "Armement nuit",
+              "arm_vacation": "Armement vacances",
+              "arm_custom_bypass": "Armement personnalisé"
+            },
             "invalid_code": "Code invalide ou manquant",
             "by": "par {name}",
             "sensors": "capteurs : {sensors}",

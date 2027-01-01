@@ -29,6 +29,12 @@ utilisateurs, les plus récents d'abord, depuis la création du fork le 2026-12-
 - The Codes menu entry is now Codes/Keypads, with a Codes and users tab.
 
 ### Fixed / Corrigé
+- **Back button / bouton Précédent**: opening a form, a detail page or a tab is now a
+  step of the browser history, so "back" returns to the list and to the tab one was on
+  instead of leaving the panel; the tab shown is kept in the address (`?tab=`).
+- **History / historique**: "command not allowed" now says which command and in what
+  state (e.g. "Arming away refused, alarm: Arming"); disarming an alarm already
+  disarmed (sent by keypad blueprints at every Enter) is no longer written.
 - Keypads tab empty on some installations: the search for keypads stopped on devices
   whose identifiers have more than two parts. The tab now says when Home Assistant must
   be restarted after an update, instead of staying empty.

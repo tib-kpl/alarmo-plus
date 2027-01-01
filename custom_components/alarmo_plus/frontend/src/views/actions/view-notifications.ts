@@ -9,7 +9,7 @@ import { UnsubscribeFunc } from 'home-assistant-js-websocket';
 import { actionBarStyle, commonStyle } from '../../styles';
 import { fetchAutomations, saveAutomation, fetchAreas, fetchConfig } from '../../data/websockets';
 import { TableColumn, TableFilterConfig } from '../../components/alarmo-table';
-import { handleError, Unique, isDefined, flatten, sortAlphabetically, navigate } from '../../helpers';
+import { handleError, Unique, isDefined, flatten, sortAlphabetically } from '../../helpers';
 import { localize } from '../../../localize/localize';
 
 import './notification-editor-card.ts';
@@ -17,7 +17,7 @@ import '../../components/alarmo-settings-row';
 
 import { EAutomationTypes } from '../../const';
 import { getAreaOptions, computeAreaDisplay } from '../../data/actions';
-import { exportPath, Path } from '../../common/navigation';
+import { exportPath, Path, openSubpage } from '../../common/navigation';
 import { automationColumns, automationRow, selectionBar } from './automation-table';
 
 const noArea = 'no_area';
@@ -113,7 +113,7 @@ export class AlarmViewNotifications extends SubscribeMixin(LitElement) {
             .data=${notificationData}
             .filters=${this.getTableFilterOptions()}
             @row-click=${(ev: CustomEvent) =>
-          navigate(this, exportPath('notifications', { params: { edit_notification: ev.detail.id } }), true)}
+          openSubpage(this, exportPath('notifications', { params: { edit_notification: ev.detail.id } }))}
           >
             ${localize('panels.actions.cards.notifications.table.no_items', this.hass.language)}
           </alarmo-table>
@@ -182,7 +182,7 @@ export class AlarmViewNotifications extends SubscribeMixin(LitElement) {
   }
 
   addNotificationClick() {
-    navigate(this, exportPath('notifications', 'new_notification'), true);
+    openSubpage(this, exportPath('notifications', 'new_notification'));
   }
 
   static styles = [commonStyle, actionBarStyle];

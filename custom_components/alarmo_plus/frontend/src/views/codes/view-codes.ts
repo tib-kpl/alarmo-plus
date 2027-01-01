@@ -1,7 +1,7 @@
 import { LitElement, html } from 'lit';
 import { property, customElement } from 'lit/decorators.js';
 
-import { prettyPrint, handleError, sortAlphabetically, pick, navigate } from '../../helpers';
+import { prettyPrint, handleError, sortAlphabetically, pick } from '../../helpers';
 import { AlarmoConfig, Dictionary, AlarmoUser, HomeAssistant } from '../../types';
 
 import './user-editor-card.ts';
@@ -15,7 +15,7 @@ import { SubscribeMixin } from '../../subscribe-mixin';
 import { UnsubscribeFunc } from 'home-assistant-js-websocket';
 import { fetchConfig, fetchUsers, saveConfig, saveUser } from '../../data/websockets';
 import { TableData, TableColumn } from '../../components/alarmo-table';
-import { exportPath, Path } from '../../common/navigation';
+import { exportPath, Path, openSubpage } from '../../common/navigation';
 
 @customElement('alarm-view-codes')
 export class AlarmViewCodes extends SubscribeMixin(LitElement) {
@@ -62,7 +62,7 @@ export class AlarmViewCodes extends SubscribeMixin(LitElement) {
       <ha-tab-group
         @wa-tab-show=${(ev: CustomEvent) => {
         const tab = ev.detail.name;
-        if (tab != active) navigate(this, tab == 'keypads' ? exportPath('codes', 'keypads') : exportPath('codes'), true);
+        if (tab != active) openSubpage(this, tab == 'keypads' ? exportPath('codes', 'keypads') : exportPath('codes'));
       }}
       >
         ${(['codes', 'keypads'] as const).map(
@@ -289,7 +289,7 @@ export class AlarmViewCodes extends SubscribeMixin(LitElement) {
           .data=${data}
           @row-click=${(ev: CustomEvent) => {
         const id = String(ev.detail.id);
-        navigate(this, exportPath('codes', { params: { edit_user: id } }), true);
+        openSubpage(this, exportPath('codes', { params: { edit_user: id } }));
       }}
         >
           ${localize('panels.codes.cards.user_management.no_items', this.hass.language)}
@@ -304,7 +304,7 @@ export class AlarmViewCodes extends SubscribeMixin(LitElement) {
   }
 
   addUserClick() {
-    navigate(this, exportPath('codes', 'new_user'), true);
+    openSubpage(this, exportPath('codes', 'new_user'));
   }
 
   saveData(changes: Partial<AlarmoConfig>) {

@@ -28,6 +28,11 @@ utilisateurs, les plus récents d'abord, depuis la création du fork le 2026-12-
 ### Changed / Modifié
 - The Codes menu entry is now Codes/Keypads, with a Codes and users tab.
 
+### Fixed / Corrigé
+- Keypads tab empty on some installations: the search for keypads stopped on devices
+  whose identifiers have more than two parts. The tab now says when Home Assistant must
+  be restarted after an update, instead of staying empty.
+
 ## 2027-01-01
 
 ### Added / Ajouté

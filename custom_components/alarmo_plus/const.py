@@ -15,7 +15,7 @@ from homeassistant.components.alarm_control_panel import (
     AlarmControlPanelEntityFeature,
 )
 
-VERSION = "1.11.0"
+VERSION = "1.11.1"
 NAME = "Alarmo Plus"
 DEVICE_NAME = "Alarmo"
 MANUFACTURER = "@nielsfaber"

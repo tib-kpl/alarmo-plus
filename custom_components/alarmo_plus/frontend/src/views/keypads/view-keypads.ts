@@ -59,16 +59,26 @@ export class AlarmViewKeypads extends SubscribeMixin(LitElement) {
     return [this.hass!.connection.subscribeMessage(() => this._fetchData(), { type: 'alarmo_plus_config_updated' })];
   }
 
+  /** Why the keypads could not be read (the page says it instead of staying empty). */
+  @property() loadError = '';
+
   private async _fetchData(): Promise<void> {
     if (!this.hass) return;
-    const [data, areas, config] = await Promise.all([
-      fetchKeypads(this.hass),
-      fetchAreas(this.hass),
-      fetchConfig(this.hass),
-    ]);
-    this.data = data;
-    this.areas = areas;
-    this.config = config;
+    try {
+      const [data, areas, config] = await Promise.all([
+        fetchKeypads(this.hass),
+        fetchAreas(this.hass),
+        fetchConfig(this.hass),
+      ]);
+      this.data = data;
+      this.areas = areas;
+      this.config = config;
+      this.loadError = '';
+    } catch (e: any) {
+      // unknown_command: the panel was updated but Home Assistant not restarted yet
+      this.loadError =
+        e?.code == 'unknown_command' ? t(this.hass, 'errors.restart') : `${t(this.hass, 'errors.load')} ${e?.message || e}`;
+    }
   }
 
   private areaName(area: string | null) {
@@ -133,8 +143,16 @@ export class AlarmViewKeypads extends SubscribeMixin(LitElement) {
   }
 
   render() {
-    if (!this.hass || !this.data) return html``;
+    if (!this.hass) return html``;
     const hass = this.hass;
+    if (this.loadError) {
+      return html`
+        <ha-card header="${t(hass, 'heading')}">
+          <ha-alert alert-type="error">${this.loadError}</ha-alert>
+        </ha-card>
+      `;
+    }
+    if (!this.data) return html``;
 
     if (this.path.params.new || this.path.params.edit) {
       const keypad = this.path.params.edit ? this.data.keypads.find(k => k.id == this.path.params.edit) : undefined;

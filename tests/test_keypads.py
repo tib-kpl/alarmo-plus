@@ -294,3 +294,25 @@ def test_every_model_describes_itself():
         description = driver.describe()
         assert description["model"] == model
         assert "force_arm" in description["options"]
+
+
+def test_devices_with_odd_identifiers_are_read():
+    """Identifiers with three parts (some integrations) do not break the search."""
+
+    def device(identifiers, model="4AK1SZ"):
+        return SimpleNamespace(
+            identifiers=identifiers,
+            manufacturer="Ring",
+            model=model,
+            model_id=None,
+            name="Ring Alarm Keypad",
+        )
+
+    odd = device({("other", "a", "b"), ()})
+    assert not DRIVERS["ring_v1"].matches(odd)
+    assert not DRIVERS["ring_v2"].matches(odd)
+    v1 = device({("zwave_js", "123-4"), ("zwave_js", "123-4-840:1:2:3")})
+    assert DRIVERS["ring_v1"].matches(v1)
+    v2 = device({("zwave_js", "123-5")}, model="4AK1E9")
+    assert DRIVERS["ring_v2"].matches(v2)
+    assert not DRIVERS["ring_v1"].matches(v2)

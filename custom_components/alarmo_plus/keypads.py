@@ -203,9 +203,14 @@ class KeypadManager:
         registry = dr.async_get(self.hass)
         found = []
         for device in registry.devices.values():
-            model = next(
-                (m for m, driver in DRIVERS.items() if driver.matches(device)), None
-            )
+            model = None
+            for name, driver in DRIVERS.items():
+                try:
+                    if driver.matches(device):
+                        model = name
+                        break
+                except Exception as err:  # an odd device must not hide the page
+                    _LOGGER.debug("Keypad check of %s failed: %s", device.id, err)
             if model:
                 found.append(
                     {

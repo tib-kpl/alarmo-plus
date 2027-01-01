@@ -1363,7 +1363,9 @@
       "keypad": "Pavé",
       "enabled": "Activé",
       "errors": {
-        "no_device": "Choisissez l'appareil du pavé."
+        "no_device": "Choisissez l'appareil du pavé.",
+        "restart": "Home Assistant doit redémarrer pour terminer la mise à jour d'Alarmo Plus (Paramètres > Système > Redémarrer).",
+        "load": "Impossible de lire les pavés :"
       },
       "name": {
         "heading": "Nom"

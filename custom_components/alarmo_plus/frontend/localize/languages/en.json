@@ -1363,7 +1363,9 @@
       "keypad": "Keypad",
       "enabled": "Enabled",
       "errors": {
-        "no_device": "Choose the device of the keypad."
+        "no_device": "Choose the device of the keypad.",
+        "restart": "Home Assistant needs a restart to finish the update of Alarmo Plus (Settings > System > Restart).",
+        "load": "The keypads could not be read:"
       },
       "name": {
         "heading": "Name"

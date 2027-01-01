@@ -60,7 +60,8 @@ def _device_text(device) -> str:
 
 
 def _is_zwave(device) -> bool:
-    return any(domain == "zwave_js" for domain, _ in device.identifiers)
+    # identifiers are usually (domain, id), but some integrations add more parts
+    return any(ident and ident[0] == "zwave_js" for ident in (device.identifiers or ()))
 
 
 class RingKeypad(KeypadDriver):

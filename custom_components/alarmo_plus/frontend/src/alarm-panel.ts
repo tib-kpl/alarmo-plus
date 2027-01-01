@@ -285,7 +285,10 @@ export class MyAlarmPanel extends LitElement {
         background: var(--primary-background-color);
         border-right: 1px solid var(--divider-color);
       }
-      .nav-item {
+      /* :visited as well, or the shared style of the links would colour the pages
+         already opened in blue and leave the others white */
+      .nav-item,
+      .nav-item:visited {
         position: relative;
         display: flex;
         align-items: center;
@@ -327,7 +330,8 @@ export class MyAlarmPanel extends LitElement {
         outline: 2px solid var(--primary-color);
         outline-offset: -2px;
       }
-      .nav-item.active {
+      .nav-item.active,
+      .nav-item.active:visited {
         color: var(--sidebar-selected-text-color, var(--primary-color));
         background: rgba(var(--rgb-primary-color, 3, 169, 244), 0.12);
       }

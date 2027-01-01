@@ -159,7 +159,7 @@ export const filterState = (state: string, config: Record<EArmModes, AlarmoModeC
   }
 };
 
-export function Assign<TValue extends Object>(obj: TValue, changes: Partial<TValue>): TValue {
+export function Assign<TValue extends object>(obj: TValue, changes: Partial<TValue>): TValue {
   Object.entries(changes).forEach(([key, val]) => {
     if (key in obj && typeof obj[key] == 'object' && obj[key] !== null) obj = { ...obj, [key]: Assign(obj[key], val) };
     else obj = { ...obj, [key]: val };

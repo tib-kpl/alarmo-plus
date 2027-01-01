@@ -1,24 +1,29 @@
 # Changelog
 
-Every commit on `main` publishes a release. This file lists the changes that matter
-to users, newest first. Chaque commit sur `main` publie une release ; ce fichier
-résume les changements importants, les plus récents d'abord.
+Alarmo Plus is a fork of [Alarmo](https://github.com/nielsfaber/alarmo). Every commit
+on `main` publishes a release (`v<alarmo version>-plus.<build>`); this file groups what
+changed for users, newest first, since the fork was created on 2026-12-27.
+
+Alarmo Plus est un fork d'[Alarmo](https://github.com/nielsfaber/alarmo). Chaque commit
+sur `main` publie une release ; ce fichier regroupe les changements importants pour les
+utilisateurs, les plus récents d'abord, depuis la création du fork le 2026-12-27.
 
 ## 2027-01-01
 
 ### Added / Ajouté
-- **Arm result / retour d'armement** : `alarmo_plus.arm` (and `alarmo.arm`) returns
+- **Arm result / retour d'armement**: `alarmo_plus.arm` (and `alarmo.arm`) returns
   `{armed, reason, sensors}`; `raise_on_failure: true` makes a refused arming an error
   (open sensors, invalid code, command not allowed). Off by default.
-- **Configuration check / contrôle de la configuration** (Health > Configuration):
-  deleted sensors, lamps, sirens and action targets, actions without target or service,
-  empty areas. The findings are also Repairs until solved, and the Health menu entry
-  shows the number of sensors needing attention.
+- **Configuration check / contrôle de la configuration** (Health > Configuration): deleted
+  sensors, lamps, sirens and action targets, actions without target or service, empty
+  areas. The findings are also Repairs until solved, and the Health menu entry shows the
+  number of sensors needing attention.
 - **Diagnostics** download with codes, recipients and personal data redacted.
 - **Critical notifications** for the Companion app (iOS critical alert, Android alarm
   channel): on by default for a trigger, switchable per notification.
 - **Notification buttons**: Disarm, Stop the siren, Arm anyway, Try again. None by
   default; the siren button needs no code.
+- `CHANGELOG.md`.
 
 ### Changed / Modifié
 - Home page colours follow the lamp colour code: disarmed green, home orange, away red,
@@ -31,3 +36,124 @@ résume les changements importants, les plus récents d'abord.
 - Menu: the pages already opened were blue and the others white (the shared style of
   visited links); every page now has the same colour.
 - Frontend lint errors.
+
+## 2026-12-31
+
+### Added / Ajouté
+- **Home**: presence simulation history card, one line per device (lamps in the colour
+  they were given, shutters by how open, starts and stops, lamps left on), for the
+  current or a past simulation, the last 24 h or 7 days. It sits below the alarm history.
+- **Presence simulation**: a journal keeps the brightness and colour of the simulated
+  lamps (Home Assistant does not record them); replays and saved histories use it, so
+  lamps come back in the colour they had that day. Kept 14 days by default (1 to 60, per
+  simulation).
+- **Lights**: each lamp's own colour and brightness are remembered; a lamp that was off
+  gets them back for a moment before being turned off, so it no longer comes back on in
+  the indicator colour.
+- **Health**: the past days are read from history for every device not read yet, also
+  sensors added later, so the heartbeat chart is complete.
+
+### Changed / Modifié
+- Health: hovering anywhere over the heartbeat chart highlights the nearest window and
+  shows its hours and number of messages right away (also on touch); the How it works tab
+  explains the chart.
+
+## 2026-12-30
+
+### Changed / Modifié
+- **Lights tab**: one labelled row per setting of a state (lamps, colour, colour lamps,
+  lamps without colour, length, flashes), grouped under the state, same width for every
+  control.
+
+## 2026-12-29
+
+### Added / Ajouté
+- **Sirens tab**: the chosen sirens sound while an area is triggered and stop when the
+  alarm is disarmed or back to armed. Areas, maximum duration, volume, test and stop
+  buttons; a silent alarm leaves them off until a normal sensor triggers.
+- **Home**: control each area (modes, disarm, code, reason when refused) in the banner,
+  with the countdown of the delays, the sensors put aside, the presence simulation switch
+  and the actions and notifications in the history; open sensors counted live; area names
+  in the history.
+- **Home timeline**: the state of each area over 24 hours or 7 days, with the share of
+  time armed, the events and key figures.
+- **Lights**: lamps chosen per state (default list when a state has none), steady or
+  flashing for lamps without colour, flash in colour, shown until the state changes.
+- **Logbook**: each action or notification run writes to the area's logbook whether it
+  went out, with the reason when it failed.
+- **Admins** arm and disarm from the panel without a code, recorded under their Home
+  Assistant name.
+- Vertical main menu with Home first; Settings page with sub-tabs Alarm, Modes, Areas and
+  Access.
+
+### Fixed / Corrigé
+- The `alarmo.*` service aliases are described (no more "Failed to load services.yaml").
+  The entity selectors offer `alarmo_plus` entities.
+- Chips show icons of any icon set (`hass:`, `hue:`...), not only `mdi:`.
+- Entries created within the same second no longer replace each other.
+- Health: sensors with a bad heartbeat first, then low battery.
+
+### Changed / Modifié
+- Phone menu with the same icons as the side menu, narrower vertical menu, areas in two
+  aligned columns, compact banner on phones; the no-area warning shows on hover.
+
+## 2026-12-28
+
+### Added / Ajouté
+- **Home page** (General > tabs Home, General, Modes, Areas): summary banner, zone and
+  sensor tiles, activity chart (scale, counts and detail per bar) and the alarm history
+  grouped by day with filters; one colour and icon per alarm state or mode; the activity
+  messages are translated.
+- **Silent alarm**: the Sensors tab is split into normal alarm, silent alarm and add a
+  sensor; select sensors in the lists to move them between normal and silent alarm or
+  remove them, with a sticky action bar.
+- **Health**: heartbeat chart, notification settings (now / daily / off, quiet hours,
+  summary, recovered, weekly), repairs for sensors that stop responding, tabs (sensors,
+  notifications, settings, how it works), searchable recipients, learning of the last 7
+  days from the history of Home Assistant, button to simulate a sensor problem, one line
+  per device instead of per entity.
+- **Actions and notifications**: checkboxes to enable, disable or delete several rows.
+- Search field on all entity pickers (sensor, media player, weather, lux, temperature,
+  illuminance).
+- **Translations**: the 300 missing texts (health, presence, import, indicators, sensor
+  tabs...) in the 20 other languages.
+
+## 2026-12-27 (fork created / création du fork)
+
+### Added / Ajouté
+- **Presence simulation** tab, replacing the `presence_simulation` integration: replays
+  the history of lights, covers and switches days later. Editor with tabs (General,
+  Lighting, Shutters, Realism); each day replays a randomly drawn recorded day (never the
+  same two days in a row); one `switch` per simulation; services `presence_start / stop /
+  toggle / capture_snapshot` and the `alarmo_plus_presence_change` event; automatic start
+  depending on the alarm mode; lamps left on when it is dark.
+- **Shutters** in the simulation: sunrise/sunset or fixed times, random shift, staggered
+  moves, lowering when it is hot (sensor, or sun position and weather without sensors),
+  separate restore setting (off by default).
+- **Rename to `alarmo_plus`** so that it installs next to the original Alarmo, with an
+  **Import from Alarmo** button, an **Import from presence_simulation** button, the
+  `alarmo.*` services kept as aliases, and a migration guide in the README.
+- **Temporary door bypass** (`alarmo_plus.bypass`), **activity logbook**, command
+  serialisation and security hardening.
+- **Silent alarms**, **per-sensor filters** on actions and notifications, panel access
+  for chosen non-admin users, and the `alarmo_plus.trigger` service.
+- **Sensor health**: low-battery and unresponsive sensors (thresholds from Pulse),
+  learned reporting rhythm, Health tab, `sensor_problem` / `sensor_ok` events for actions
+  and notifications.
+- **Indicator lights** (Lights tab): colour lamps show the alarm state for a few seconds,
+  then go back to their state; flashing for lamps without colour, plugs (switches) too,
+  original state kept across consecutive indications, flash speed up to 30 seconds,
+  disarmed colour only after chosen modes.
+- Separate **Notifications** tab, several notification targets, full-width tables with
+  more columns, sorting remembered on every column, discreet search, search and sorting
+  in the add-sensors table.
+- Fixes ported from the original Alarmo: stable `code_format`, trigger on master, forced
+  arming bypasses only the sensors open at that moment, sensor group exit delay; arming is
+  blocked by sensors that became unavailable while open; notification buttons obey
+  required codes; `glass_break` class.
+- **CI**: one workflow, a release for every commit after the checks pass, HACS validation
+  retried once, failed tests run once more.
+
+### Changed / Modifié
+- Every page uses the full width and the same airy settings rows; on phones controls use
+  the full width in stacked rows.

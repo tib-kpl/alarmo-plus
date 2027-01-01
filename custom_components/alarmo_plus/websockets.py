@@ -433,6 +433,9 @@ class AlarmoAutomationView(HomeAssistantView):
                 ),
                 vol.Optional(const.ATTR_ENABLED): cv.boolean,
                 vol.Optional("critical"): vol.Any(None, cv.boolean),
+                vol.Optional("buttons"): vol.Any(
+                    None, [vol.In(const.NOTIFICATION_BUTTONS)]
+                ),
                 vol.Optional(const.ATTR_REMOVE): cv.boolean,
             }
         )

@@ -755,6 +755,16 @@
             "critical": {
               "heading": "Notification critique",
               "description": "Sonne même quand le téléphone est en « Ne pas déranger ». Sur iPhone, autorisez d'abord les alertes critiques pour l'application Home Assistant. Activée par défaut pour un déclenchement."
+            },
+            "buttons": {
+              "heading": "Boutons",
+              "description": "Boutons sous la notification sur le téléphone. Un bouton pour désarmer ne fonctionne sans code que si « Autoriser les boutons de notification sans code » est activé (Codes).",
+              "options": {
+                "ALARMO_DISARM": "Désarmer",
+                "ALARMO_SILENCE_SIREN": "Couper la sirène",
+                "ALARMO_FORCE_ARM": "Armer quand même",
+                "ALARMO_RETRY_ARM": "Réessayer"
+              }
             }
           },
           "actions": {

@@ -50,6 +50,8 @@ enum ViewMode {
   UI,
 }
 
+const NOTIFICATION_BUTTONS = ['ALARMO_DISARM', 'ALARMO_SILENCE_SIREN', 'ALARMO_FORCE_ARM', 'ALARMO_RETRY_ARM'];
+
 @customElement('notification-editor-card')
 export class NotificationEditorCard extends LitElement {
   @property({ attribute: false })
@@ -302,6 +304,31 @@ export class NotificationEditorCard extends LitElement {
                           .checked=${this._critical()}
                           @change=${(ev: Event) => (this.config = { ...this.config, critical: (ev.target as HTMLInputElement).checked })}
                         ></ha-switch>
+                      </alarmo-settings-row>
+                    `
+            : ''}
+                ${this.config.actions[0].service?.startsWith('notify.mobile_app_')
+            ? html`
+                      <alarmo-settings-row .narrow=${this.narrow} .large=${true}>
+                        <span slot="heading">
+                          ${localize('panels.actions.cards.new_notification.fields.buttons.heading', this.hass.language)}
+                        </span>
+                        <span slot="description">
+                          ${localize('panels.actions.cards.new_notification.fields.buttons.description', this.hass.language)}
+                        </span>
+                        <alarmo-selector
+                          .hass=${this.hass}
+                          .items=${NOTIFICATION_BUTTONS.map(value => ({
+              value,
+              name: localize(`panels.actions.cards.new_notification.fields.buttons.options.${value}`, this.hass.language),
+            }))}
+                          .value=${this.config.buttons || []}
+                          label=${localize('panels.actions.cards.new_notification.fields.buttons.heading', this.hass.language)}
+                          @value-changed=${(ev: CustomEvent) => {
+              ev.stopPropagation();
+              this.config = { ...this.config, buttons: ev.detail.value as string[] };
+            }}
+                        ></alarmo-selector>
                       </alarmo-settings-row>
                     `
             : ''}

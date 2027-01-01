@@ -489,7 +489,7 @@ class AlarmoCoordinator(DataUpdateCoordinator):
 
         # handle push notifications with action buttons
         @callback
-        async def async_handle_push_event(event):
+        async def async_handle_push_event(event):  # noqa: PLR0911, PLR0912
             if not event.data:
                 return
             action = (
@@ -499,6 +499,13 @@ class AlarmoCoordinator(DataUpdateCoordinator):
             )
 
             if action not in const.EVENT_ACTIONS:
+                return
+
+            if action == const.EVENT_ACTION_SILENCE_SIREN:
+                _LOGGER.info("Received request for silencing the sirens")
+                await self.hass.data[const.DOMAIN]["sirens"].async_silence(
+                    "notification"
+                )
                 return
 
             if self.hass.data[const.DOMAIN]["master"]:

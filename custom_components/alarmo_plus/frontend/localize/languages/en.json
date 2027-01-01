@@ -755,6 +755,16 @@
             "critical": {
               "heading": "Critical notification",
               "description": "Sounds even when the phone is in Do Not Disturb. On iPhone, allow critical alerts for the Home Assistant app first. On by default for a trigger."
+            },
+            "buttons": {
+              "heading": "Buttons",
+              "description": "Buttons under the notification on the phone. A button to disarm only works without a code if 'Allow notification buttons without code' is on (Codes).",
+              "options": {
+                "ALARMO_DISARM": "Disarm",
+                "ALARMO_SILENCE_SIREN": "Stop the siren",
+                "ALARMO_FORCE_ARM": "Arm anyway",
+                "ALARMO_RETRY_ARM": "Try again"
+              }
             }
           },
           "actions": {

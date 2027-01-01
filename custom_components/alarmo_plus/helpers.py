@@ -27,6 +27,9 @@ def push_action_needs_code(config: dict, action: str, alarm_state: str | None) -
     """
     from . import const  # noqa: PLC0415
 
+    if action == const.EVENT_ACTION_SILENCE_SIREN:
+        # stopping the sirens leaves the alarm as it is: no code needed
+        return False
     if config.get(const.ATTR_PUSH_WITHOUT_CODE):
         return False
     if action == const.EVENT_ACTION_DISARM:

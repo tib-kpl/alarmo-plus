@@ -119,6 +119,30 @@ def with_critical(service_data: dict) -> dict:
     return {**service_data, "data": data}
 
 
+def with_buttons(service_data: dict, buttons: list | None, language: str) -> dict:
+    """Add the chosen buttons under a Companion app notification.
+
+    Buttons the user wrote in the data of the notification are kept as they are.
+    """
+    if not buttons:
+        return service_data
+    data = dict(service_data.get("data") or {})
+    if data.get("actions"):
+        return service_data
+    lang = language.split("-", maxsplit=1)[0]
+    data["actions"] = [
+        {
+            "action": name,
+            "title": const.NOTIFICATION_BUTTONS[name].get(
+                lang, const.NOTIFICATION_BUTTONS[name]["en"]
+            ),
+        }
+        for name in buttons
+        if name in const.NOTIFICATION_BUTTONS
+    ]
+    return {**service_data, "data": data}
+
+
 def validate_sensors(trigger, open_sensors):
     """Check the optional sensor filter of a trigger."""
     wanted = trigger.get(const.ATTR_SENSORS) or []
@@ -330,8 +354,14 @@ class AutomationHandler:
 
                 domain, service = action[ATTR_SERVICE].split(".")
 
-                if is_critical(config) and is_mobile_app_notify(domain, service):
-                    service_data = with_critical(service_data)
+                if is_mobile_app_notify(domain, service) and (
+                    config.get(const.ATTR_TYPE) == const.ATTR_NOTIFICATION
+                ):
+                    if is_critical(config):
+                        service_data = with_critical(service_data)
+                    service_data = with_buttons(
+                        service_data, config.get("buttons"), self.hass.config.language
+                    )
 
                 calls.append(
                     self.hass.services.async_call(

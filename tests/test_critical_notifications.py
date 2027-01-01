@@ -2,6 +2,7 @@
 
 from custom_components.alarmo_plus.automations import (
     is_critical,
+    with_buttons,
     with_critical,
     is_mobile_app_notify,
 )
@@ -54,3 +55,26 @@ def test_payload_keeps_what_the_user_set() -> None:
     push = data["data"]["push"]
     assert push["interruption-level"] == "critical"
     assert push["sound"] == {"name": "default", "critical": 1, "volume": 0.5}
+
+
+def test_buttons_are_added_under_the_notification() -> None:
+    """The chosen buttons get a title in the language of Home Assistant."""
+    data = with_buttons(
+        {"message": "Alarm"}, ["ALARMO_DISARM", "ALARMO_SILENCE_SIREN"], "fr"
+    )
+    assert data["data"]["actions"] == [
+        {"action": "ALARMO_DISARM", "title": "Désarmer"},
+        {"action": "ALARMO_SILENCE_SIREN", "title": "Couper la sirène"},
+    ]
+    # an unknown language falls back to English
+    assert (
+        with_buttons({}, ["ALARMO_DISARM"], "xx")["data"]["actions"][0]["title"]
+        == "Disarm"
+    )
+
+
+def test_no_buttons_unless_chosen_and_own_buttons_kept() -> None:
+    """Nothing is added without a choice, nor over the user's own buttons."""
+    assert with_buttons({"message": "a"}, None, "en") == {"message": "a"}
+    own = {"data": {"actions": [{"action": "X", "title": "x"}]}}
+    assert with_buttons(own, ["ALARMO_DISARM"], "en") == own

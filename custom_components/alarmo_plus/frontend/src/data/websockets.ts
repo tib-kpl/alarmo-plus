@@ -156,6 +156,15 @@ export const fetchConfigCheck = (hass: HomeAssistant): Promise<ConfigFinding[]> 
 export const fetchSensorHealth = (hass: HomeAssistant): Promise<Dictionary<SensorHealth>> =>
   hass.callWS({ type: 'alarmo_plus/sensor_health' });
 
+export interface SensorActivity {
+  start: number;
+  window: number;
+  sensors: Dictionary<{ strip: (number | null)[] }>;
+}
+
+export const fetchSensorActivity = (hass: HomeAssistant): Promise<SensorActivity> =>
+  hass.callWS({ type: 'alarmo_plus/sensor_activity' });
+
 export type HealthLevel = 'now' | 'daily' | 'off';
 export const HEALTH_KINDS = ['failed', 'check', 'battery'] as const;
 

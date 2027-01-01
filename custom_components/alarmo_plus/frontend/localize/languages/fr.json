@@ -338,6 +338,15 @@
             "type": "Type",
             "area": "Zone"
           },
+          "activity": {
+            "title": "Activité",
+            "label": "Détections par tranche de deux heures sur les sept derniers jours",
+            "total": "{count} en 7 jours",
+            "count": "{count} détection(s)",
+            "none": "aucune détection",
+            "nothing_yet": "aucune détection pour l'instant",
+            "no_data": "pas de données (Home Assistant était arrêté)"
+          },
           "health": {
             "title": "État",
             "alert_title": "Capteurs qui demandent votre attention",
@@ -521,9 +530,14 @@
       }
     },
     "codes": {
-      "title": "Codes",
+      "tabs": {
+        "codes": "Codes et utilisateurs",
+        "keypads": "Pavés numériques"
+      },
+      "title": "Codes/Pavés",
       "cards": {
         "codes": {
+          "title": "Codes",
           "description": "Gestion des paramètres des codes.",
           "fields": {
             "code_arm_required": {
@@ -1336,6 +1350,107 @@
         "off_disarmed": "Désactivé : rien ne s'affiche au désarmement, quel que soit le mode d'avant."
       },
       "color": "Couleur"
+    },
+    "keypads": {
+      "title": "Pavés",
+      "heading": "Pavés numériques",
+      "description": "Pavés reliés à l'alarme, sans blueprint : les touches arment (présent, absent) et désarment la zone choisie avec le code tapé, vérifié par Alarmo, et le pavé affiche l'état de l'alarme (désarmée, présent, absent, délai de sortie et d'entrée, alarme, code refusé, capteurs ouverts). Les modes nuit, vacances et personnalisé n'existent pas sur ces pavés et ne leur sont pas envoyés. Les touches d'appel à l'aide (feu, police, urgence médicale, panique) déclenchent l'événement alarmo_plus_keypad, utilisable dans une automatisation.",
+      "none_found": "Aucun pavé connu trouvé parmi vos appareils. Vous pouvez quand même en ajouter un et choisir son appareil une fois appairé.",
+      "no_items": "Aucun pavé pour l'instant.",
+      "add": "Ajouter un pavé",
+      "edit": "Modifier le pavé",
+      "remove": "Supprimer",
+      "keypad": "Pavé",
+      "enabled": "Activé",
+      "errors": {
+        "no_device": "Choisissez l'appareil du pavé."
+      },
+      "name": {
+        "heading": "Nom"
+      },
+      "device": {
+        "heading": "Appareil",
+        "description": "Le pavé parmi vos appareils."
+      },
+      "model": {
+        "heading": "Modèle",
+        "description": "Choisi d'après l'appareil quand il est reconnu ; chaque modèle se pilote à sa façon."
+      },
+      "models": {
+        "ring_v1": {
+          "name": "Ring Alarm Keypad, 1re génération",
+          "panic": "La touche panique (Annuler et Entrée maintenues 3 secondes) déclenche l'alarme tout de suite, en plus de l'événement."
+        },
+        "ring_v2": {
+          "name": "Ring Alarm Keypad, 2e génération",
+          "panic": "La touche police (maintenue jusqu'à ce que les voyants s'éteignent) déclenche l'alarme tout de suite, en plus de l'événement. Feu et urgence médicale ne déclenchent que l'événement."
+        }
+      },
+      "area": {
+        "heading": "Zone",
+        "description": "L'alarme que le pavé arme, désarme et affiche.",
+        "master": "Toutes les zones (principale)"
+      },
+      "force_arm": {
+        "heading": "Armer quand même avec des capteurs ouverts",
+        "description": "Si des capteurs sont ouverts, le pavé le signale ; un nouvel appui sur la touche d'armement (ou Entrée) dans les 15 secondes arme quand même, en ignorant les capteurs ouverts."
+      },
+      "panic_trigger": {
+        "heading": "La touche d'appel à l'aide déclenche l'alarme"
+      },
+      "test": {
+        "heading": "Test",
+        "description": "Envoyer l'état actuel de l'alarme, ou un affichage précis, pour vérifier le pavé.",
+        "display": "Affichage",
+        "current": "État actuel de l'alarme",
+        "send": "Envoyer au pavé",
+        "results": {
+          "sent": "Envoyé au pavé.",
+          "not_found": "Enregistrez d'abord le pavé.",
+          "no_alarm": "L'alarme de cette zone n'est pas disponible."
+        }
+      },
+      "displays": {
+        "disarmed": "Désarmée",
+        "armed_home": "Armée présent",
+        "armed_away": "Armée absent",
+        "arming": "Délai de sortie (30 s)",
+        "pending": "Délai d'entrée (30 s)",
+        "triggered": "Alarme",
+        "bypass": "Capteurs ouverts",
+        "invalid_code": "Code refusé"
+      },
+      "keys": {
+        "enter": "Entrée",
+        "disarm": "Désarmer",
+        "arm_home": "Présent",
+        "arm_away": "Absent",
+        "fire": "Feu",
+        "police": "Police",
+        "panic": "Panique",
+        "medical": "Urgence médicale",
+        "cancel": "Annuler"
+      },
+      "last_event": {
+        "title": "Dernière touche",
+        "none": "Aucune touche appuyée depuis le démarrage de Home Assistant.",
+        "results": {
+          "disarmed": "désarmée",
+          "already_disarmed": "déjà désarmée",
+          "invalid_code": "code refusé",
+          "ok": "armement en cours",
+          "already_armed": "déjà armée",
+          "forced": "armée quand même",
+          "open_sensors": "capteurs ouverts",
+          "command_not_allowed": "pas possible maintenant",
+          "refused": "refusé",
+          "cancelled": "annulé",
+          "event": "événement déclenché",
+          "triggered": "alarme déclenchée",
+          "no_alarm": "alarme indisponible",
+          "no_code": "sans code"
+        }
+      }
     },
     "sirens": {
       "title": "Sirènes",

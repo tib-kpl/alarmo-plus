@@ -6,7 +6,16 @@ import { byDevice } from '../../common/health';
 import { localize } from '../../../localize/localize';
 import { TableColumn, TableData, TableFilterConfig } from '../../components/alarmo-table';
 import { ESensorIcons, ESensorIconsActive, ESensorTypes } from '../../const';
-import { fetchAreas, fetchSensors, fetchSensorHealth, SensorHealth, saveSensor, deleteSensor } from '../../data/websockets';
+import {
+  fetchAreas,
+  fetchSensors,
+  fetchSensorHealth,
+  fetchSensorActivity,
+  SensorActivity,
+  SensorHealth,
+  saveSensor,
+  deleteSensor,
+} from '../../data/websockets';
 import { computeName, handleError, navigate, sortAlphabetically } from '../../helpers';
 import { commonStyle } from '../../styles';
 import { SubscribeMixin } from '../../subscribe-mixin';
@@ -15,6 +24,7 @@ import { getModesList, modesByArea } from '../../common/modes';
 import { exportPath } from '../../common/navigation';
 
 import '../../components/alarmo-table';
+import '../../components/alarmo-activity-strip';
 import { mdiHelpCircleOutline } from '@mdi/js';
 
 const noArea = 'no_area';
@@ -64,6 +74,52 @@ export class SensorsOverviewCard extends SubscribeMixin(LitElement) {
     } catch (_e) {
       this.health = {};
     }
+    await this._fetchActivity();
+  }
+
+  private async _fetchActivity(): Promise<void> {
+    try {
+      this.activity = await fetchSensorActivity(this.hass);
+    } catch (_e) {
+      this.activity = undefined;
+    }
+  }
+
+  @property()
+  activity?: SensorActivity;
+
+  private _activityTimer?: number;
+
+  connectedCallback() {
+    super.connectedCallback();
+    // the detections keep coming: the charts are read again every few minutes
+    this._activityTimer = window.setInterval(() => this._fetchActivity(), 5 * 60 * 1000);
+  }
+
+  disconnectedCallback() {
+    super.disconnectedCallback();
+    window.clearInterval(this._activityTimer);
+  }
+
+  private activityStrip(data: AlarmoSensor) {
+    const item = this.activity?.sensors[data.entity_id];
+    if (!item) return html``;
+    const t = (key: string) => localize(`panels.sensors.cards.sensors.activity.${key}`, this.hass.language);
+    return html`<alarmo-activity-strip
+      .strip=${item.strip}
+      .start=${this.activity!.start}
+      .window=${this.activity!.window}
+      .lang=${this.hass.language}
+      .texts=${{
+        label: t('label'),
+        total: t('total'),
+        count: t('count'),
+        none: t('none'),
+        nothing_yet: t('nothing_yet'),
+        no_data: t('no_data'),
+      }}
+      ?disabled=${!data.enabled}
+    ></alarmo-activity-strip>`;
   }
 
   @property()
@@ -240,6 +296,7 @@ export class SensorsOverviewCard extends SubscribeMixin(LitElement) {
             ? html`<ha-tooltip for="${formatId(data.entity_id, 'name', 'secondary')}">${localize('panels.sensors.cards.sensors.table.no_area_warning', this.hass.language)}</ha-tooltip>`
             : nothing
           }
+          ${this.narrow ? html`<div style="margin-top: 4px">${this.activityStrip(data)}</div>` : nothing}
         `,
       },
       type_name: {
@@ -283,6 +340,12 @@ export class SensorsOverviewCard extends SubscribeMixin(LitElement) {
             : nothing
           }
         `,
+      },
+      activity: {
+        title: localize('panels.sensors.cards.sensors.activity.title', this.hass.language),
+        width: '110px',
+        hide: this.narrow,
+        renderer: (data: AlarmoSensor) => this.activityStrip(data),
       },
       health: {
         title: localize('panels.sensors.cards.sensors.health.title', this.hass.language),

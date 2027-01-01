@@ -338,6 +338,15 @@
             "type": "Type",
             "area": "Area"
           },
+          "activity": {
+            "title": "Activity",
+            "label": "Detections per window of two hours over the last seven days",
+            "total": "{count} in 7 days",
+            "count": "{count} detection(s)",
+            "none": "no detection",
+            "nothing_yet": "no detection yet",
+            "no_data": "no data (Home Assistant was not running)"
+          },
           "health": {
             "title": "Health",
             "alert_title": "Sensors that need attention",
@@ -521,9 +530,14 @@
       }
     },
     "codes": {
-      "title": "Codes",
+      "tabs": {
+        "codes": "Codes and users",
+        "keypads": "Keypads"
+      },
+      "title": "Codes/Keypads",
       "cards": {
         "codes": {
+          "title": "Codes",
           "description": "Change settings for the code.",
           "fields": {
             "code_arm_required": {
@@ -1336,6 +1350,107 @@
         "off_disarmed": "Off: nothing is shown when disarming, whatever the mode before."
       },
       "color": "Colour"
+    },
+    "keypads": {
+      "title": "Keypads",
+      "heading": "Keypads",
+      "description": "Keypads connected to the alarm, without blueprint: the keys arm (home, away) and disarm the chosen area with the code typed, checked by Alarmo, and the keypad shows the state of the alarm (disarmed, home, away, exit and entry delay, alarm, code refused, sensors open). The night, vacation and custom modes do not exist on these keypads and are not sent to them. The help keys (fire, police, medical, panic) fire the event alarmo_plus_keypad, usable in an automation.",
+      "none_found": "No known keypad found among your devices. You can still add one and choose its device once it is paired.",
+      "no_items": "No keypad yet.",
+      "add": "Add a keypad",
+      "edit": "Edit the keypad",
+      "remove": "Remove",
+      "keypad": "Keypad",
+      "enabled": "Enabled",
+      "errors": {
+        "no_device": "Choose the device of the keypad."
+      },
+      "name": {
+        "heading": "Name"
+      },
+      "device": {
+        "heading": "Device",
+        "description": "The keypad among your devices."
+      },
+      "model": {
+        "heading": "Model",
+        "description": "Chosen from the device when it is recognised; each model is driven its own way."
+      },
+      "models": {
+        "ring_v1": {
+          "name": "Ring Alarm Keypad, 1st generation",
+          "panic": "The panic key (Cancel and Enter held 3 seconds) triggers the alarm right away, besides firing the event."
+        },
+        "ring_v2": {
+          "name": "Ring Alarm Keypad, 2nd generation",
+          "panic": "The police key (held until the lights go out) triggers the alarm right away, besides firing the event. Fire and medical only fire the event."
+        }
+      },
+      "area": {
+        "heading": "Area",
+        "description": "The alarm the keypad arms, disarms and shows.",
+        "master": "All areas (master)"
+      },
+      "force_arm": {
+        "heading": "Arm anyway with open sensors",
+        "description": "When sensors are open the keypad says so; pressing the arm key again (or Enter) within 15 seconds arms anyway, the open sensors being bypassed."
+      },
+      "panic_trigger": {
+        "heading": "Help key triggers the alarm"
+      },
+      "test": {
+        "heading": "Test",
+        "description": "Send the current state of the alarm, or one display, to check the keypad.",
+        "display": "Display",
+        "current": "Current state of the alarm",
+        "send": "Send to the keypad",
+        "results": {
+          "sent": "Sent to the keypad.",
+          "not_found": "Save the keypad first.",
+          "no_alarm": "The alarm of this area is not available."
+        }
+      },
+      "displays": {
+        "disarmed": "Disarmed",
+        "armed_home": "Armed home",
+        "armed_away": "Armed away",
+        "arming": "Exit delay (30 s)",
+        "pending": "Entry delay (30 s)",
+        "triggered": "Alarm",
+        "bypass": "Sensors open",
+        "invalid_code": "Code refused"
+      },
+      "keys": {
+        "enter": "Enter",
+        "disarm": "Disarm",
+        "arm_home": "Home",
+        "arm_away": "Away",
+        "fire": "Fire",
+        "police": "Police",
+        "panic": "Panic",
+        "medical": "Medical",
+        "cancel": "Cancel"
+      },
+      "last_event": {
+        "title": "Last key",
+        "none": "No key pressed since Home Assistant started.",
+        "results": {
+          "disarmed": "disarmed",
+          "already_disarmed": "already disarmed",
+          "invalid_code": "code refused",
+          "ok": "arming",
+          "already_armed": "already armed",
+          "forced": "armed anyway",
+          "open_sensors": "sensors open",
+          "command_not_allowed": "not allowed now",
+          "refused": "refused",
+          "cancelled": "cancelled",
+          "event": "event fired",
+          "triggered": "alarm triggered",
+          "no_alarm": "alarm not available",
+          "no_code": "no code"
+        }
+      }
     },
     "sirens": {
       "title": "Sirens",

@@ -7,6 +7,7 @@ import { AlarmoConfig, Dictionary, AlarmoUser, HomeAssistant } from '../../types
 import './user-editor-card.ts';
 import '../../components/alarmo-settings-row';
 import '../../components/alarmo-table.ts';
+import '../keypads/view-keypads';
 
 import { commonStyle } from '../../styles';
 import { localize } from '../../../localize/localize';
@@ -55,10 +56,37 @@ export class AlarmViewCodes extends SubscribeMixin(LitElement) {
     this.users = users;
   }
 
+  /** Codes and keypads go together: the keys of a keypad send the codes. */
+  private renderTabs(active: 'codes' | 'keypads') {
+    return html`
+      <ha-tab-group
+        @wa-tab-show=${(ev: CustomEvent) => {
+        const tab = ev.detail.name;
+        if (tab != active) navigate(this, tab == 'keypads' ? exportPath('codes', 'keypads') : exportPath('codes'), true);
+      }}
+      >
+        ${(['codes', 'keypads'] as const).map(
+        key => html`
+            <ha-tab-group-tab slot="nav" panel="${key}" .active=${active === key}>
+              ${localize(`panels.codes.tabs.${key}`, this.hass!.language)}
+            </ha-tab-group-tab>
+          `
+      )}
+      </ha-tab-group>
+    `;
+  }
+
   render() {
     if (!this.hass || !this.data) return html``;
 
-    if (this.path.subpage == 'new_user') {
+    if (this.path.subpage == 'keypads') {
+      // the keypads have their own form: no tabs over it
+      const editing = this.path.params.new || this.path.params.edit;
+      return html`
+        ${editing ? '' : this.renderTabs('keypads')}
+        <alarm-view-keypads .hass=${this.hass} .narrow=${this.narrow} .path=${this.path}></alarm-view-keypads>
+      `;
+    } else if (this.path.subpage == 'new_user') {
       return html`
         <user-editor-card .hass=${this.hass} .narrow=${this.narrow}></user-editor-card>
       `;
@@ -74,7 +102,8 @@ export class AlarmViewCodes extends SubscribeMixin(LitElement) {
       const codesInUse = this.data.code_arm_required || this.data.code_disarm_required || this.data.code_mode_change_required;
 
       return html`
-        <ha-card header="${localize('panels.codes.title', this.hass.language)}">
+        ${this.renderTabs('codes')}
+        <ha-card header="${localize('panels.codes.cards.codes.title', this.hass.language)}">
           <div class="card-content">${localize('panels.codes.cards.codes.description', this.hass.language)}</div>
 
           <alarmo-settings-row .narrow=${this.narrow}>

@@ -8,6 +8,26 @@ Alarmo Plus est un fork d'[Alarmo](https://github.com/nielsfaber/alarmo). Chaque
 sur `main` publie une release ; ce fichier regroupe les changements importants pour les
 utilisateurs, les plus récents d'abord, depuis la création du fork le 2026-12-27.
 
+## 2027-01-02
+
+### Added / Ajouté
+- **Keypads / pavés numériques** (menu Codes/Keypads, new Keypads tab): Ring Alarm
+  keypads, 1st and 2nd generation (Z-Wave JS), without blueprint. As many keypads as
+  wanted, each with its own form (device, model, area). The keys arm home or away and
+  disarm with the code typed, checked by Alarmo; the keypad shows disarmed, home, away,
+  the exit and entry delays, the alarm, a refused code and open sensors. A second press
+  (or Enter) arms anyway when sensors are open; the help keys fire
+  `alarmo_plus_keypad` and the police/panic key can trigger the alarm. A Test block
+  sends a display to the keypad. Each model is a driver, so more models can follow.
+  Turn off the old blueprints for a keypad added here.
+- **Sensor activity / activité des capteurs** (Sensors table): detections (motion seen,
+  door opened) per two hours over seven days, read from the history at first.
+- **Battery on phones / batterie sur téléphone** (Health table): the battery level is
+  shown under the status when the screen is narrow.
+
+### Changed / Modifié
+- The Codes menu entry is now Codes/Keypads, with a Codes and users tab.
+
 ## 2027-01-01
 
 ### Added / Ajouté

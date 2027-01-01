@@ -367,6 +367,9 @@ export class AlarmViewHealth extends SubscribeMixin(LitElement) {
         renderer: (data: any) => html`
           <span class="chip" style="--c: ${COLORS[data.status] || COLORS.ok}">${this.t(`status.${data.status}`)}</span>
           ${data.reasonText ? html`<span class="secondary">${data.reasonText}</span>` : nothing}
+          ${this.narrow && data.battery !== null && data.battery !== undefined
+            ? html`<span class="secondary">${this.t('columns.battery')} ${Math.round(data.battery)}%</span>`
+            : nothing}
         `,
       },
       strip: {

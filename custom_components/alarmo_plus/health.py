@@ -22,6 +22,7 @@ from homeassistant.helpers.dispatcher import (
 
 from . import const
 from .rhythm import BUCKET_SECONDS, RhythmTracker
+from .activity import ActivityTracker
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -69,10 +70,12 @@ class SensorHealthMonitor:
         self._first_run = True
         self._unsubs: list = []
         self.rhythm = RhythmTracker(hass)
+        self.activity = ActivityTracker(hass, self.rhythm)
 
     async def async_load(self) -> None:
         """Load the learned reporting rhythms."""
         await self.rhythm.async_load()
+        await self.activity.async_load()
 
     @property
     def rhythm_enabled(self) -> bool:
@@ -94,12 +97,14 @@ class SensorHealthMonitor:
             )
         )
         self.rhythm.async_start()
+        self.activity.async_start()
         self._async_refresh()
 
     @callback
     def async_stop(self) -> None:
         """Stop the evaluation."""
         self.rhythm.async_stop()
+        self.activity.async_stop()
         while self._unsubs:
             self._unsubs.pop()()
 
@@ -122,6 +127,9 @@ class SensorHealthMonitor:
         if self.rhythm.needs_backfill:
             # a device added to the alarm: its past days are read from history
             self.hass.async_create_task(self._async_backfill())
+        if self.activity.needs_backfill:
+            # the detections of the past days of a new sensor
+            self.hass.async_create_task(self.activity.async_backfill())
         results = {
             entity_id: self._evaluate(entity_id)
             for entity_id, config in sensors.items()
@@ -205,6 +213,8 @@ class SensorHealthMonitor:
                     if not other.disabled_by and other.platform != PULSE_DOMAIN:
                         keys[other.entity_id] = key
         self.rhythm.async_set_tracked(keys)
+        # detections are counted for every sensor, also a disabled one
+        self.activity.async_set_tracked(sensors)
 
     @staticmethod
     def _device_key(registry, entity_id: str) -> str:

@@ -663,6 +663,15 @@ def websocket_get_sensor_health(hass, connection, msg):
 
 @require_panel_access
 @callback
+def websocket_get_sensor_activity(hass, connection, msg):
+    """Publish the detections of the sensors per window of the last days."""
+    connection.send_result(
+        msg["id"], hass.data[const.DOMAIN]["health"].activity.results()
+    )
+
+
+@require_panel_access
+@callback
 def websocket_get_health_notifications(hass, connection, msg):
     """Publish the notification settings of the sensor health."""
     notifier = hass.data[const.DOMAIN]["health_notifier"]
@@ -810,6 +819,42 @@ async def websocket_sirens_action(hass, connection, msg):
         result = await manager.async_test()
     else:
         result = "stopped" if await manager.async_silence("manual") else "not_active"
+    connection.send_result(msg["id"], {"result": result})
+
+
+@require_panel_access
+@callback
+def websocket_get_keypads(hass, connection, msg):
+    """Publish the keypads, what happened last on each and the keypads found."""
+    connection.send_result(msg["id"], hass.data[const.DOMAIN]["keypads"].as_dict())
+
+
+@websocket_api.require_admin
+@callback
+def websocket_save_keypad(hass, connection, msg):
+    """Add or change a keypad; the result is its id."""
+    keypad = {k: v for k, v in msg.items() if k not in ("id", "type")}
+    if "keypad_id" in keypad:
+        keypad["id"] = keypad.pop("keypad_id")
+    keypad_id = hass.data[const.DOMAIN]["keypads"].async_save_keypad(keypad)
+    connection.send_result(msg["id"], {"id": keypad_id})
+
+
+@websocket_api.require_admin
+@callback
+def websocket_remove_keypad(hass, connection, msg):
+    """Forget a keypad."""
+    hass.data[const.DOMAIN]["keypads"].async_remove_keypad(msg["keypad_id"])
+    connection.send_result(msg["id"])
+
+
+@require_panel_access
+@websocket_api.async_response
+async def websocket_keypads_action(hass, connection, msg):
+    """Show the state of the alarm, or one display, on a keypad (to test it)."""
+    result = await hass.data[const.DOMAIN]["keypads"].async_test(
+        msg["id_keypad"], msg.get("display")
+    )
     connection.send_result(msg["id"], {"result": result})
 
 
@@ -1151,6 +1196,14 @@ async def async_register_websockets(hass):
     )
     async_register_command(
         hass,
+        "alarmo_plus/sensor_activity",
+        websocket_get_sensor_activity,
+        websocket_api.BASE_COMMAND_MESSAGE_SCHEMA.extend(
+            {vol.Required("type"): "alarmo_plus/sensor_activity"}
+        ),
+    )
+    async_register_command(
+        hass,
         "alarmo_plus/health_notifications",
         websocket_get_health_notifications,
         websocket_api.BASE_COMMAND_MESSAGE_SCHEMA.extend(
@@ -1219,6 +1272,66 @@ async def async_register_websockets(hass):
             {
                 vol.Required("type"): "alarmo_plus/sirens_action",
                 vol.Required("action"): vol.In(["test", "stop"]),
+            }
+        ),
+    )
+    async_register_command(
+        hass,
+        "alarmo_plus/keypads",
+        websocket_get_keypads,
+        websocket_api.BASE_COMMAND_MESSAGE_SCHEMA.extend(
+            {vol.Required("type"): "alarmo_plus/keypads"}
+        ),
+    )
+    async_register_command(
+        hass,
+        "alarmo_plus/keypads_save",
+        websocket_save_keypad,
+        websocket_api.BASE_COMMAND_MESSAGE_SCHEMA.extend(
+            {
+                vol.Required("type"): "alarmo_plus/keypads_save",
+                vol.Optional("keypad_id"): cv.string,
+                vol.Optional("name"): cv.string,
+                vol.Required("device_id"): cv.string,
+                vol.Optional("model"): cv.string,
+                vol.Optional("area"): vol.Any(cv.string, None),
+                vol.Optional("enabled"): cv.boolean,
+                vol.Optional("force_arm"): cv.boolean,
+                vol.Optional("panic_trigger"): cv.boolean,
+            }
+        ),
+    )
+    async_register_command(
+        hass,
+        "alarmo_plus/keypads_remove",
+        websocket_remove_keypad,
+        websocket_api.BASE_COMMAND_MESSAGE_SCHEMA.extend(
+            {
+                vol.Required("type"): "alarmo_plus/keypads_remove",
+                vol.Required("keypad_id"): cv.string,
+            }
+        ),
+    )
+    async_register_command(
+        hass,
+        "alarmo_plus/keypads_action",
+        websocket_keypads_action,
+        websocket_api.BASE_COMMAND_MESSAGE_SCHEMA.extend(
+            {
+                vol.Required("type"): "alarmo_plus/keypads_action",
+                vol.Required("id_keypad"): cv.string,
+                vol.Optional("display"): vol.In(
+                    [
+                        "disarmed",
+                        "armed_home",
+                        "armed_away",
+                        "arming",
+                        "pending",
+                        "triggered",
+                        "bypass",
+                        "invalid_code",
+                    ]
+                ),
             }
         ),
     )

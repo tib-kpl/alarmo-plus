@@ -47,6 +47,7 @@ from .health import SensorHealthMonitor
 from .legacy import async_describe_legacy_services, async_register_legacy_services
 from .sirens import SirenManager
 from .helpers import push_action_needs_code
+from .keypads import KeypadManager
 from .sensors import (
     ATTR_GROUPS,
     ATTR_ENTITIES,
@@ -114,6 +115,10 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry):
     sirens.async_start()
     hass.data[const.DOMAIN]["sirens"] = sirens
 
+    keypads = KeypadManager(hass)
+    await keypads.async_load()
+    hass.data[const.DOMAIN]["keypads"] = keypads
+
     health = SensorHealthMonitor(hass)
     await health.async_load()
     hass.data[const.DOMAIN]["health"] = health
@@ -133,6 +138,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry):
     def _start_health_monitor(_event=None):
         health.async_start()
         health_notifier.async_start()
+        keypads.async_start()
         config_repairs.async_start()
 
     if hass.is_running:
@@ -177,6 +183,7 @@ async def async_unload_entry(hass, entry):
     hass.data[const.DOMAIN]["health"].async_stop()
     await hass.data[const.DOMAIN]["indicators"].async_stop()
     await hass.data[const.DOMAIN]["sirens"].async_stop()
+    hass.data[const.DOMAIN]["keypads"].async_stop()
     await hass.data[const.DOMAIN]["presence"].async_unload()
     await coordinator.async_unload()
     return True
@@ -189,6 +196,7 @@ async def async_remove_entry(hass, entry):
     await hass.data[const.DOMAIN]["presence"].async_delete()
     await hass.data[const.DOMAIN]["indicators"].async_delete()
     await hass.data[const.DOMAIN]["sirens"].async_delete()
+    await hass.data[const.DOMAIN]["keypads"].async_delete()
     await coordinator.async_delete_config()
     del hass.data[const.DOMAIN]
 

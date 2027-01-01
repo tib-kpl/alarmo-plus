@@ -140,6 +140,10 @@ class RhythmTracker:
             self._alive.add(now_bucket)
             self._store.async_delay_save(self._data, SAVE_DELAY)
 
+    def was_alive(self, bucket: int) -> bool:
+        """Whether Home Assistant was running during the window."""
+        return bucket in self._alive
+
     @callback
     def _async_report(self, event: Event) -> None:
         key = self._entity_keys.get(event.data.get("entity_id"))

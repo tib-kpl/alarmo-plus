@@ -16,7 +16,9 @@ import { byDevice } from '../../common/health';
 import { Path } from '../../common/navigation';
 import { TableColumn, TableData } from '../../components/alarmo-table';
 import {
+  ConfigFinding,
   fetchConfig,
+  fetchConfigCheck,
   fetchHealthNotifications,
   fetchSensorHealth,
   HEALTH_KINDS,
@@ -51,6 +53,8 @@ export class AlarmViewHealth extends SubscribeMixin(LitElement) {
 
   @property() notifications?: HealthNotificationSettings;
 
+  @property() findings?: ConfigFinding[];
+
   @property() activeTab = 'status';
 
   public hassSubscribe(): Promise<UnsubscribeFunc>[] {
@@ -63,6 +67,7 @@ export class AlarmViewHealth extends SubscribeMixin(LitElement) {
     this.health = await fetchSensorHealth(this.hass);
     this.config = await fetchConfig(this.hass);
     this.notifications = await fetchHealthNotifications(this.hass);
+    this.findings = await fetchConfigCheck(this.hass);
   }
 
   private t(key: string, ...args: any[]) {
@@ -102,7 +107,7 @@ export class AlarmViewHealth extends SubscribeMixin(LitElement) {
     );
     const count = (statuses: string[]) => items.filter(e => statuses.includes(e.status)).length;
 
-    const tabs = ['status', 'notifications', 'settings', 'how'];
+    const tabs = ['status', 'notifications', 'config', 'settings', 'how'];
 
     return html`
       <ha-card header="${this.t('heading')}">
@@ -141,6 +146,7 @@ export class AlarmViewHealth extends SubscribeMixin(LitElement) {
             </ha-card>
           `
         : nothing}
+      ${this.activeTab == 'config' ? this.renderConfigCheck() : nothing}
       ${this.activeTab == 'settings'
         ? html`
             <ha-card header="${this.t('settings.title')}">
@@ -191,6 +197,38 @@ export class AlarmViewHealth extends SubscribeMixin(LitElement) {
     sendHealthNotification(this.hass!, action).catch(e =>
       handleError(e, this.shadowRoot!.querySelector('ha-card') as HTMLElement)
     );
+  }
+
+  private renderConfigCheck() {
+    const findings = this.findings || [];
+    const tc = (key: string, ...args: any[]) => this.t(`config.${key}`, ...args);
+    const errors = findings.filter(f => f.level == 'error').length;
+    const message = (f: ConfigFinding) =>
+      tc('kinds.' + f.kind, '{name}', f.name ?? '', '{entity_id}', f.entity_id ?? '', '{service}', f.service ?? '');
+    return html`
+      <ha-card header="${tc('title')}">
+        <div class="card-content">${tc('description')}</div>
+        <div class="card-content summary">
+          ${findings.length
+            ? html`
+                <span class="chip" style="--c: ${COLORS.check}">${tc('errors', '{number}', errors)}</span>
+                <span class="chip" style="--c: ${COLORS.watch}">${tc('warnings', '{number}', findings.length - errors)}</span>
+              `
+            : html`<span class="chip" style="--c: ${COLORS.ok}">${tc('all_good')}</span>`}
+        </div>
+        ${findings.map(
+          f => html`
+            <div class="finding">
+              <ha-icon
+                icon="${f.level == 'error' ? 'mdi:alert-circle' : 'mdi:alert'}"
+                style="color: ${f.level == 'error' ? COLORS.check : COLORS.watch}"
+              ></ha-icon>
+              <span>${message(f)}</span>
+            </div>
+          `
+        )}
+      </ha-card>
+    `;
   }
 
   private renderNotifications() {
@@ -490,6 +528,13 @@ export class AlarmViewHealth extends SubscribeMixin(LitElement) {
         display: block;
         font-size: 0.85em;
         color: var(--secondary-text-color);
+      }
+      .finding {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        padding: 8px 16px;
+        border-top: 1px solid var(--divider-color);
       }
       .summary {
         display: flex;

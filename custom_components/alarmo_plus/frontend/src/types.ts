@@ -156,6 +156,7 @@ export interface AlarmoAutomation {
   triggers: [AutomationTrigger, ...AutomationTrigger[]];
   actions: [AutomationAction, ...AutomationAction[]];
   enabled?: boolean;
+  critical?: boolean | null;
   type: string;
 }
 

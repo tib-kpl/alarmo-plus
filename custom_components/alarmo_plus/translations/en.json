@@ -23,6 +23,10 @@
         "force": {
           "name": "Force",
           "description": "Automatically bypass all sensors that prevent the arming operation."
+        },
+        "raise_on_failure": {
+          "name": "Raise on failure",
+          "description": "Make the service fail with an error when the alarm cannot be armed (open sensors, wrong code, mode not allowed), so that a script can react. The service also returns the result."
         }
       }
     },
@@ -252,6 +256,17 @@
     "sensor_failed": {
       "title": "{name} isn't responding",
       "description": "{reason}\n\nThe battery is often empty. Replace it, or check that the device is powered and within reach of its network. This notice disappears by itself as soon as the sensor reports again."
+    }
+  },
+  "exceptions": {
+    "arm_refused_open_sensors": {
+      "message": "{alarm} was not armed: these sensors are open: {sensors}"
+    },
+    "arm_refused_invalid_code": {
+      "message": "{alarm} was not armed: the code is not valid"
+    },
+    "arm_refused_command_not_allowed": {
+      "message": "{alarm} was not armed: the command is not allowed in the current state"
     }
   }
 }

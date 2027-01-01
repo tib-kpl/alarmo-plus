@@ -142,6 +142,17 @@ export interface SensorHealth {
   strip_window?: number;
 }
 
+export interface ConfigFinding {
+  level: 'error' | 'warning';
+  kind: string;
+  name?: string;
+  entity_id?: string;
+  service?: string;
+}
+
+export const fetchConfigCheck = (hass: HomeAssistant): Promise<ConfigFinding[]> =>
+  hass.callWS({ type: 'alarmo_plus/config_check' });
+
 export const fetchSensorHealth = (hass: HomeAssistant): Promise<Dictionary<SensorHealth>> =>
   hass.callWS({ type: 'alarmo_plus/sensor_health' });
 

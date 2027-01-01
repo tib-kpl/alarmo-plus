@@ -105,6 +105,7 @@ export class MyAlarmPanel extends LitElement {
                   <ha-tab-group-tab slot="nav" panel="${e}" .active=${path.page === e}>
                     <ha-svg-icon class="tab-icon" .path=${MENU_ICONS[e]}></ha-svg-icon>
                     ${localize(`panels.${e}.title`, this.hass.language)}
+                    ${this.badge(e)}
                   </ha-tab-group-tab>
                 `)}
               </ha-tab-group>
@@ -125,6 +126,7 @@ export class MyAlarmPanel extends LitElement {
                   >
                     <ha-svg-icon .path=${MENU_ICONS[e]}></ha-svg-icon>
                     <span>${localize(`panels.${e}.title`, this.hass.language)}</span>
+                    ${this.badge(e)}
                   </a>
                 `)}
               </nav>
@@ -134,6 +136,13 @@ export class MyAlarmPanel extends LitElement {
         </div>
       </div>
     `;
+  }
+
+  // number of sensors that need attention, shown beside the health page
+  badge(page: string) {
+    if (page != EMenuItems.Health) return '';
+    const count = Number(this.hass.states['binary_sensor.alarmo_plus_sensor_problems']?.attributes?.count || 0);
+    return count ? html`<span class="badge" title="${count}">${count}</span>` : '';
   }
 
   getView(path: Path) {
@@ -290,6 +299,22 @@ export class MyAlarmPanel extends LitElement {
         font-weight: 500;
         line-height: 1.2;
         transition: background-color 0.15s ease;
+      }
+      .badge {
+        margin-inline-start: auto;
+        min-width: 18px;
+        padding: 0 5px;
+        border-radius: 9px;
+        box-sizing: border-box;
+        background: var(--error-color, #d93025);
+        color: #fff;
+        font-size: 11px;
+        font-weight: 600;
+        line-height: 18px;
+        text-align: center;
+      }
+      ha-tab-group-tab .badge {
+        margin-inline-start: 6px;
       }
       .nav-item ha-svg-icon {
         flex: none;

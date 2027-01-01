@@ -751,6 +751,10 @@
             "extra_targets": {
               "heading": "Cibles supplémentaires",
               "description": "Facultatif. Ces cibles reçoivent la même notification, par exemple les téléphones des autres membres de la famille."
+            },
+            "critical": {
+              "heading": "Notification critique",
+              "description": "Sonne même quand le téléphone est en « Ne pas déranger ». Sur iPhone, autorisez d'abord les alertes critiques pour l'application Home Assistant. Activée par défaut pour un déclenchement."
             }
           },
           "actions": {
@@ -1201,7 +1205,32 @@
         "status": "Capteurs",
         "notifications": "Notifications",
         "settings": "Réglages",
-        "how": "Fonctionnement"
+        "how": "Fonctionnement",
+        "config": "Configuration"
+      },
+      "config": {
+        "title": "Contrôle de la configuration",
+        "description": "Ce qui ne peut pas fonctionner dans la configuration, par exemple un capteur, une lampe ou une sirène supprimés de Home Assistant.",
+        "all_good": "Rien d'anormal trouvé.",
+        "errors": "{number} ne fonctionne pas",
+        "warnings": "{number} à vérifier",
+        "kinds": {
+          "sensor_missing": "Le capteur {entity_id} n'existe plus dans Home Assistant.",
+          "sensor_no_modes": "Le capteur {entity_id} n'est actif dans aucun mode, il ne déclenche donc jamais.",
+          "sensor_area_missing": "Le capteur {entity_id} appartient à une zone qui n'existe plus.",
+          "area_no_sensors": "La zone {name} n'a aucun capteur.",
+          "group_sensor_unknown": "Le groupe de capteurs {name} contient {entity_id}, qui n'est pas un capteur d'Alarmo.",
+          "automation_no_action": "{name} n'a aucune action.",
+          "automation_sensor_unknown": "{name} est limitée à {entity_id}, qui n'est pas un capteur d'Alarmo.",
+          "automation_entity_missing": "{name} attend {entity_id}, qui n'existe plus.",
+          "action_service_missing": "{name} appelle le service {service}, qui n'existe pas.",
+          "action_entity_missing": "{name} agit sur {entity_id}, qui n'existe plus.",
+          "action_no_target": "{name} appelle {service} sans choisir sur quoi agir.",
+          "indicators_no_lamps": "Les voyants sont activés mais aucune lampe n'est choisie.",
+          "lamp_missing": "La lampe {entity_id} des voyants n'existe plus.",
+          "sirens_none": "Les sirènes sont activées mais aucune n'est choisie.",
+          "siren_missing": "La sirène {entity_id} n'existe plus."
+        }
       }
     },
     "indicators": {

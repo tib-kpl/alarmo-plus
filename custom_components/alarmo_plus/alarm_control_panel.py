@@ -10,6 +10,7 @@ from abc import abstractmethod
 import homeassistant.util.dt as dt_util
 from homeassistant.core import (
     HomeAssistant,
+    SupportsResponse,
     callback,
 )
 from homeassistant.util import slugify
@@ -21,7 +22,7 @@ from homeassistant.const import (
 )
 from homeassistant.helpers import entity_platform
 from homeassistant.helpers import entity_registry as er
-from homeassistant.exceptions import HomeAssistantError
+from homeassistant.exceptions import HomeAssistantError, ServiceValidationError
 from homeassistant.helpers.event import (
     async_call_later,
     async_track_point_in_time,
@@ -235,6 +236,7 @@ async def async_setup_entry(hass, config_entry, async_add_devices):  # noqa: PLR
         const.SERVICE_ARM,
         const.SERVICE_ARM_SCHEMA,
         "async_service_arm_handler",
+        supports_response=SupportsResponse.OPTIONAL,
     )
     platform.async_register_entity_service(
         const.SERVICE_DISARM,
@@ -284,6 +286,7 @@ class AlarmoBaseEntity(AlarmControlPanelEntity, RestoreEntity):
         self._arm_mode = None
         self._changed_by = None
         self._open_sensors = {}
+        self._arm_result = {"armed": False, "reason": "command_not_allowed"}
         self._bypass_open_sensors = False
         self._forced_bypass_sensors = None
         self._bypassed_sensors = []
@@ -640,9 +643,19 @@ class AlarmoBaseEntity(AlarmControlPanelEntity, RestoreEntity):
         self.hass.async_create_task(self.async_alarm_disarm(code=code, **kwargs))
 
     async def async_service_arm_handler(
-        self, code, mode, skip_delay, force, context_id=None
+        self,
+        code,
+        mode,
+        skip_delay,
+        force,
+        context_id=None,
+        raise_on_failure=False,
     ):
-        """Handle external arm request from alarmo.arm service."""
+        """Handle external arm request from alarmo.arm service.
+
+        The result says whether the alarm is arming or armed and, if not, why, so
+        that a script can react. With raise_on_failure a refusal is an error.
+        """
         _LOGGER.debug("Service alarmo.arm was called")
 
         if mode in const.ARM_MODE_TO_STATE:
@@ -655,19 +668,31 @@ class AlarmoBaseEntity(AlarmControlPanelEntity, RestoreEntity):
             bypass_open_sensors=force,
             context_id=context_id,
         )
+        result = dict(self._arm_result)
+        if raise_on_failure and not result["armed"]:
+            raise ServiceValidationError(
+                translation_domain=const.DOMAIN,
+                translation_key=f"arm_refused_{result['reason']}",
+                translation_placeholders={
+                    "alarm": self.name,
+                    "sensors": ", ".join(result.get("sensors", [])),
+                },
+            )
+        return result
 
     async def async_handle_arm_request(self, arm_mode, **kwargs):
         """Check the arm conditions (one arm/disarm command at a time)."""
         async with self._command_lock:
             return await self._async_handle_arm_request(arm_mode, **kwargs)
 
-    async def _async_handle_arm_request(self, arm_mode, **kwargs):
+    async def _async_handle_arm_request(self, arm_mode, **kwargs):  # noqa: PLR0912
         """Check if conditions are met for starting arm procedure."""
         code = kwargs.get(const.CONF_CODE, "")
         skip_code = kwargs.get("skip_code", False)
         skip_delay = kwargs.get(const.ATTR_SKIP_DELAY, False)
         bypass_open_sensors = kwargs.get("bypass_open_sensors", False)
         context_id = kwargs.get("context_id", None)
+        self._arm_result = {"armed": False, "reason": "command_not_allowed"}
 
         if (
             not (const.MODES_TO_SUPPORTED_FEATURES[arm_mode] & self.supported_features)
@@ -711,6 +736,7 @@ class AlarmoBaseEntity(AlarmControlPanelEntity, RestoreEntity):
                 "Alarm is already set to %s, ignoring command.",
                 arm_mode,
             )
+            self._arm_result = {"armed": True, "reason": "already_armed"}
             return False
 
         if not skip_code:
@@ -727,6 +753,7 @@ class AlarmoBaseEntity(AlarmControlPanelEntity, RestoreEntity):
                     },
                 )
                 _LOGGER.warning("Wrong code provided.")
+                self._arm_result = {"armed": False, "reason": "invalid_code"}
                 if self.open_sensors:
                     self.open_sensors = None
                     self.schedule_update_ha_state()
@@ -745,12 +772,19 @@ class AlarmoBaseEntity(AlarmControlPanelEntity, RestoreEntity):
             self.open_sensors = None
             self.bypassed_sensors = None
 
-        self.async_arm(
+        if self.async_arm(
             arm_mode,
             skip_delay=skip_delay,
             bypass_open_sensors=bypass_open_sensors,
             context_id=context_id,
-        )
+        ):
+            self._arm_result = {"armed": True, "reason": "ok"}
+        else:
+            self._arm_result = {
+                "armed": False,
+                "reason": "open_sensors",
+                "sensors": list((self.open_sensors or {}).keys()),
+            }
 
     @callback
     def async_service_skip_delay_handler(self):
@@ -1727,6 +1761,7 @@ class AlarmoMasterEntity(AlarmoBaseEntity):
 
         if open_sensors:
             self.async_arm_failure(open_sensors, context_id=context_id)
+            return False
         else:
             delay = 0
             area_config = self.hass.data[const.DOMAIN][
@@ -1748,6 +1783,7 @@ class AlarmoMasterEntity(AlarmoBaseEntity):
                     const.ATTR_CONTEXT_ID: context_id,
                 },
             )
+            return True
 
     def async_arm_failure(self, open_sensors: dict, context_id=None):
         """Handle arm failure."""

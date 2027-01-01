@@ -38,6 +38,12 @@ arm:
       default: false
       selector:
         boolean:
+    raise_on_failure:
+      example: false
+      required: false
+      default: false
+      selector:
+        boolean:
 disarm:
   fields:
     entity_id:

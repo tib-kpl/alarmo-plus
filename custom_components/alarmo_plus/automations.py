@@ -78,6 +78,47 @@ def validate_trigger(trigger, to_state, from_state=None):
         return False
 
 
+def is_critical(config: dict) -> bool:
+    """Whether a notification sounds even in Do Not Disturb.
+
+    Unless chosen, that is the case for a notification about a trigger.
+    """
+    if config.get(const.ATTR_TYPE) != const.ATTR_NOTIFICATION:
+        return False
+    critical = config.get("critical")
+    if critical is not None:
+        return bool(critical)
+    return any(
+        trigger.get(const.ATTR_EVENT) == "triggered"
+        for trigger in config.get("triggers") or []
+    )
+
+
+def is_mobile_app_notify(domain: str, service: str) -> bool:
+    """Whether a service sends a push notification to the Companion app."""
+    return domain == "notify" and service.startswith("mobile_app_")
+
+
+def with_critical(service_data: dict) -> dict:
+    """Add what makes the Companion app notification critical (iOS and Android).
+
+    What the user already set in the data of the notification is kept.
+    """
+    data = dict(service_data.get("data") or {})
+    push = dict(data.get("push") or {})
+    push.setdefault("interruption-level", "critical")
+    sound = dict(push.get("sound") or {})
+    sound.setdefault("name", "default")
+    sound.setdefault("critical", 1)
+    sound.setdefault("volume", 1.0)
+    push["sound"] = sound
+    data["push"] = push
+    data.setdefault("ttl", 0)
+    data.setdefault("priority", "high")
+    data.setdefault("channel", "alarm_stream")
+    return {**service_data, "data": data}
+
+
 def validate_sensors(trigger, open_sensors):
     """Check the optional sensor filter of a trigger."""
     wanted = trigger.get(const.ATTR_SENSORS) or []
@@ -288,6 +329,9 @@ class AutomationHandler:
                     )
 
                 domain, service = action[ATTR_SERVICE].split(".")
+
+                if is_critical(config) and is_mobile_app_notify(domain, service):
+                    service_data = with_critical(service_data)
 
                 calls.append(
                     self.hass.services.async_call(

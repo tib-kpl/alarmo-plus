@@ -36,11 +36,11 @@ const ORANGE = '#ef6c00';
 const BLUE = '#1e88e5';
 const GREY = 'var(--secondary-text-color, #727272)';
 
-// arm modes in the order they are offered, with their supported_features bit
+// arm modes in the order they are offered (least to most secure), with their supported_features bit
 const MODES: [string, number][] = [
-  ['armed_away', 2],
   ['armed_home', 1],
   ['armed_night', 4],
+  ['armed_away', 2],
   ['armed_vacation', 32],
   ['armed_custom_bypass', 16],
 ];
@@ -691,7 +691,7 @@ export class AlarmHomeCard extends LitElement {
 
     const markers = inRange.filter(e => ['trigger', 'failure', 'automation'].includes(e.kind));
     const states = [...new Set(rows.reduce((all: string[], r) => all.concat(r.segs.map(seg => seg.state)), []))];
-    const order = ['disarmed', 'arming', 'armed_away', 'armed_home', 'armed_night', 'armed_vacation', 'armed_custom_bypass', 'pending', 'triggered'];
+    const order = ['disarmed', 'arming', 'armed_home', 'armed_night', 'armed_away', 'armed_vacation', 'armed_custom_bypass', 'pending', 'triggered'];
     states.sort((a, b) => order.indexOf(a) - order.indexOf(b));
 
     const show = (ev: MouseEvent, lines: string[]) => {

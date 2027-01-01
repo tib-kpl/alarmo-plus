@@ -5,7 +5,7 @@ import logging
 from copy import deepcopy
 from pathlib import Path
 
-from homeassistant.core import HomeAssistant, callback
+from homeassistant.core import HomeAssistant, SupportsResponse, callback
 from homeassistant.util.yaml import load_yaml_dict
 from homeassistant.helpers.service import async_set_service_schema
 from homeassistant.helpers.storage import Store
@@ -38,8 +38,13 @@ def async_register_legacy_services(hass: HomeAssistant) -> list[str]:
 
     def _forwarder(name: str):
         async def _forward(call):
-            await hass.services.async_call(
-                const.DOMAIN, name, dict(call.data), blocking=True, context=call.context
+            return await hass.services.async_call(
+                const.DOMAIN,
+                name,
+                dict(call.data),
+                blocking=True,
+                context=call.context,
+                return_response=call.return_response,
             )
 
         return _forward
@@ -47,7 +52,14 @@ def async_register_legacy_services(hass: HomeAssistant) -> list[str]:
     registered = []
     for name in LEGACY_SERVICES:
         if not hass.services.has_service(LEGACY_DOMAIN, name):
-            hass.services.async_register(LEGACY_DOMAIN, name, _forwarder(name))
+            hass.services.async_register(
+                LEGACY_DOMAIN,
+                name,
+                _forwarder(name),
+                supports_response=SupportsResponse.OPTIONAL
+                if name == const.SERVICE_ARM
+                else SupportsResponse.NONE,
+            )
             registered.append(name)
     return registered
 

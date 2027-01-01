@@ -182,6 +182,8 @@ class AutomationEntry:
     triggers = attr.ib(type=[AlarmoTriggerEntry], default=[])
     actions = attr.ib(type=[ActionEntry], default=[])
     enabled = attr.ib(type=bool, default=True)
+    # notifications: sound even in Do Not Disturb (None = when it is about a trigger)
+    critical = attr.ib(type=bool, default=None)
 
 
 @attr.s(slots=True, frozen=True)
@@ -217,6 +219,8 @@ def parse_automation_entry(data: dict):
         output["type"] = data["type"]
     if "enabled" in data:
         output["enabled"] = data["enabled"]
+    if "critical" in data:
+        output["critical"] = data["critical"]
     return output
 
 

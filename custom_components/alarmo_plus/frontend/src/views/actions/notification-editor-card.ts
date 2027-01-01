@@ -289,6 +289,22 @@ export class NotificationEditorCard extends LitElement {
                       </alarmo-settings-row>
                     `
             : ''}
+                ${this.config.actions[0].service?.startsWith('notify.mobile_app_')
+            ? html`
+                      <alarmo-settings-row .narrow=${this.narrow}>
+                        <span slot="heading">
+                          ${localize('panels.actions.cards.new_notification.fields.critical.heading', this.hass.language)}
+                        </span>
+                        <span slot="description">
+                          ${localize('panels.actions.cards.new_notification.fields.critical.description', this.hass.language)}
+                        </span>
+                        <ha-switch
+                          .checked=${this._critical()}
+                          @change=${(ev: Event) => (this.config = { ...this.config, critical: (ev.target as HTMLInputElement).checked })}
+                        ></ha-switch>
+                      </alarmo-settings-row>
+                    `
+            : ''}
                 ${this.config.actions[0].service && computeDomain(this.config.actions[0].service) == 'tts'
             ? html`
                       <alarmo-settings-row .narrow=${this.narrow} .large=${true} first>
@@ -606,6 +622,11 @@ export class NotificationEditorCard extends LitElement {
     Object.assign(actionConfig, { [0]: { ...config, ...omit(actionConfig[0], 'service', 'entity_id') } });
     this.config = { ...this.config, actions: actionConfig };
     if (Object.keys(this.errors).includes('service') || Object.keys(this.errors).includes('entity')) this._validateConfig();
+  }
+
+  // critical unless switched off, by default when the notification is about a trigger
+  private _critical(): boolean {
+    return this.config.critical ?? this.config.triggers[0].event == EAlarmEvent.Triggered;
   }
 
   private _setTitle(ev: Event) {

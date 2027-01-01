@@ -82,6 +82,7 @@ from .presence import (
 from .presence import ATTR_ENTITIES as ATTR_PRESENCE_ENTITIES
 from .indicators import STATES as INDICATOR_STATES
 from .indicators import config_with_defaults
+from .config_check import async_check_config
 from .health_notifier import KINDS as HEALTH_KINDS
 from .health_notifier import LEVELS as HEALTH_LEVELS
 
@@ -431,6 +432,7 @@ class AlarmoAutomationView(HomeAssistantView):
                     ],
                 ),
                 vol.Optional(const.ATTR_ENABLED): cv.boolean,
+                vol.Optional("critical"): vol.Any(None, cv.boolean),
                 vol.Optional(const.ATTR_REMOVE): cv.boolean,
             }
         )
@@ -638,6 +640,13 @@ def websocket_get_legacy_presence(hass, connection, msg):
         msg["id"],
         {"available": bool(hass.config_entries.async_entries("presence_simulation"))},
     )
+
+
+@require_panel_access
+@callback
+def websocket_get_config_check(hass, connection, msg):
+    """Publish what is wrong with the configuration."""
+    connection.send_result(msg["id"], async_check_config(hass))
 
 
 @require_panel_access
@@ -1121,6 +1130,14 @@ async def async_register_websockets(hass):
                     }
                 ),
             )
+    async_register_command(
+        hass,
+        "alarmo_plus/config_check",
+        websocket_get_config_check,
+        websocket_api.BASE_COMMAND_MESSAGE_SCHEMA.extend(
+            {vol.Required("type"): "alarmo_plus/config_check"}
+        ),
+    )
     async_register_command(
         hass,
         "alarmo_plus/sensor_health",

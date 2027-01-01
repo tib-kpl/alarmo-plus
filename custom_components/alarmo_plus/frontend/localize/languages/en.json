@@ -751,6 +751,10 @@
             "extra_targets": {
               "heading": "Additional targets",
               "description": "Optional. These targets receive the same notification, for example the phones of the other family members."
+            },
+            "critical": {
+              "heading": "Critical notification",
+              "description": "Sounds even when the phone is in Do Not Disturb. On iPhone, allow critical alerts for the Home Assistant app first. On by default for a trigger."
             }
           },
           "actions": {
@@ -1201,7 +1205,32 @@
         "status": "Sensors",
         "notifications": "Notifications",
         "settings": "Settings",
-        "how": "How it works"
+        "how": "How it works",
+        "config": "Configuration"
+      },
+      "config": {
+        "title": "Configuration check",
+        "description": "Things in the setup that cannot work, for example a sensor, a lamp or a siren that was deleted from Home Assistant.",
+        "all_good": "Nothing wrong found.",
+        "errors": "{number} not working",
+        "warnings": "{number} to look at",
+        "kinds": {
+          "sensor_missing": "The sensor {entity_id} no longer exists in Home Assistant.",
+          "sensor_no_modes": "The sensor {entity_id} is not active in any mode, so it never triggers.",
+          "sensor_area_missing": "The sensor {entity_id} belongs to an area that no longer exists.",
+          "area_no_sensors": "The area {name} has no sensors.",
+          "group_sensor_unknown": "The sensor group {name} contains {entity_id}, which is not an Alarmo sensor.",
+          "automation_no_action": "{name} has no action.",
+          "automation_sensor_unknown": "{name} is limited to {entity_id}, which is not an Alarmo sensor.",
+          "automation_entity_missing": "{name} waits for {entity_id}, which no longer exists.",
+          "action_service_missing": "{name} calls the service {service}, which does not exist.",
+          "action_entity_missing": "{name} acts on {entity_id}, which no longer exists.",
+          "action_no_target": "{name} calls {service} without choosing what it acts on.",
+          "indicators_no_lamps": "The lights are switched on but no lamp is chosen.",
+          "lamp_missing": "The lamp {entity_id} of the lights no longer exists.",
+          "sirens_none": "The sirens are switched on but none is chosen.",
+          "siren_missing": "The siren {entity_id} no longer exists."
+        }
       }
     },
     "indicators": {

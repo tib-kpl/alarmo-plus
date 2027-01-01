@@ -23,6 +23,10 @@
         "force": {
           "name": "Forcage",
           "description": "Contourner automatiquement tous les capteurs qui empêchent l'opération d'armement."
+        },
+        "raise_on_failure": {
+          "name": "Erreur en cas d'échec",
+          "description": "Fait échouer le service avec une erreur quand l'alarme ne peut pas s'armer (capteurs ouverts, mauvais code, mode non autorisé), pour qu'un script puisse réagir. Le service renvoie aussi le résultat."
         }
       }
     },
@@ -252,6 +256,17 @@
     "sensor_failed": {
       "title": "{name} ne répond plus",
       "description": "{reason}\n\nLa batterie est souvent vide. Remplacez-la, ou vérifiez que l'appareil est alimenté et à portée de son réseau. Cet avis disparaît tout seul dès que le capteur communique à nouveau."
+    }
+  },
+  "exceptions": {
+    "arm_refused_open_sensors": {
+      "message": "{alarm} n'a pas été armée : ces capteurs sont ouverts : {sensors}"
+    },
+    "arm_refused_invalid_code": {
+      "message": "{alarm} n'a pas été armée : le code n'est pas valide"
+    },
+    "arm_refused_command_not_allowed": {
+      "message": "{alarm} n'a pas été armée : la commande n'est pas autorisée dans l'état actuel"
     }
   }
 }

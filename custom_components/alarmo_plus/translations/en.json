@@ -256,6 +256,66 @@
     "sensor_failed": {
       "title": "{name} isn't responding",
       "description": "{reason}\n\nThe battery is often empty. Replace it, or check that the device is powered and within reach of its network. This notice disappears by itself as soon as the sensor reports again."
+    },
+    "config_sensor_missing": {
+      "title": "A sensor no longer exists",
+      "description": "The sensor {entity_id} used by Alarmo no longer exists in Home Assistant. Remove it from the Sensors tab, or restore the device."
+    },
+    "config_sensor_no_modes": {
+      "title": "A sensor never triggers",
+      "description": "The sensor {entity_id} is not active in any mode, so it never triggers the alarm."
+    },
+    "config_sensor_area_missing": {
+      "title": "A sensor belongs to a deleted area",
+      "description": "The sensor {entity_id} belongs to an area that no longer exists."
+    },
+    "config_area_no_sensors": {
+      "title": "An area has no sensors",
+      "description": "The area {name} has no sensors, so nothing can trigger it."
+    },
+    "config_group_sensor_unknown": {
+      "title": "A sensor group is out of date",
+      "description": "The sensor group {name} contains {entity_id}, which is not an Alarmo sensor."
+    },
+    "config_automation_no_action": {
+      "title": "An action or notification does nothing",
+      "description": "{name} has no action."
+    },
+    "config_automation_sensor_unknown": {
+      "title": "An action is limited to an unknown sensor",
+      "description": "{name} is limited to {entity_id}, which is not an Alarmo sensor."
+    },
+    "config_automation_entity_missing": {
+      "title": "An action waits for a missing entity",
+      "description": "{name} waits for {entity_id}, which no longer exists."
+    },
+    "config_action_service_missing": {
+      "title": "An action calls a missing service",
+      "description": "{name} calls the service {service}, which does not exist."
+    },
+    "config_action_entity_missing": {
+      "title": "An action targets a missing entity",
+      "description": "{name} acts on {entity_id}, which no longer exists."
+    },
+    "config_action_no_target": {
+      "title": "An action has no target",
+      "description": "{name} calls {service} without choosing what it acts on."
+    },
+    "config_indicators_no_lamps": {
+      "title": "Lights switched on without lamps",
+      "description": "The lights of Alarmo are switched on but no lamp is chosen."
+    },
+    "config_lamp_missing": {
+      "title": "A lamp of the lights no longer exists",
+      "description": "The lamp {entity_id} chosen for the lights no longer exists."
+    },
+    "config_sirens_none": {
+      "title": "Sirens switched on without sirens",
+      "description": "The sirens are switched on but none is chosen."
+    },
+    "config_siren_missing": {
+      "title": "A siren no longer exists",
+      "description": "The siren {entity_id} no longer exists."
     }
   },
   "exceptions": {

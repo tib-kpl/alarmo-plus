@@ -58,6 +58,7 @@ from .indicators import STATES as INDICATOR_STATES
 from .indicators import IndicatorManager
 from .websockets import async_register_websockets
 from .automations import AutomationHandler
+from .config_check import ConfigRepairs
 from .health_notifier import HealthNotifier
 
 _LOGGER = logging.getLogger(__name__)
@@ -124,11 +125,15 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry):
         entry, [PLATFORM, SWITCH_PLATFORM, BINARY_SENSOR_PLATFORM]
     )
 
+    config_repairs = ConfigRepairs(hass)
+    hass.data[const.DOMAIN]["config_repairs"] = config_repairs
+
     # first evaluation once Home Assistant (and the sensors) are up
     @callback
     def _start_health_monitor(_event=None):
         health.async_start()
         health_notifier.async_start()
+        config_repairs.async_start()
 
     if hass.is_running:
         _start_health_monitor()
@@ -167,6 +172,7 @@ async def async_unload_entry(hass, entry):
 
     async_unregister_panel(hass)
     coordinator = hass.data[const.DOMAIN]["coordinator"]
+    hass.data[const.DOMAIN]["config_repairs"].async_stop()
     hass.data[const.DOMAIN]["health_notifier"].async_stop()
     hass.data[const.DOMAIN]["health"].async_stop()
     await hass.data[const.DOMAIN]["indicators"].async_stop()

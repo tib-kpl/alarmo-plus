@@ -256,6 +256,66 @@
     "sensor_failed": {
       "title": "{name} ne répond plus",
       "description": "{reason}\n\nLa batterie est souvent vide. Remplacez-la, ou vérifiez que l'appareil est alimenté et à portée de son réseau. Cet avis disparaît tout seul dès que le capteur communique à nouveau."
+    },
+    "config_sensor_missing": {
+      "title": "Un capteur n'existe plus",
+      "description": "Le capteur {entity_id} utilisé par Alarmo n'existe plus dans Home Assistant. Retirez-le de l'onglet Capteurs, ou rétablissez l'appareil."
+    },
+    "config_sensor_no_modes": {
+      "title": "Un capteur ne déclenche jamais",
+      "description": "Le capteur {entity_id} n'est actif dans aucun mode, il ne déclenche donc jamais l'alarme."
+    },
+    "config_sensor_area_missing": {
+      "title": "Un capteur appartient à une zone supprimée",
+      "description": "Le capteur {entity_id} appartient à une zone qui n'existe plus."
+    },
+    "config_area_no_sensors": {
+      "title": "Une zone n'a aucun capteur",
+      "description": "La zone {name} n'a aucun capteur, rien ne peut donc la déclencher."
+    },
+    "config_group_sensor_unknown": {
+      "title": "Un groupe de capteurs est périmé",
+      "description": "Le groupe de capteurs {name} contient {entity_id}, qui n'est pas un capteur d'Alarmo."
+    },
+    "config_automation_no_action": {
+      "title": "Une action ou notification ne fait rien",
+      "description": "{name} n'a aucune action."
+    },
+    "config_automation_sensor_unknown": {
+      "title": "Une action est limitée à un capteur inconnu",
+      "description": "{name} est limitée à {entity_id}, qui n'est pas un capteur d'Alarmo."
+    },
+    "config_automation_entity_missing": {
+      "title": "Une action attend une entité absente",
+      "description": "{name} attend {entity_id}, qui n'existe plus."
+    },
+    "config_action_service_missing": {
+      "title": "Une action appelle un service absent",
+      "description": "{name} appelle le service {service}, qui n'existe pas."
+    },
+    "config_action_entity_missing": {
+      "title": "Une action vise une entité absente",
+      "description": "{name} agit sur {entity_id}, qui n'existe plus."
+    },
+    "config_action_no_target": {
+      "title": "Une action n'a pas de cible",
+      "description": "{name} appelle {service} sans choisir sur quoi agir."
+    },
+    "config_indicators_no_lamps": {
+      "title": "Voyants activés sans lampes",
+      "description": "Les voyants d'Alarmo sont activés mais aucune lampe n'est choisie."
+    },
+    "config_lamp_missing": {
+      "title": "Une lampe des voyants n'existe plus",
+      "description": "La lampe {entity_id} choisie pour les voyants n'existe plus."
+    },
+    "config_sirens_none": {
+      "title": "Sirènes activées sans sirènes",
+      "description": "Les sirènes sont activées mais aucune n'est choisie."
+    },
+    "config_siren_missing": {
+      "title": "Une sirène n'existe plus",
+      "description": "La sirène {entity_id} n'existe plus."
     }
   },
   "exceptions": {

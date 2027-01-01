@@ -9,9 +9,14 @@ has a kind (translated by the panel), a level ("error": it does not work, or
 from __future__ import annotations
 
 from typing import Any
+from datetime import timedelta
 
-from homeassistant.core import HomeAssistant
+from homeassistant.core import CoreState, HomeAssistant, callback
+from homeassistant.util import slugify
+from homeassistant.helpers import issue_registry as ir
 from homeassistant.helpers import entity_registry as er
+from homeassistant.helpers.event import async_track_time_interval
+from homeassistant.helpers.dispatcher import async_dispatcher_connect
 
 from . import const
 
@@ -154,3 +159,81 @@ def async_check_config(hass: HomeAssistant) -> list[dict[str, Any]]:
     check.automations(store.async_get_automations(), sensors)
     check.lamps_and_sirens(data)
     return sorted(check.found, key=lambda f: f["level"] != LEVEL_ERROR)
+
+
+ISSUE_PREFIX = "config_"
+REPAIR_INTERVAL = timedelta(minutes=10)
+
+
+def issue_id(finding: dict[str, Any]) -> str:
+    """A stable identifier for a finding, so that a repair appears only once."""
+    parts = [finding["kind"]] + [
+        str(finding[key]) for key in ("name", "entity_id", "service") if key in finding
+    ]
+    return ISSUE_PREFIX + slugify("_".join(parts))
+
+
+class ConfigRepairs:
+    """Show the findings of the check in Settings > Repairs, until they are solved."""
+
+    def __init__(self, hass: HomeAssistant) -> None:
+        """Initialize the repairs."""
+        self.hass = hass
+        self._issues: set[str] = set()
+        self._unsubs: list = []
+
+    @callback
+    def async_start(self) -> None:
+        """Check now and then, and after each change of the configuration."""
+        self._unsubs += [
+            async_track_time_interval(self.hass, self._async_tick, REPAIR_INTERVAL),
+            async_dispatcher_connect(
+                self.hass, "alarmo_plus_config_updated", self._async_changed
+            ),
+        ]
+        self.async_sync()
+
+    @callback
+    def async_stop(self) -> None:
+        """Stop and remove the repairs."""
+        while self._unsubs:
+            self._unsubs.pop()()
+        for issue in self._issues:
+            ir.async_delete_issue(self.hass, const.DOMAIN, issue)
+        self._issues.clear()
+
+    @callback
+    def _async_tick(self, _now: Any) -> None:
+        self.async_sync()
+
+    @callback
+    def _async_changed(self, *_args: Any) -> None:
+        self.async_sync()
+
+    @callback
+    def async_sync(self) -> None:
+        """Create the repairs that are needed and remove the solved ones."""
+        # the entities of other integrations are not all there while Home
+        # Assistant starts: do not report them as missing before it has started
+        if self.hass.state is not CoreState.running:
+            return
+        wanted = {issue_id(f): f for f in async_check_config(self.hass)}
+        for issue, finding in wanted.items():
+            ir.async_create_issue(
+                self.hass,
+                const.DOMAIN,
+                issue,
+                is_fixable=False,
+                is_persistent=False,
+                severity=ir.IssueSeverity.ERROR
+                if finding["level"] == LEVEL_ERROR
+                else ir.IssueSeverity.WARNING,
+                translation_key=f"config_{finding['kind']}",
+                translation_placeholders={
+                    key: str(finding.get(key) or "-")
+                    for key in ("name", "entity_id", "service")
+                },
+            )
+        for issue in self._issues - wanted.keys():
+            ir.async_delete_issue(self.hass, const.DOMAIN, issue)
+        self._issues = set(wanted)

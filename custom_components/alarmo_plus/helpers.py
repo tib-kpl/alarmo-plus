@@ -1,5 +1,7 @@
 """Helper functions for Alarmo integration."""
 
+from collections.abc import Mapping
+
 from homeassistant.core import (
     HomeAssistant,
 )
@@ -12,6 +14,19 @@ def friendly_name_for_entity_id(entity_id: str, hass: HomeAssistant):
         return state.attributes["friendly_name"]
 
     return entity_id
+
+
+def all_devices(registry) -> list:
+    """Every device entry of the device registry, on any version of Home Assistant.
+
+    Since 2026.12 iterating registry.devices gives the entries and using it as a
+    mapping (.values()...) is deprecated, to stop working in 2027.9; before, it
+    was a mapping of device ids to entries.
+    """
+    devices = registry.devices
+    if isinstance(devices, Mapping):
+        return list(devices.values())
+    return list(devices)
 
 
 def omit(obj: dict, blacklisted_keys: list):

@@ -6665,7 +6665,7 @@ var e=function(a,t){return e=Object.setPrototypeOf||{__proto__:[]}instanceof Arr
             ${Nn("title",this.hass.language)}
           </div>
           <div class="version">
-            v${"1.12.0"}
+            v${"1.12.1"}
           </div>
         </div>
 

@@ -29,6 +29,7 @@ from homeassistant.helpers.dispatcher import (
 )
 
 from . import const
+from .helpers import all_devices
 from .keypad_drivers import DRIVERS, PANIC_KEYS, KeypadDriver
 
 _LOGGER = logging.getLogger(__name__)
@@ -215,7 +216,7 @@ class KeypadManager:
         """The devices one of the drivers recognises, with their model."""
         registry = dr.async_get(self.hass)
         found = []
-        for device in registry.devices.values():
+        for device in all_devices(registry):
             model = None
             for name, driver in DRIVERS.items():
                 try:

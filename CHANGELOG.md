@@ -21,6 +21,10 @@ utilisateurs, les plus récents d'abord, depuis la création du fork le 2026-12-
 - **Generic siren tone / tonalité des sirènes génériques**: a siren entity that offers
   several tones (Aeotec Siren 6, Zooz, Heiman, Tuya via ZHA…) plays the one chosen. /
   Une sirène qui propose plusieurs tonalités joue celle choisie.
+- **Home Assistant 2027.9**: the sirens and keypads pages read the device list the
+  way HA 2026.12 asks (the old way stops working in 2027.9), still fine on older HA. /
+  Lecture de la liste des appareils à la façon de HA 2026.12 (l'ancienne cesse de
+  marcher en 2027.9), toujours compatible avec les versions plus anciennes.
 - A siren test whose device cannot be found says so. / Un test de sirène dont
   l'appareil est introuvable le dit.
 

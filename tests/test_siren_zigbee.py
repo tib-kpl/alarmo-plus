@@ -4,6 +4,7 @@ import json
 from types import SimpleNamespace
 from unittest.mock import patch
 
+from custom_components.alarmo_plus.helpers import all_devices
 from custom_components.alarmo_plus.siren_drivers import (
     DRIVERS,
     GenericSiren,
@@ -180,3 +181,18 @@ async def test_generic_sends_the_tone_when_the_siren_offers_tones():
     assert calls.calls[0][2] == {"volume_level": 0.5, "tone": 3}
     assert calls.calls[1][2] == {"volume_level": 0.5}
     assert calls.calls[2][2] == {}
+
+
+def test_all_devices_on_old_and_new_registries():
+    """A mapping (before HA 2026.12) or a view that yields the entries."""
+
+    class View:
+        def __init__(self, entries):
+            self.entries = entries
+
+        def __iter__(self):
+            return iter(self.entries)
+
+    old = SimpleNamespace(devices={"a": ZHA_DEVICE, "b": Z2M_DEVICE})
+    new = SimpleNamespace(devices=View([ZHA_DEVICE, Z2M_DEVICE]))
+    assert all_devices(old) == all_devices(new) == [ZHA_DEVICE, Z2M_DEVICE]

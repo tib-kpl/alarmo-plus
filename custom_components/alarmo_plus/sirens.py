@@ -34,6 +34,7 @@ from homeassistant.helpers.dispatcher import (
 )
 
 from . import const
+from .helpers import all_devices
 from .siren_drivers import (
     DRIVERS,
     SIREN_DOMAINS,
@@ -217,7 +218,7 @@ class SirenManager:
             if entry.domain == "siren" and entry.device_id:
                 platforms.setdefault(entry.device_id, set()).add(entry.platform)
         found = []
-        for device in registry.devices.values():
+        for device in all_devices(registry):
             for name, driver in DRIVERS.items():
                 if driver.uses_entity:
                     continue

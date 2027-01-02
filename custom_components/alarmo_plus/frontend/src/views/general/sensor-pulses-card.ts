@@ -34,12 +34,21 @@ const typeColor = (type: string) => TYPE_COLORS[type] || TYPE_COLORS.other;
 
 /**
  * Home page: when each sensor of the alarm detected something, one line per
- * sensor, over the last 24 hours or 7 days, with the states of the alarm above
- * and the armed periods shaded behind the sensors.
+ * sensor, over the last 24 hours or 7 days, with the armed periods shaded
+ * behind the sensors. Embedded, it is a section of the Activity card, over the
+ * period that card shows (start and end given in ms); alone, it is its own card
+ * with the states of the alarm above.
  */
 @customElement('alarm-sensor-pulses-card')
 export class SensorPulsesCard extends LitElement {
   @property({ attribute: false }) hass!: HomeAssistant;
+
+  @property({ type: Boolean }) embedded = false;
+
+  /** embedded: the period of the Activity card, in ms */
+  @property({ attribute: false }) start?: number;
+
+  @property({ attribute: false }) end?: number;
 
   @state() private range: Range = 'day';
   @state() private result?: PulsesResult;
@@ -54,7 +63,8 @@ export class SensorPulsesCard extends LitElement {
 
   connectedCallback() {
     super.connectedCallback();
-    this.timer = window.setInterval(() => this.load(), 60000);
+    // embedded, it reloads with the Activity card
+    if (!this.embedded) this.timer = window.setInterval(() => this.load(), 60000);
   }
 
   disconnectedCallback() {
@@ -63,16 +73,22 @@ export class SensorPulsesCard extends LitElement {
   }
 
   protected firstUpdated(_changed: PropertyValues) {
-    this.load();
+    if (!this.embedded) this.load();
+  }
+
+  protected updated(changed: PropertyValues) {
+    if (this.embedded && (changed.has('start') || changed.has('end')) && this.start && this.end) this.load();
   }
 
   private async load() {
     try {
       const now = Date.now() / 1000;
-      this.result = await this.hass.callWS<PulsesResult>({
-        type: 'alarmo_plus/sensor_pulses',
-        start: now - (this.range == 'week' ? 7 * 24 : 24) * HOUR,
-      });
+      const period =
+        this.embedded && this.start && this.end
+          ? { start: this.start / 1000, end: this.end / 1000 }
+          : { start: now - (this.range == 'week' ? 7 * 24 : 24) * HOUR };
+      this.range = period.start < now - 30 * HOUR ? 'week' : 'day';
+      this.result = await this.hass.callWS<PulsesResult>({ type: 'alarmo_plus/sensor_pulses', ...period });
     } catch (_e) {
       this.result = undefined;
     }
@@ -233,6 +249,76 @@ export class SensorPulsesCard extends LitElement {
     ];
 
     const grid = ticks.map(tick => html`<span class="tl-grid" style="left: ${tick.at}%"></span>`);
+    const sensorRows = shown.length
+      ? shown.map(
+          r => html`
+            <div class="tl-row">
+              <div class="tl-name" title=${r.name}>${r.name}</div>
+              <div class="tl-band" @mousemove=${(ev: MouseEvent) => this.pointRow(ev, r, start, end, now, withDay)}>
+                ${armed.map(
+                  p => html`<span
+                    class="tl-armed"
+                    style="left: ${pct(p[0])}%; width: ${pct(p[1] ?? now) - pct(p[0])}%; background: ${tint(alarmStyle(p[2]).color, 14)}"
+                  ></span>`
+                )}
+                ${grid}
+                ${r.pulses.map(
+                  p => html`<span
+                    class="tl-pulse ${p[2] > 1 ? 'many' : ''}"
+                    style="left: ${pct(p[0])}%; width: ${pct(p[1] ?? now) - pct(p[0])}%; background: ${typeColor(r.type)}"
+                  ></span>`
+                )}
+              </div>
+              ${this.embedded ? html`<div class="tl-share" title=${this.t('figures.detections')}>${r.count || ''}</div>` : nothing}
+            </div>
+          `
+        )
+      : html`<div class="empty">${this.t('empty')}</div>`;
+    const axis = html`
+      <div class="tl-row axis-row">
+        <div class="tl-name"></div>
+        <div class="tl-axis">${ticks.map(tick => html`<span style="left: ${tick.at}%">${tick.label}</span>`)}</div>
+        ${this.embedded ? html`<div class="tl-share"></div>` : nothing}
+      </div>
+    `;
+    const tip = this.tip
+      ? html`
+          <div class="tl-tip" style="left: ${this.tip.left}px; top: ${this.tip.top}px">
+            ${this.tip.lines.map((l, i) =>
+              i
+                ? html`<div>${l}</div>`
+                : html`<b>${this.tip!.color ? html`<span class="tip-swatch" style="background: ${this.tip!.color}"></span>` : nothing}${l}</b>`
+            )}
+          </div>
+        `
+      : nothing;
+    const quietLink = quiet.length
+      ? html`<button class="link" @click=${() => (this.showQuiet = !this.showQuiet)}>
+          ${this.showQuiet ? this.t('hide_quiet') : quiet.length == 1 ? this.t('show_quiet_one') : this.t('show_quiet', '{count}', quiet.length)}
+        </button>`
+      : nothing;
+    const legend = html`
+      <div class="legend">
+        ${types.map(
+          type => html`<span class="key"><span class="swatch" style="background: ${typeColor(type)}"></span>${this.typeName(type)}</span>`
+        )}
+        ${armed.length
+          ? html`<span class="key"><span class="swatch armed" style="background: ${tint(alarmStyle('armed_away').color, 20)}"></span>${this.t('legend.armed')}</span>`
+          : nothing}
+      </div>
+    `;
+
+    if (this.embedded) {
+      const summary = figures.map(f => (f.text ? `${f.label} : ${f.value}` : `${f.value} ${f.label}`)).join(' · ');
+      return html`
+        <div class="section">
+          <div class="section-title">${this.t('title')}</div>
+          <div class="secondary">${summary}</div>
+        </div>
+        <div class="timeline" @mouseleave=${() => (this.tip = undefined)}>${sensorRows} ${axis} ${tip}</div>
+        ${quietLink} ${legend}
+      `;
+    }
 
     return html`
       <ha-card class="panel">
@@ -273,59 +359,9 @@ export class SensorPulsesCard extends LitElement {
               </div>
             `
           )}
-          ${shown.length
-            ? shown.map(
-                r => html`
-                  <div class="tl-row">
-                    <div class="tl-name" title=${r.name}>${r.name}</div>
-                    <div class="tl-band" @mousemove=${(ev: MouseEvent) => this.pointRow(ev, r, start, end, now, withDay)}>
-                      ${armed.map(
-                        p => html`<span
-                          class="tl-armed"
-                          style="left: ${pct(p[0])}%; width: ${pct(p[1] ?? now) - pct(p[0])}%; background: ${tint(alarmStyle(p[2]).color, 14)}"
-                        ></span>`
-                      )}
-                      ${grid}
-                      ${r.pulses.map(
-                        p => html`<span
-                          class="tl-pulse ${p[2] > 1 ? 'many' : ''}"
-                          style="left: ${pct(p[0])}%; width: ${pct(p[1] ?? now) - pct(p[0])}%; background: ${typeColor(r.type)}"
-                        ></span>`
-                      )}
-                    </div>
-                  </div>
-                `
-              )
-            : html`<div class="empty">${this.t('empty')}</div>`}
-          <div class="tl-row axis-row">
-            <div class="tl-name"></div>
-            <div class="tl-axis">${ticks.map(tick => html`<span style="left: ${tick.at}%">${tick.label}</span>`)}</div>
-          </div>
-          ${this.tip
-            ? html`
-                <div class="tl-tip" style="left: ${this.tip.left}px; top: ${this.tip.top}px">
-                  ${this.tip.lines.map((l, i) =>
-                    i
-                      ? html`<div>${l}</div>`
-                      : html`<b>${this.tip!.color ? html`<span class="tip-swatch" style="background: ${this.tip!.color}"></span>` : nothing}${l}</b>`
-                  )}
-                </div>
-              `
-            : nothing}
+          ${sensorRows} ${axis} ${tip}
         </div>
-        ${quiet.length
-          ? html`<button class="link" @click=${() => (this.showQuiet = !this.showQuiet)}>
-              ${this.showQuiet ? this.t('hide_quiet') : quiet.length == 1 ? this.t('show_quiet_one') : this.t('show_quiet', '{count}', quiet.length)}
-            </button>`
-          : nothing}
-        <div class="legend">
-          ${types.map(
-            type => html`<span class="key"><span class="swatch" style="background: ${typeColor(type)}"></span>${this.typeName(type)}</span>`
-          )}
-          ${armed.length
-            ? html`<span class="key"><span class="swatch armed" style="background: ${tint(alarmStyle('armed_away').color, 20)}"></span>${this.t('legend.armed')}</span>`
-            : nothing}
-        </div>
+        ${quietLink} ${legend}
       </ha-card>
     `;
   }
@@ -412,6 +448,25 @@ export class SensorPulsesCard extends LitElement {
       align-items: center;
       gap: 12px;
       height: 26px;
+    }
+    .section {
+      margin: 20px 0 10px;
+      padding-top: 14px;
+      border-top: 1px solid var(--divider-color);
+    }
+    .section-title {
+      font-weight: 500;
+    }
+    .tl-share {
+      width: 44px;
+      flex: none;
+      text-align: right;
+      font-size: 0.85em;
+      font-variant-numeric: tabular-nums;
+      color: var(--secondary-text-color);
+    }
+    :host([embedded]) .tl-name {
+      width: var(--tl-name-width, 110px);
     }
     .tl-row.alarm {
       margin-bottom: 6px;
@@ -538,6 +593,15 @@ export class SensorPulsesCard extends LitElement {
       }
       .tl-name {
         width: 90px;
+      }
+      :host([embedded]) .tl-name {
+        width: 78px;
+      }
+      :host([embedded]) .tl-row {
+        gap: 6px;
+      }
+      .tl-share {
+        width: 34px;
       }
     }
   `;

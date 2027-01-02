@@ -802,6 +802,7 @@ export class AlarmHomeCard extends LitElement {
             st => html`<span class="key"><span class="swatch" style="background: ${segColor(st)}"></span>${this.stateLabel(st)}</span>`
           )}
         </div>
+        <alarm-sensor-pulses-card embedded .hass=${this.hass} .start=${start} .end=${end}></alarm-sensor-pulses-card>
       </ha-card>
     `;
   }
@@ -889,7 +890,6 @@ export class AlarmHomeCard extends LitElement {
     const items = this.items();
     return html`
       ${this.renderHero(items)} ${this.renderTiles()} ${this.renderChart(items)} ${this.renderHistory(items)}
-      <alarm-sensor-pulses-card .hass=${this.hass}></alarm-sensor-pulses-card>
       <alarm-presence-history-card .hass=${this.hass}></alarm-presence-history-card>
     `;
   }

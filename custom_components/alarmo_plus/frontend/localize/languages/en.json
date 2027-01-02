@@ -1609,7 +1609,7 @@
         },
         "name": {
           "heading": "Name",
-          "description": "Empty: the name of the entity."
+          "description": "By default the name of the device or entity chosen."
         },
         "enabled": {
           "heading": "Enabled",
@@ -1673,6 +1673,12 @@
             "alarm_active": "The alarm already sounds the sirens.",
             "failed": "The siren refused the command (see the Home Assistant log). Check that it is reachable in Z-Wave JS."
           }
+        },
+        "max_minutes": {
+          "heading": "Longest sound (minutes)",
+          "description": "Stops this siren after this time even if the alarm is still triggered; the others go on with their own duration. Empty: the general duration of the page. 0: until the alarm stops.",
+          "default": "General: {minutes} min",
+          "no_limit": "General: until it stops"
         }
       }
     },

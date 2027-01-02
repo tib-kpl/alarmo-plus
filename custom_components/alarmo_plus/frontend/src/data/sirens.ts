@@ -14,6 +14,7 @@ export interface SirenItem {
   entity_id: string;
   device_id: string;
   volume: number | null;
+  max_minutes?: number | null;
   // Ring Alarm Outdoor Siren
   test_volume?: number;
   logo?: LogoMode;

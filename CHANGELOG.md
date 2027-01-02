@@ -11,6 +11,17 @@ utilisateurs, les plus récents d'abord, depuis la création du fork le 2026-12-
 ## 2027-01-02
 
 ### Added / Ajouté
+- **Sirens: own duration, name by default / sirènes : durée propre, nom par défaut**:
+  each siren can have its own longest sound (empty: the one of the page, 0: until the
+  alarm stops) besides its own volume; the others go on until their own end. The name
+  follows the entity or device chosen unless typed by hand. /
+  Chaque sirène peut avoir sa durée maximale en plus de son volume ; le nom reprend
+  celui de l'entité ou de l'appareil choisi.
+- **Home: one Activity card / accueil : une seule carte Activité**: the sensor lines are
+  now a section of the Activity card, over the same 24 h / 7 days, with the number of
+  detections of each sensor on the right. /
+  Les lignes des capteurs sont une section de la carte Activité (même période, nombre
+  de détections à droite) au lieu d'une carte à part.
 - **Sirens one by one / sirènes une par une** (Sirens page): each siren has its own
   form, like the keypads, with the settings of its model. A generic siren is an entity
   (siren, switch, input_boolean) with its own volume. The **Ring Alarm Outdoor Siren**

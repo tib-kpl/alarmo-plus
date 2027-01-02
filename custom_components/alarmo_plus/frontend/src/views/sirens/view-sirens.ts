@@ -450,7 +450,12 @@ export class SirenEditorCard extends LitElement {
     return options;
   }
 
-  private numberRow(key: 'volume' | 'test_volume' | 'logo_brightness' | 'green_flashes', min: number, max: number, empty?: string) {
+  private numberRow(
+    key: 'volume' | 'max_minutes' | 'test_volume' | 'logo_brightness' | 'green_flashes',
+    min: number,
+    max: number,
+    empty?: string
+  ) {
     const value = this.siren![key];
     return html`
       <alarmo-settings-row .narrow=${this.narrow}>
@@ -471,11 +476,20 @@ export class SirenEditorCard extends LitElement {
     `;
   }
 
+  /** the placeholder of the duration: the one of the page */
+  private durationDefault() {
+    const minutes = this.config.max_minutes || 0;
+    return minutes
+      ? this.t('editor.max_minutes.default').replace('{minutes}', String(minutes))
+      : this.t('editor.max_minutes.no_limit');
+  }
+
   private renderRing() {
     const siren = this.siren!;
     const areas = this.areaOptions();
     return html`
       ${this.numberRow('volume', 1, 100, this.t('editor.volume.default'))}
+      ${this.numberRow('max_minutes', 0, 60, this.durationDefault())}
       ${this.numberRow('test_volume', 1, 100)}
 
       <alarmo-settings-row .narrow=${this.narrow}>
@@ -589,7 +603,11 @@ export class SirenEditorCard extends LitElement {
                   label=${this.t('editor.entity.heading')}
                   @value-changed=${(ev: CustomEvent) => {
             ev.stopPropagation();
-            this.set({ entity_id: ev.detail.value || '' });
+            // the name follows the entity chosen, unless typed by hand
+            const entityName = (id: string) => (id && this.hass.states[id]?.attributes.friendly_name) || '';
+            const untouched = !siren.name || siren.name == entityName(siren.entity_id);
+            const entity_id = ev.detail.value || '';
+            this.set({ entity_id, ...(untouched ? { name: entityName(entity_id) } : {}) });
           }}
                 ></alarmo-select>
               </alarmo-settings-row>
@@ -633,7 +651,10 @@ export class SirenEditorCard extends LitElement {
           ></ha-switch>
         </alarmo-settings-row>
 
-        ${usesEntity ? this.numberRow('volume', 1, 100, this.t('editor.volume.default')) : this.renderRing()}
+        ${usesEntity
+        ? html`${this.numberRow('volume', 1, 100, this.t('editor.volume.default'))}
+            ${this.numberRow('max_minutes', 0, 60, this.durationDefault())}`
+        : this.renderRing()}
 
         <div class="card-actions">
           <ha-button @click=${() => this.save()}>${this.hass.localize('ui.common.save')}</ha-button>

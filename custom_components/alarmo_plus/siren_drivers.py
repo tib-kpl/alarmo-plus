@@ -84,7 +84,8 @@ class GenericSiren(SirenDriver):
 
     model = "generic"
     uses_entity = True
-    defaults: ClassVar[dict[str, Any]] = {"volume": None}
+    # volume % and longest sound in minutes (None: those of the sirens page)
+    defaults: ClassVar[dict[str, Any]] = {"volume": None, "max_minutes": None}
 
     def available(self, hass, siren: dict) -> bool:
         """Known to Home Assistant and not unavailable."""
@@ -124,6 +125,8 @@ class RingOutdoorSiren(SirenDriver):
     defaults: ClassVar[dict[str, Any]] = {
         # volume of the alarm, % (None: the volume of the sirens page, else 100)
         "volume": None,
+        # longest sound, minutes (None: the one of the sirens page, 0: no limit)
+        "max_minutes": None,
         # volume of a test, %
         "test_volume": 10,
         # logo: off, on, or on at night only (sun below the horizon)

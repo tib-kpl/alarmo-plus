@@ -1363,6 +1363,9 @@ async def async_register_websockets(hass):
                 vol.Optional("volume"): vol.Any(
                     None, vol.All(vol.Coerce(int), vol.Range(min=1, max=100))
                 ),
+                vol.Optional("max_minutes"): vol.Any(
+                    None, vol.All(vol.Coerce(int), vol.Range(min=0, max=60))
+                ),
                 vol.Optional("test_volume"): vol.All(
                     vol.Coerce(int), vol.Range(min=1, max=100)
                 ),

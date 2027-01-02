@@ -63,6 +63,7 @@ def _manager(states=None, sirens=None, **config):
     )
     manager._unsub = []
     manager._cancel_timer = None
+    manager._max_timers = []
     manager._triggered = set()
     manager._silent = set()
     manager._tests = {}
@@ -253,3 +254,36 @@ async def test_a_refused_test_is_said():
     with p1, p2:
         assert await manager.async_test_siren("ring1", "siren") == "failed"
     assert not later
+
+
+async def test_each_siren_stops_after_its_own_duration():
+    """The Ring stops after its 1 minute; the generic one after the page's 3."""
+    later = []
+    states = {"siren.hall": SimpleNamespace(state="off", attributes={})}
+    manager, hass, tasks = _manager(
+        states, sirens=["siren.hall", {**RING, "max_minutes": 1}], max_minutes=3
+    )
+    delays = []
+    p1 = patch("custom_components.alarmo_plus.sirens.async_dispatcher_send")
+    p2 = patch(
+        "custom_components.alarmo_plus.sirens.async_call_later",
+        lambda hass, delay, action: (
+            delays.append(delay) or later.append(action) or (lambda: None)
+        ),
+    )
+    with p1, p2:
+        manager._async_state_changed("house", "armed_away", "triggered")
+        await _run(tasks)
+        assert sorted(delays) == [60, 180]
+        ring_over = later[delays.index(60)]
+        hall_over = later[delays.index(180)]
+        ring_over(None)
+        await _run(tasks)
+        assert manager.active == ["siren.hall"]
+        assert manager.reason == "alarm"
+        assert _indicators(hass.services.calls[-1]) == {(13, 1): 0}
+        hall_over(None)
+        await _run(tasks)
+    assert manager.active == []
+    assert manager.last_event["reason"] == "max_duration"
+    assert hass.services.calls[-1][:2] == ("siren", "turn_off")

@@ -38,6 +38,7 @@ def _manager(states, alarm_areas=None, **config):
     )
     manager._unsub = []
     manager._cancel_timer = None
+    manager._max_timers = []
     manager._triggered = set()
     manager._silent = set()
     manager.active = []

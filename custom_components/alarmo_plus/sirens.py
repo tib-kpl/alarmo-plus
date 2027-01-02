@@ -96,6 +96,8 @@ class SirenManager:
         self.config: dict = deepcopy(DEFAULT_CONFIG)
         self._unsub = []
         self._cancel_timer = None
+        # the end of the longest sound, one timer for each duration
+        self._max_timers: list = []
         # the areas (within the chosen ones) that are triggered right now
         self._triggered: set[str] = set()
         # triggered areas whose alarm is silent, so far: no siren for them yet
@@ -310,17 +312,54 @@ class SirenManager:
             return
         self._record("started", "triggered", area_id)
         self._log(area_id, f"sirens on: {', '.join(sirens)}")
-        minutes = int(self.config["max_minutes"] or 0)
-        if minutes:
-            self._cancel_timer = async_call_later(
-                self.hass, minutes * 60, self._async_max_duration
-            )
+        self._schedule_max_durations()
 
-    @callback
-    def _async_max_duration(self, _now) -> None:
-        self._cancel_timer = None
+    def _max_minutes(self, siren: dict | None) -> int:
+        """The longest sound of a siren: its own, else the one of the page."""
+        own = siren.get("max_minutes") if siren else None
+        return int(self.config["max_minutes"] or 0) if own is None else int(own)
+
+    def _schedule_max_durations(self) -> None:
+        """A timer for each duration, stopping the sirens that have it."""
+        groups: dict[int, list[str]] = {}
+        for siren_id in self.active:
+            minutes = self._max_minutes(self.siren(siren_id))
+            if minutes:
+                groups.setdefault(minutes, []).append(siren_id)
+        for minutes, ids in groups.items():
+
+            @callback
+            def _over(_now, ids=ids) -> None:
+                self.hass.async_create_task(self._async_max_duration(ids))
+
+            self._max_timers.append(async_call_later(self.hass, minutes * 60, _over))
+
+    def _cancel_max_durations(self) -> None:
+        for cancel in self._max_timers:
+            cancel()
+        self._max_timers = []
+
+    async def _async_max_duration(self, ids: list[str]) -> None:
+        """These sirens reached their longest sound: stop them, the others go on."""
+        if self.reason != "alarm":
+            return
         area_id = next(iter(self._triggered), None)
-        self.hass.async_create_task(self.async_silence("max_duration", area_id))
+        if all(siren_id in ids for siren_id in self.active):
+            await self.async_silence("max_duration", area_id)
+            return
+        for siren_id in ids:
+            if siren_id in self.active:
+                self.active.remove(siren_id)
+                siren = self.siren(siren_id)
+                if siren is not None:
+                    await self._async_switch(siren, False)
+        names = [
+            (siren.get("name") or siren.get("entity_id") or siren["id"])
+            for siren in map(self.siren, ids)
+            if siren is not None
+        ]
+        self._log(area_id, f"sirens off (max duration): {', '.join(names)}")
+        async_dispatcher_send(self.hass, "alarmo_plus_update_frontend")
 
     # ------------------------------------------------------------ extras
 
@@ -440,6 +479,7 @@ class SirenManager:
         if self._cancel_timer:
             self._cancel_timer()
             self._cancel_timer = None
+        self._cancel_max_durations()
         sirens = [
             siren
             for siren in self.config["sirens"]
@@ -459,6 +499,7 @@ class SirenManager:
         if self._cancel_timer:
             self._cancel_timer()
             self._cancel_timer = None
+        self._cancel_max_durations()
         active, self.active = self.active, []
         was_alarm = self.reason == "alarm"
         self.reason = None

@@ -1609,7 +1609,7 @@
         },
         "name": {
           "heading": "Nom",
-          "description": "Vide : le nom de l'entité."
+          "description": "Par défaut le nom de l'appareil ou de l'entité choisie."
         },
         "enabled": {
           "heading": "Activée",
@@ -1673,6 +1673,12 @@
             "alarm_active": "L'alarme fait déjà sonner les sirènes.",
             "failed": "La sirène a refusé la commande (voir le journal de Home Assistant). Vérifiez qu'elle est joignable dans Z-Wave JS."
           }
+        },
+        "max_minutes": {
+          "heading": "Durée maximale (minutes)",
+          "description": "Arrête cette sirène au bout de ce temps, même si l'alarme est toujours déclenchée ; les autres continuent selon leur propre durée. Vide : la durée générale de la page. 0 : jusqu'à l'arrêt de l'alarme.",
+          "default": "Générale : {minutes} min",
+          "no_limit": "Générale : jusqu'à l'arrêt"
         }
       }
     },

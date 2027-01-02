@@ -11,13 +11,16 @@ utilisateurs, les plus récents d'abord, depuis la création du fork le 2026-12-
 ## 2027-01-02
 
 ### Added / Ajouté
-- **Zigbee sirens / sirènes Zigbee**: new model for Zigbee warning devices (IAS WD)
-  over ZHA or Zigbee2MQTT (frient/Develco, Heiman, Bitron, Climax, SmartThings…):
-  kind of sound (burglar, fire, emergency, panic…), level from the volume, strobe and
-  its intensity, and a short beep (armed / disarmed) on chosen changes of the alarm,
-  like the green light of the Ring siren. Tests: siren and beep. /
-  Nouveau modèle pour les sirènes Zigbee (ZHA ou Zigbee2MQTT) : type de son, niveau,
-  flash et son intensité, et bip « armée » / « désarmée » sur les passages choisis.
+- **Zigbee sirens / sirènes Zigbee**: new model that drives each Zigbee siren by what
+  it can do. Zigbee2MQTT describes each device (bridge/devices) and only sirens are
+  offered, with only their own settings: "IAS WD" sirens (frient/Develco, Heiman,
+  Bitron, Climax…) get their kinds of sound, level, strobe and a short beep (armed /
+  disarmed) on chosen changes of the alarm, like the green light of the Ring siren;
+  sirens switched on by a value (Sonoff SNZB-09P, Tuya NEO…) get their sound, volume
+  and duration. On ZHA, devices with a siren entity of ZHA. /
+  Nouveau modèle qui pilote chaque sirène Zigbee selon ce qu'elle sait faire :
+  Zigbee2MQTT décrit chaque appareil et seules les sirènes sont proposées, avec leurs
+  seuls réglages (type de son, niveau, flash, bip d'armement ; ou son, volume, durée).
 - **Generic siren tone / tonalité des sirènes génériques**: a siren entity that offers
   several tones (Aeotec Siren 6, Zooz, Heiman, Tuya via ZHA…) plays the one chosen. /
   Une sirène qui propose plusieurs tonalités joue celle choisie.

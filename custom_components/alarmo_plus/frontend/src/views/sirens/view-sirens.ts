@@ -30,7 +30,7 @@ import {
   sirensAction,
   SirenTest,
   testSiren,
-  WARNING_MODES,
+  ZigbeeCaps,
   ZIGBEE_LEVELS,
 } from '../../data/sirens';
 
@@ -631,19 +631,92 @@ export class SirenEditorCard extends LitElement {
     `;
   }
 
+  /** What the chosen Zigbee siren can do (undefined: no device chosen yet). */
+  private caps(): ZigbeeCaps | undefined {
+    const id = this.siren?.device_id;
+    return id ? (this.config.available || []).find(d => d.device_id == id)?.caps : undefined;
+  }
+
+  /** The sound of a Zigbee siren switched on by a value: its choices, or a number. */
+  private renderZigbeeSound(caps: ZigbeeCaps) {
+    const sound = caps.sound;
+    if (!sound) return nothing;
+    const siren = this.siren!;
+    const own = '__own__';
+    if (sound.values) {
+      const values = sound.values;
+      return html`
+        <alarmo-settings-row .narrow=${this.narrow}>
+          <span slot="heading">${this.t('editor.tone.heading')}</span>
+          <span slot="description">${this.t('editor.tone.description')}</span>
+          <alarmo-select
+            .hass=${this.hass}
+            .items=${[{ value: own, name: this.t('editor.tone.own') }, ...values.map(v => ({ value: String(v), name: String(v) }))]}
+            .value=${siren.tone === null || siren.tone === undefined ? own : String(siren.tone)}
+            label=${this.t('editor.tone.heading')}
+            @value-changed=${(ev: CustomEvent) => {
+          ev.stopPropagation();
+          const found = values.find(v => String(v) == ev.detail.value);
+          this.set({ tone: found === undefined ? null : found });
+        }}
+          ></alarmo-select>
+        </alarmo-settings-row>
+      `;
+    }
+    const min = sound.min ?? 1;
+    const max = sound.max ?? 100;
+    return html`
+      <alarmo-settings-row .narrow=${this.narrow}>
+        <span slot="heading">${this.t('editor.tone.heading')}</span>
+        <span slot="description">${this.t('editor.tone.description_number').replace('{min}', String(min)).replace('{max}', String(max))}</span>
+        <ha-input
+          type="number"
+          label=${this.t('editor.tone.heading')}
+          placeholder=${this.t('editor.tone.own')}
+          .value=${siren.tone === null || siren.tone === undefined ? '' : String(siren.tone)}
+          @change=${(ev: Event) => {
+        const raw = (ev.target as HTMLInputElement).value;
+        this.set({ tone: raw === '' ? null : Math.max(min, Math.min(max, Math.round(Number(raw) || min))) });
+      }}
+        ></ha-input>
+      </alarmo-settings-row>
+    `;
+  }
+
   private renderZigbee() {
     const siren = this.siren!;
-    return html`
+    const caps = this.caps();
+    if (!caps?.kind) {
+      return siren.device_id
+        ? html`<ha-alert alert-type="warning">${this.t('editor.zigbee_unknown')}</ha-alert>`
+        : nothing;
+    }
+    const common = html`
       ${this.numberRow('volume', 1, 100, this.t('editor.volume.default'))}
       ${this.numberRow('max_minutes', 0, 60, this.durationDefault())}
       ${this.numberRow('test_volume', 1, 100)}
-      ${this.selectRow(
-          'warning_mode',
-          WARNING_MODES.map(m => ({ value: m, name: this.t(`editor.warning_mode.modes.${m}`) })),
-          'burglar'
-        )}
-      ${this.switchRow('strobe')}
-      ${siren.strobe !== false ? this.selectRow('strobe_level', this.levelItems(), 'high') : nothing}
+    `;
+    if (caps.kind == 'switch') {
+      return html`${common} ${this.renderZigbeeSound(caps)}`;
+    }
+    return html`
+      ${common}
+      ${(caps.modes || []).length > 1
+        ? this.selectRow(
+            'warning_mode',
+            (caps.modes || []).map(m => ({ value: m, name: this.t(`editor.warning_mode.modes.${m}`) })),
+            caps.modes![0]
+          )
+        : nothing}
+      ${caps.strobe ? this.switchRow('strobe') : nothing}
+      ${caps.strobe && caps.strobe_level && siren.strobe !== false ? this.selectRow('strobe_level', this.levelItems(), 'high') : nothing}
+      ${caps.squawk ? this.renderSquawk() : nothing}
+    `;
+  }
+
+  private renderSquawk() {
+    const siren = this.siren!;
+    return html`
 
       <alarmo-settings-row .narrow=${this.narrow}>
         <span slot="heading">${this.t('editor.squawk_transitions.heading')}</span>
@@ -728,10 +801,13 @@ export class SirenEditorCard extends LitElement {
   }
 
   private renderTests() {
-    const tests = this.model()?.tests || ['siren'];
+    const caps = this.siren?.model == 'zigbee_warning' ? this.caps() : undefined;
+    const tests = (this.model()?.tests || ['siren']).filter(what => what != 'squawk' || caps?.squawk);
     return html`
       <ha-card header=${this.t('editor.test.heading')}>
-        <div class="card-content">${this.item?.id ? this.t('editor.test.description') : this.t('editor.test.save_first')}</div>
+        <div class="card-content">${this.item?.id
+          ? this.t('editor.test.description') + (tests.includes('logo') ? this.t('editor.test.description_logo') : '')
+          : this.t('editor.test.save_first')}</div>
         <div class="card-actions">
           ${tests.map(
           what => html`<ha-button ?disabled=${!this.item?.id} @click=${() => this.test(what)}>${this.t(`editor.test.${what}`)}</ha-button>`

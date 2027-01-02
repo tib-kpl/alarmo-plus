@@ -21,6 +21,7 @@ from typing import Any
 
 from homeassistant.core import Context, HomeAssistant, callback
 from homeassistant.util import dt as dt_util
+from homeassistant.setup import async_when_setup
 from homeassistant.helpers import device_registry as dr
 from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers.event import (
@@ -113,6 +114,7 @@ class SirenManager:
         self.last_event: dict[str, Any] | None = None
         # tests of one feature of one siren running: (siren id, what) -> cancel
         self._tests: dict[tuple[str, str], Any] = {}
+        self._started = False
 
     async def async_load(self) -> None:
         """Load the configuration."""
@@ -131,9 +133,54 @@ class SirenManager:
             async_track_state_change_event(self.hass, SUN, self._async_sun_changed),
             async_call_later(self.hass, RESEND_DELAY, self._async_apply_night_all),
         ]
+        self._started = True
+        # MQTT may be set up after Alarmo: called when it is (at once if it is)
+        async_when_setup(self.hass, "mqtt", self._async_mqtt_ready)
+
+    async def _async_mqtt_ready(self, hass, _component) -> None:
+        if not getattr(self, "_started", False):
+            return
+        from homeassistant.components import mqtt  # noqa: PLC0415
+
+        if await mqtt.async_wait_for_mqtt_client(hass) and self._started:
+            await self._async_follow_zigbee2mqtt()
+
+    async def _async_follow_zigbee2mqtt(self) -> None:
+        """Read what the devices of Zigbee2MQTT can do (<base>/bridge/devices).
+
+        Only the devices it describes as sirens are offered as Zigbee sirens.
+        """
+        from homeassistant.components import mqtt  # noqa: PLC0415
+
+        driver = DRIVERS.get("zigbee_warning")
+        if driver is None or not hasattr(driver, "read_bridge_devices"):
+            return
+        bases = {"zigbee2mqtt"}
+        for device in all_devices(dr.async_get(self.hass)):
+            for ident in device.identifiers or ():
+                if len(ident) > 1 and ident[0] == "mqtt":
+                    if str(ident[1]).startswith("zigbee2mqtt_bridge_"):
+                        bases.add(str(ident[1]).removeprefix("zigbee2mqtt_bridge_"))
+
+        @callback
+        def _received(msg) -> None:
+            driver.read_bridge_devices(msg.payload)
+            # the panel offers the sirens now described
+            async_dispatcher_send(self.hass, "alarmo_plus_update_frontend")
+
+        for base in bases:
+            try:
+                self._unsub.append(
+                    await mqtt.async_subscribe(
+                        self.hass, f"{base}/bridge/devices", _received
+                    )
+                )
+            except Exception as err:  # no Zigbee2MQTT siren is offered then
+                _LOGGER.debug("Zigbee2MQTT devices of %s not read: %s", base, err)
 
     async def async_stop(self) -> None:
         """Stop following the alarm and silence the sirens."""
+        self._started = False
         while self._unsub:
             self._unsub.pop()()
         for cancel in self._tests.values():
@@ -232,6 +279,16 @@ class SirenManager:
                                 or device.model
                                 or "",
                                 "model": name,
+                                # what the device can do (Zigbee sirens)
+                                **(
+                                    {
+                                        "caps": driver.device_capabilities(
+                                            device, platforms.get(device.id, set())
+                                        )
+                                    }
+                                    if hasattr(driver, "device_capabilities")
+                                    else {}
+                                ),
                             }
                         )
                         break
@@ -453,7 +510,7 @@ class SirenManager:
         if siren is None:
             return "not_found"
         driver = self.driver(siren)
-        if what not in driver.tests:
+        if not driver.supports(self.hass, siren, what):
             return "not_supported"
         if what == "siren" and self.reason == "alarm":
             return "alarm_active"

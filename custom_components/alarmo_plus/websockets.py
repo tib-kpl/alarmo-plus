@@ -1467,7 +1467,7 @@ async def async_register_websockets(hass):
                 ),
                 vol.Optional("area"): vol.Any(cv.string, None),
                 # generic siren: a tone it offers (a key of available_tones)
-                vol.Optional("tone"): vol.Any(None, cv.string, int),
+                vol.Optional("tone"): vol.Any(None, int, cv.string),
                 # Zigbee warning device
                 vol.Optional("warning_mode"): vol.In(SIREN_WARNING_MODES),
                 vol.Optional("strobe"): cv.boolean,

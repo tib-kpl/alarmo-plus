@@ -1589,7 +1589,7 @@
         },
         "zigbee_warning": {
           "name": "Zigbee siren (ZHA or Zigbee2MQTT)",
-          "setup": "The siren among your ZHA or Zigbee2MQTT devices (frient/Develco, Heiman, Bitron, Climax, SmartThings…: Zigbee \"IAS WD\" sirens). Driven directly: kind of sound, level, strobe, and a beep on arming or disarming. Tuya melody sirens are not: use the generic model."
+          "setup": "The siren among your ZHA or Zigbee2MQTT devices. Alarmo reads what each siren can do (Zigbee2MQTT describes it) and offers only its settings: kind of sound, level, strobe and arming beep for \"IAS WD\" sirens (frient/Develco, Heiman, Bitron…); sound, volume and duration for those a switch sounds (Sonoff SNZB-09P, Tuya NEO…). On ZHA, only sirens with a siren entity of ZHA are offered."
         }
       },
       "editor": {
@@ -1666,7 +1666,8 @@
         },
         "test": {
           "heading": "Test",
-          "description": "The settings shown are saved, then tried. The siren sounds 3 seconds at the test volume; the logo stays lit 10 seconds, then goes back to its setting.",
+          "description": "The settings shown are saved, then tried. The siren sounds 3 seconds at the test volume.",
+          "description_logo": " The logo stays lit 10 seconds, then goes back to its setting.",
           "save_first": "Save the siren first to test it.",
           "siren": "Test the siren",
           "green": "Test the green light",
@@ -1694,7 +1695,8 @@
         "tone": {
           "heading": "Tone",
           "description": "The sound the siren plays when the alarm goes off, among those it offers.",
-          "own": "The siren's own"
+          "own": "The siren's own",
+          "description_number": "The number of the sound played, from {min} to {max}. Empty: the one set in the siren."
         },
         "warning_mode": {
           "heading": "Kind of sound",
@@ -1733,7 +1735,8 @@
           "medium": "Medium",
           "high": "High",
           "very_high": "Very high"
-        }
+        },
+        "zigbee_unknown": "Zigbee2MQTT has not described this device (yet), or it is not a siren Alarmo can drive. Check that Zigbee2MQTT is running, or choose the generic model with its entity."
       },
       "tabs": {
         "sirens": "Sirens",

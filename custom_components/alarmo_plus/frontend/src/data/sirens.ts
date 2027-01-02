@@ -34,6 +34,30 @@ export interface SirenItem {
   squawk_strobe?: boolean;
 }
 
+/** A value a Zigbee siren takes: one of its choices, or within its range. */
+export interface ZigbeeSetting {
+  property: string;
+  values?: (string | number)[];
+  min?: number;
+  max?: number;
+  unit?: string;
+}
+
+/** What a Zigbee siren can do, as Zigbee2MQTT (or ZHA) describes it. */
+export interface ZigbeeCaps {
+  kind: 'warning' | 'switch' | null;
+  // warning (IAS WD)
+  modes?: string[];
+  levels?: string[];
+  strobe?: boolean;
+  strobe_level?: boolean;
+  squawk?: boolean;
+  // switch (Tuya, Sonoff...)
+  sound?: ZigbeeSetting;
+  volume?: ZigbeeSetting;
+  duration?: ZigbeeSetting;
+}
+
 /** Sound levels of a Zigbee warning device. */
 export const ZIGBEE_LEVELS = ['low', 'medium', 'high', 'very_high'];
 
@@ -61,7 +85,7 @@ export interface SirensConfig {
   reason?: 'alarm' | 'test' | null;
   last_event?: { action: string; reason: string; area: string | null; at: string } | null;
   models?: SirenModelInfo[];
-  available?: { device_id: string; name: string; model: string }[];
+  available?: { device_id: string; name: string; model: string; caps?: ZigbeeCaps }[];
   night?: boolean;
 }
 

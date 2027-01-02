@@ -84,6 +84,10 @@ class SirenDriver:
         """Whether the siren can be used right now."""
         return True
 
+    def supports(self, hass, siren: dict, what: str) -> bool:
+        """Whether this siren offers a test (its device may not have it all)."""
+        return what in self.tests
+
     async def async_sound(self, hass, siren: dict, on: bool, volume, call) -> None:
         """Sound the siren, or stop it (volume in %, None: its own)."""
 
@@ -279,10 +283,124 @@ WARNING_MODES = (
     "fire_panic",
     "emergency_panic",
 )
-# Zigbee2MQTT models of warning devices that do not call themselves sirens
-Z2M_WARNING_MODELS = ("AV2010/29A", "SZ-SRN12N", "SRAC-23B-ZBSR", "ZR1-EN", "81868")
-# sirens of Tuya that name themselves sirens but play melodies (no IAS WD)
-Z2M_MELODY_SIRENS = ("TS0601", "NAS-AB02B2", "TS0224")
+# exposes of Zigbee2MQTT that switch a siren on (Tuya "alarm", Sonoff "siren_on")
+SWITCH_PROPERTIES = ("alarm", "siren_on", "siren", "alarm_on", "warning_on")
+# the sound it plays, its volume and how long it sounds
+SOUND_PROPERTIES = ("melody", "alarm_sound_type", "alarm_melody", "sound", "tone")
+VOLUME_PROPERTIES = ("volume", "alarm_volume_level", "alarm_volume", "volume_level")
+DURATION_PROPERTIES = ("duration", "alarm_duration", "max_duration")
+# the longest sound asked of a siren (Alarmo stops it before)
+MAX_SECONDS = 3600
+
+
+def _flat(exposes):
+    """Every expose, those within the features of another included."""
+    for expose in exposes or ():
+        if isinstance(expose, dict):
+            yield expose
+            yield from _flat(expose.get("features"))
+
+
+def _writable(expose: dict) -> bool:
+    # access: bit 2 is "set"; a definition without access is taken as settable
+    return int(expose.get("access", 2) or 0) & 2 != 0
+
+
+def _setting(expose: dict) -> dict:
+    """What a value to set looks like: its choices, or its range."""
+    if expose.get("type") == "enum":
+        return {
+            "property": expose["property"],
+            "values": list(expose.get("values") or []),
+        }
+    return {
+        "property": expose["property"],
+        "min": expose.get("value_min", 0),
+        "max": expose.get("value_max", 100),
+        "unit": expose.get("unit") or "",
+    }
+
+
+def capabilities(exposes) -> dict:
+    """What a siren of Zigbee2MQTT can do, from the exposes of its definition.
+
+    kind "warning": IAS WD ("warning", maybe "squawk"), with the modes, levels
+    and strobe it offers; kind "switch": a value that switches it on and off,
+    maybe a sound, a volume and a duration; kind None: not a siren.
+    """
+    flat = list(_flat(exposes))
+    by_property = {e.get("property"): e for e in flat if e.get("property")}
+    warning = by_property.get("warning")
+    if warning is not None:
+        features = {f.get("property"): f for f in _flat(warning.get("features"))}
+        modes = [
+            m
+            for m in (features.get("mode") or {}).get("values") or WARNING_MODES
+            if m in WARNING_MODES
+        ]
+        levels = [
+            level
+            for level in (features.get("level") or {}).get("values") or LEVELS
+            if level in LEVELS
+        ]
+        squawk = by_property.get("squawk")
+        return {
+            "kind": "warning",
+            "modes": modes or ["burglar"],
+            "levels": levels or list(LEVELS),
+            "strobe": "strobe" in features,
+            "strobe_level": "strobe_level" in features,
+            "squawk": squawk is not None,
+        }
+    switch = next(
+        (
+            by_property[p]
+            for p in SWITCH_PROPERTIES
+            if p in by_property
+            and by_property[p].get("type") == "binary"
+            and _writable(by_property[p])
+        ),
+        None,
+    )
+    if switch is None:
+        return {"kind": None}
+    caps: dict[str, Any] = {
+        "kind": "switch",
+        "switch": {
+            "property": switch["property"],
+            "value_on": switch.get("value_on", True),
+            "value_off": switch.get("value_off", False),
+        },
+    }
+    for key, names in (
+        ("sound", SOUND_PROPERTIES),
+        ("volume", VOLUME_PROPERTIES),
+        ("duration", DURATION_PROPERTIES),
+    ):
+        expose = next(
+            (
+                by_property[p]
+                for p in names
+                if p in by_property
+                and by_property[p].get("type") in ("enum", "numeric")
+                and _writable(by_property[p])
+            ),
+            None,
+        )
+        if expose is not None:
+            caps[key] = _setting(expose)
+    return caps
+
+
+# ZHA: a siren entity of ZHA is an IAS WD device
+ZHA_CAPABILITIES: dict[str, Any] = {
+    "kind": "warning",
+    "modes": list(WARNING_MODES),
+    "levels": list(LEVELS),
+    "strobe": True,
+    "strobe_level": True,
+    "squawk": True,
+}
 
 
 def _level(percent) -> int:
@@ -291,15 +409,26 @@ def _level(percent) -> int:
     return (percent - 1) // 25
 
 
-class ZigbeeWarningSiren(SirenDriver):
-    """Zigbee warning devices (IAS WD cluster), over ZHA or Zigbee2MQTT.
+def _scaled(setting: dict, percent):
+    """A volume in % as a value of the siren: one of its choices, or in its range."""
+    percent = max(1, min(100, int(percent if percent is not None else 100)))
+    values = setting.get("values")
+    if values:
+        return values[min(len(values) - 1, (percent - 1) * len(values) // 100)]
+    low, high = setting.get("min", 0), setting.get("max", 100)
+    return round(low + (high - low) * percent / 100)
 
-    ZHA: the actions zha.warning_device_warn (mode 0 stops) and
-    zha.warning_device_squawk, by the IEEE address. Zigbee2MQTT: "warning" and
-    "squawk" published to <base topic>/<friendly name>/set. The sound has a
-    level (low to very high) rather than a volume: the volume in % is turned
-    into one. A squawk is a short beep (and flash) that says armed or disarmed;
-    the device ignores it while it sounds.
+
+class ZigbeeSiren(SirenDriver):
+    """Zigbee sirens, driven by what each one can do.
+
+    ZHA: a device with a siren entity of ZHA is an IAS WD device, driven by
+    zha.warning_device_warn (mode 0 stops) and zha.warning_device_squawk.
+    Zigbee2MQTT describes each device (<base>/bridge/devices): a device that
+    exposes "warning" gets "warning" and "squawk" messages; a device switched
+    on by a value ("alarm" of Tuya, "siren_on" of Sonoff...) gets that value,
+    with the sound, volume and duration it offers. Other devices are not
+    offered. Messages go to <base topic>/<friendly name>/set.
     """
 
     model = "zigbee_warning"
@@ -311,48 +440,77 @@ class ZigbeeWarningSiren(SirenDriver):
         "max_minutes": None,
         # volume of a test, %
         "test_volume": 10,
-        # kind of sound (what each one sounds like depends on the device)
+        # IAS WD: kind of sound (what each one sounds like depends on the device)
         "warning_mode": "burglar",
-        # strobe with the sound, and its brightness
+        # IAS WD: strobe with the sound, and its brightness
         "strobe": True,
         "strobe_level": "high",
-        # squawk for these changes ("disarmed>armed_away": from the start of the
-        # exit delay): "disarmed" when the change ends disarmed, else "armed"
+        # other sirens: the sound among those it offers (None: its own)
+        "tone": None,
+        # IAS WD: squawk for these changes ("disarmed>armed_away": from the
+        # start of the exit delay): "disarmed" when the change ends disarmed
         "squawk_transitions": [],
         "squawk_level": "medium",
         "squawk_strobe": True,
         # the area whose alarm changes make it squawk (None: the master)
         "area": None,
     }
-    # the device stops by itself after this (Alarmo stops it before)
-    MAX_SECONDS = 3600
+    MAX_SECONDS = MAX_SECONDS
 
-    def matches(self, device, siren_platforms=frozenset()) -> bool:
-        """A ZHA device with a siren entity, or a siren of Zigbee2MQTT."""
-        if _identifiers(device, "zha"):
-            return "zha" in siren_platforms
-        if not any(i.startswith("zigbee2mqtt_") for i in _identifiers(device, "mqtt")):
-            return False
-        model_id = str(getattr(device, "model_id", "") or "").upper()
-        if any(m in model_id for m in Z2M_MELODY_SIRENS):
-            return False
-        text = _device_text(device)
-        return (
-            "siren" in text
-            or "warning device" in text
-            or any(m.lower() in text for m in Z2M_WARNING_MODELS)
-        )
+    def __init__(self) -> None:
+        """No device of Zigbee2MQTT known yet."""
+        # IEEE address -> capabilities, from <base topic>/bridge/devices
+        self.z2m: dict[str, dict] = {}
+
+    def read_bridge_devices(self, payload) -> None:
+        """Read the list of devices of a Zigbee2MQTT bridge."""
+        if isinstance(payload, (str, bytes)):
+            try:
+                payload = json.loads(payload)
+            except ValueError:
+                return
+        for device in payload if isinstance(payload, list) else ():
+            if isinstance(device, dict) and device.get("ieee_address"):
+                definition = device.get("definition") or {}
+                self.z2m[str(device["ieee_address"])] = capabilities(
+                    definition.get("exposes")
+                )
 
     @staticmethod
-    def address(hass, siren: dict) -> tuple[str, str] | None:
-        """("zha", IEEE address) or ("z2m", MQTT topic); None: device unknown."""
+    def _z2m_ieee(device) -> str | None:
+        return next(
+            (
+                i.removeprefix("zigbee2mqtt_")
+                for i in _identifiers(device, "mqtt")
+                if i.startswith("zigbee2mqtt_")
+                and not i.startswith("zigbee2mqtt_bridge_")
+            ),
+            None,
+        )
+
+    def device_capabilities(self, device, siren_platforms=frozenset()) -> dict:
+        """What a device can do as a siren ({"kind": None}: not one)."""
+        if _identifiers(device, "zha"):
+            return (
+                dict(ZHA_CAPABILITIES) if "zha" in siren_platforms else {"kind": None}
+            )
+        ieee = self._z2m_ieee(device)
+        return self.z2m.get(ieee or "", {"kind": None})
+
+    def matches(self, device, siren_platforms=frozenset()) -> bool:
+        """A ZHA device with a siren entity, or a siren Zigbee2MQTT describes."""
+        return self.device_capabilities(device, siren_platforms)["kind"] is not None
+
+    def address(self, hass, siren: dict) -> tuple[str, str, dict] | None:
+        """("zha", IEEE, caps) or ("z2m", MQTT topic, caps); None: unusable."""
         device = _device(hass, siren.get("device_id") or "")
         if device is None:
             return None
         ieee = _identifiers(device, "zha")
         if ieee:
-            return "zha", ieee[0]
-        if not device.name:
+            return "zha", ieee[0], ZHA_CAPABILITIES
+        caps = self.z2m.get(self._z2m_ieee(device) or "")
+        if not caps or not caps.get("kind") or not device.name:
             return None
         base = "zigbee2mqtt"
         via = getattr(device, "via_device_id", None)
@@ -360,90 +518,131 @@ class ZigbeeWarningSiren(SirenDriver):
         for ident in _identifiers(bridge, "mqtt") if bridge else ():
             if ident.startswith("zigbee2mqtt_bridge_"):
                 base = ident.removeprefix("zigbee2mqtt_bridge_")
-        return "z2m", f"{base}/{device.name}"
+        return "z2m", f"{base}/{device.name}", caps
 
     def available(self, hass, siren: dict) -> bool:
-        """Its device is known."""
+        """Its device is known (and described, for Zigbee2MQTT)."""
         return self.address(hass, siren) is not None
 
-    async def _send(self, hass, siren: dict, zha: tuple, z2m: dict, call) -> None:
-        """zha: (action, data without the IEEE); z2m: the message to publish."""
+    def supports(self, hass, siren: dict, what: str) -> bool:
+        """The squawk only for the devices that have it."""
+        if what != "squawk":
+            return what in self.tests
+        address = self.address(hass, siren)
+        return address is None or bool(address[2].get("squawk"))
+
+    @staticmethod
+    def _choice(value, choices, default):
+        choices = list(choices)
+        if value in choices:
+            return value
+        return default if default in choices or not choices else choices[0]
+
+    async def _publish(self, topic: str, message: dict, call) -> None:
+        payload = json.dumps(message)
+        await call("mqtt", "publish", {"topic": f"{topic}/set", "payload": payload}, {})
+
+    def zha_warning(self, siren: dict, on: bool, volume) -> dict:
+        """Data of zha.warning_device_warn that sounds or stops."""
+        if not on:
+            return {"mode": 0, "strobe": 0, "level": 0, "duration": 0}
+        mode = self._choice(siren.get("warning_mode"), WARNING_MODES, "burglar")
+        strobe_level = self._choice(siren.get("strobe_level"), LEVELS, "high")
+        return {
+            "mode": WARNING_MODES.index(mode) + 1,
+            "strobe": int(bool(siren.get("strobe", True))),
+            "level": _level(volume),
+            "duration": MAX_SECONDS,
+            "duty_cycle": 50,
+            "intensity": LEVELS.index(strobe_level),
+        }
+
+    def z2m_message(self, siren: dict, caps: dict, on: bool, volume) -> dict:
+        """The message of Zigbee2MQTT that sounds or stops, by what it can do."""
+        if caps["kind"] == "warning":
+            return self._z2m_warning(siren, caps, on, volume)
+        return self._z2m_switch(siren, caps, on, volume)
+
+    def _z2m_warning(self, siren: dict, caps: dict, on: bool, volume) -> dict:
+        """IAS WD: "warning" with the modes, levels and strobe it offers."""
+        if not on:
+            return {"warning": {"mode": "stop", "strobe": False, "duration": 0}}
+        levels = caps.get("levels") or list(LEVELS)
+        warning: dict[str, Any] = {
+            "mode": self._choice(siren.get("warning_mode"), caps["modes"], "burglar"),
+            "level": levels[min(len(levels) - 1, _level(volume) * len(levels) // 4)],
+            "duration": MAX_SECONDS,
+        }
+        if caps.get("strobe"):
+            warning["strobe"] = bool(siren.get("strobe", True))
+            if warning["strobe"]:
+                warning["strobe_duty_cycle"] = 5
+                if caps.get("strobe_level"):
+                    warning["strobe_level"] = self._choice(
+                        siren.get("strobe_level"), LEVELS, "high"
+                    )
+        return {"warning": warning}
+
+    @staticmethod
+    def _sound_value(sound: dict, tone):
+        """The sound chosen as the siren takes it (None: not one it has)."""
+        if tone in (None, ""):
+            return None
+        values = sound.get("values")
+        if values is not None:
+            return tone if tone in values else None
+        try:  # a number within its range
+            number = int(tone)
+        except (TypeError, ValueError):
+            return None
+        return max(sound.get("min", number), min(sound.get("max", number), number))
+
+    def _z2m_switch(self, siren: dict, caps: dict, on: bool, volume) -> dict:
+        """A siren switched on by a value, with its sound, volume and duration."""
+        switch = caps["switch"]
+        if not on:
+            return {switch["property"]: switch["value_off"]}
+        message: dict[str, Any] = {}
+        sound = caps.get("sound")
+        value = self._sound_value(sound, siren.get("tone")) if sound else None
+        if value is not None:
+            message[sound["property"]] = value
+        if caps.get("volume"):
+            message[caps["volume"]["property"]] = _scaled(caps["volume"], volume)
+        duration = caps.get("duration")
+        if duration and "max" in duration:
+            unit = str(duration.get("unit") or "s").lower()
+            wanted = MAX_SECONDS // 60 if unit.startswith("min") else MAX_SECONDS
+            message[duration["property"]] = max(
+                duration.get("min", 0), min(duration["max"], wanted)
+            )
+        # the settings first: some sirens take them only before they sound
+        message[switch["property"]] = switch["value_on"]
+        return message
+
+    async def async_sound(self, hass, siren, on, volume, call) -> None:
+        """Sound or stop, the way the device can."""
         address = self.address(hass, siren)
         if address is None:
             _LOGGER.warning("Siren %s: its device is unknown", siren.get("name"))
             return
-        kind, where = address
+        kind, where, caps = address
         if kind == "zha":
-            service, data = zha
-            await call("zha", service, {"ieee": where, **data}, {})
+            data = {"ieee": where, **self.zha_warning(siren, on, volume)}
+            await call("zha", "warning_device_warn", data, {})
         else:
-            payload = json.dumps(z2m)
-            await call(
-                "mqtt", "publish", {"topic": f"{where}/set", "payload": payload}, {}
-            )
+            await self._publish(where, self.z2m_message(siren, caps, on, volume), call)
 
-    @staticmethod
-    def _choice(value, choices: tuple, default: str) -> str:
-        return value if value in choices else default
-
-    def warning(self, siren: dict, on: bool, volume) -> tuple[tuple, dict]:
-        """The command of ZHA and the message of Zigbee2MQTT that sound or stop."""
-        if not on:
-            return (
-                (
-                    "warning_device_warn",
-                    {"mode": 0, "strobe": 0, "level": 0, "duration": 0},
-                ),
-                {
-                    "warning": {
-                        "mode": "stop",
-                        "level": "low",
-                        "strobe": False,
-                        "duration": 0,
-                    }
-                },
-            )
-        mode = self._choice(siren.get("warning_mode"), WARNING_MODES, "burglar")
-        strobe = bool(siren.get("strobe", True))
-        strobe_level = self._choice(siren.get("strobe_level"), LEVELS, "high")
-        level = _level(volume)
-        return (
-            (
-                "warning_device_warn",
-                {
-                    "mode": WARNING_MODES.index(mode) + 1,
-                    "strobe": int(strobe),
-                    "level": level,
-                    "duration": self.MAX_SECONDS,
-                    "duty_cycle": 50,
-                    "intensity": LEVELS.index(strobe_level),
-                },
-            ),
-            {
-                "warning": {
-                    "mode": mode,
-                    "level": LEVELS[level],
-                    "strobe": strobe,
-                    "strobe_level": strobe_level,
-                    "strobe_duty_cycle": 5,
-                    "duration": self.MAX_SECONDS,
-                }
-            },
-        )
-
-    def squawk(self, siren: dict, armed: bool) -> tuple[tuple, dict]:
-        """The command of ZHA and the message of Zigbee2MQTT of a squawk."""
+    def squawk(self, siren: dict, armed: bool) -> tuple[dict, dict]:
+        """Data of zha.warning_device_squawk, and the message of Zigbee2MQTT."""
         level = self._choice(siren.get("squawk_level"), LEVELS, "medium")
         strobe = bool(siren.get("squawk_strobe", True))
         return (
-            (
-                "warning_device_squawk",
-                {
-                    "mode": 0 if armed else 1,
-                    "strobe": int(strobe),
-                    "level": LEVELS.index(level),
-                },
-            ),
+            {
+                "mode": 0 if armed else 1,
+                "strobe": int(strobe),
+                "level": LEVELS.index(level),
+            },
             {
                 "squawk": {
                     "state": "system_is_armed" if armed else "system_is_disarmed",
@@ -453,9 +652,18 @@ class ZigbeeWarningSiren(SirenDriver):
             },
         )
 
-    async def async_sound(self, hass, siren, on, volume, call) -> None:
-        """Warning with its strobe, or stop."""
-        await self._send(hass, siren, *self.warning(siren, on, volume), call)
+    async def _squawk(self, hass, siren: dict, armed: bool, call) -> bool:
+        """A squawk, if the device can (False: it cannot)."""
+        address = self.address(hass, siren)
+        if address is None or not address[2].get("squawk"):
+            return False
+        kind, where, _caps = address
+        zha, z2m = self.squawk(siren, armed)
+        if kind == "zha":
+            await call("zha", "warning_device_squawk", {"ieee": where, **zha}, {})
+        else:
+            await self._publish(where, z2m, call)
+        return True
 
     def reacts_to(self, siren, old, new, transition=None) -> bool:
         """A change chosen for the squawk."""
@@ -467,7 +675,7 @@ class ZigbeeWarningSiren(SirenDriver):
         """Squawk "disarmed" when the change ends disarmed, else "armed"."""
         if self.reacts_to(siren, old, new, transition):
             armed = transition.split(">", 1)[1] != "disarmed"
-            await self._send(hass, siren, *self.squawk(siren, armed), call)
+            await self._squawk(hass, siren, armed, call)
 
     async def async_test(self, hass, siren, what, on, call) -> None:
         """Siren at the test volume, or an "armed" squawk."""
@@ -475,12 +683,12 @@ class ZigbeeWarningSiren(SirenDriver):
             volume = siren.get("test_volume") or 10
             await self.async_sound(hass, siren, on, volume, call)
         elif what == "squawk" and on:
-            await self._send(hass, siren, *self.squawk(siren, True), call)
+            await self._squawk(hass, siren, True, call)
 
 
 DRIVERS: dict[str, SirenDriver] = {
     driver.model: driver
-    for driver in (GenericSiren(), RingOutdoorSiren(), ZigbeeWarningSiren())
+    for driver in (GenericSiren(), RingOutdoorSiren(), ZigbeeSiren())
 }
 DEFAULT_MODEL = "generic"
 

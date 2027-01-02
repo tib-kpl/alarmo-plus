@@ -1589,7 +1589,7 @@
         },
         "zigbee_warning": {
           "name": "Sirène Zigbee (ZHA ou Zigbee2MQTT)",
-          "setup": "La sirène parmi vos appareils ZHA ou Zigbee2MQTT (frient/Develco, Heiman, Bitron, Climax, SmartThings… : les sirènes Zigbee « IAS WD »). Pilotée directement : type de son, niveau, flash, et bip d'armement ou de désarmement. Les sirènes Tuya à mélodies ne le sont pas : prenez le modèle générique."
+          "setup": "La sirène parmi vos appareils ZHA ou Zigbee2MQTT. Alarmo lit ce que chaque sirène sait faire (Zigbee2MQTT la décrit) et ne propose que ses réglages : type de son, niveau, flash et bip d'armement pour les sirènes « IAS WD » (frient/Develco, Heiman, Bitron…) ; son, volume et durée pour celles qu'un interrupteur fait sonner (Sonoff SNZB-09P, Tuya NEO…). Sur ZHA, seules les sirènes avec une entité siren de ZHA sont proposées."
         }
       },
       "editor": {
@@ -1666,7 +1666,8 @@
         },
         "test": {
           "heading": "Test",
-          "description": "Les réglages affichés sont enregistrés puis essayés. La sirène sonne 3 secondes au volume du test ; le logo reste allumé 10 secondes puis reprend son réglage.",
+          "description": "Les réglages affichés sont enregistrés puis essayés. La sirène sonne 3 secondes au volume du test.",
+          "description_logo": " Le logo reste allumé 10 secondes puis reprend son réglage.",
           "save_first": "Enregistrez d'abord la sirène pour la tester.",
           "siren": "Tester la sirène",
           "green": "Tester la lumière verte",
@@ -1694,7 +1695,8 @@
         "tone": {
           "heading": "Tonalité",
           "description": "Le son que joue la sirène quand l'alarme se déclenche, parmi ceux qu'elle propose.",
-          "own": "Celle de la sirène"
+          "own": "Celle de la sirène",
+          "description_number": "Le numéro du son joué, de {min} à {max}. Vide : celui réglé dans la sirène."
         },
         "warning_mode": {
           "heading": "Type de son",
@@ -1733,7 +1735,8 @@
           "medium": "Moyen",
           "high": "Élevé",
           "very_high": "Très élevé"
-        }
+        },
+        "zigbee_unknown": "Zigbee2MQTT n'a pas (encore) décrit cet appareil, ou ce n'est pas une sirène qu'Alarmo sait piloter. Vérifiez que Zigbee2MQTT fonctionne, ou choisissez le modèle générique avec son entité."
       },
       "tabs": {
         "sirens": "Sirènes",

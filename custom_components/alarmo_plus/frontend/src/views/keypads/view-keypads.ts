@@ -371,10 +371,13 @@ export class KeypadEditorCard extends LitElement {
             @value-changed=${(ev: CustomEvent) => {
         ev.stopPropagation();
         const device = this.data.available.find(d => d.device_id == ev.detail.value);
+        // the name follows the device unless it was typed by hand
+        const previous = this.data.available.find(d => d.device_id == keypad.device_id);
+        const untouched = !keypad.name || keypad.name == previous?.name;
         this.set({
           device_id: ev.detail.value || '',
           ...(device ? { model: device.model } : {}),
-          ...(device && !keypad.name ? { name: device.name } : {}),
+          ...(device && untouched ? { name: device.name } : {}),
         });
       }}
           ></alarmo-select>
@@ -402,7 +405,7 @@ export class KeypadEditorCard extends LitElement {
           <span slot="heading">${this.t('name.heading')}</span>
           <ha-input
             label=${this.t('name.heading')}
-            value=${keypad.name}
+            .value=${keypad.name}
             @change=${(ev: Event) => this.set({ name: (ev.target as HTMLInputElement).value })}
           ></ha-input>
         </alarmo-settings-row>

@@ -3884,7 +3884,7 @@ var e=function(a,t){return e=Object.setPrototypeOf||{__proto__:[]}instanceof Arr
             .items=${this.deviceOptions()}
             .value=${a.device_id}
             label=${this.t("device.heading")}
-            @value-changed=${e=>{e.stopPropagation();const t=this.data.available.find(a=>a.device_id==e.detail.value);this.set(Object.assign(Object.assign({device_id:e.detail.value||""},t?{model:t.model}:{}),t&&!a.name?{name:t.name}:{}));}}
+            @value-changed=${e=>{e.stopPropagation();const t=this.data.available.find(a=>a.device_id==e.detail.value),i=this.data.available.find(e=>e.device_id==a.device_id),n=!a.name||a.name==(null==i?void 0:i.name);this.set(Object.assign(Object.assign({device_id:e.detail.value||""},t?{model:t.model}:{}),t&&n?{name:t.name}:{}));}}
           ></alarmo-select>
         </alarmo-settings-row>
 
@@ -3904,7 +3904,7 @@ var e=function(a,t){return e=Object.setPrototypeOf||{__proto__:[]}instanceof Arr
           <span slot="heading">${this.t("name.heading")}</span>
           <ha-input
             label=${this.t("name.heading")}
-            value=${a.name}
+            .value=${a.name}
             @change=${e=>this.set({name:e.target.value})}
           ></ha-input>
         </alarmo-settings-row>

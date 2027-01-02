@@ -41,6 +41,8 @@ utilisateurs, les plus récents d'abord, depuis la création du fork le 2026-12-
 - **Ring keypad generations / générations des pavés Ring**: the two generations were
   swapped. 4AK1SZ is the 2nd generation; the 1st is 4AK1E9 or 4AK1S7. A keypad already
   saved keeps its model: check the Model field in its form.
+- **Keypad name / nom du pavé**: the name follows the device chosen in the form (it
+  kept the first device's name); a name typed by hand is kept.
 
 ## 2027-01-01
 

@@ -2,7 +2,7 @@ import { HomeAssistant } from '../types';
 
 export const SIREN_DOMAINS = ['siren', 'switch', 'input_boolean'];
 
-export type SirenTest = 'siren' | 'green' | 'logo';
+export type SirenTest = 'siren' | 'green' | 'logo' | 'squawk';
 export type LogoMode = 'off' | 'on' | 'night';
 
 /** One siren: a generic one (an entity) or a device of a known model. */
@@ -23,7 +23,25 @@ export interface SirenItem {
   green_states?: string[];
   green_flashes?: number;
   area?: string | null;
+  // generic siren: one of the tones it offers (None: its own)
+  tone?: string | number | null;
+  // Zigbee warning device (ZHA, Zigbee2MQTT)
+  warning_mode?: string;
+  strobe?: boolean;
+  strobe_level?: string;
+  squawk_transitions?: string[];
+  squawk_level?: string;
+  squawk_strobe?: boolean;
 }
+
+/** Sound levels of a Zigbee warning device. */
+export const ZIGBEE_LEVELS = ['low', 'medium', 'high', 'very_high'];
+
+/** Kinds of sound of a Zigbee warning device. */
+export const WARNING_MODES = ['burglar', 'fire', 'emergency', 'police_panic', 'fire_panic', 'emergency_panic'];
+
+/** SirenEntityFeature.TONES */
+export const FEATURE_TONES = 4;
 
 export interface SirenModelInfo {
   model: string;

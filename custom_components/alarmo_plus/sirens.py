@@ -22,6 +22,7 @@ from typing import Any
 from homeassistant.core import Context, HomeAssistant, callback
 from homeassistant.util import dt as dt_util
 from homeassistant.helpers import device_registry as dr
+from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers.event import (
     async_call_later,
     async_track_state_change_event,
@@ -210,13 +211,18 @@ class SirenManager:
     def available_devices(self) -> list[dict]:
         """The devices a model other than the generic one recognises."""
         registry = dr.async_get(self.hass)
+        # the integrations that give each device a siren entity
+        platforms: dict[str, set[str]] = {}
+        for entry in er.async_get(self.hass).entities.values():
+            if entry.domain == "siren" and entry.device_id:
+                platforms.setdefault(entry.device_id, set()).add(entry.platform)
         found = []
         for device in registry.devices.values():
             for name, driver in DRIVERS.items():
                 if driver.uses_entity:
                     continue
                 try:
-                    if driver.matches(device):
+                    if driver.matches(device, platforms.get(device.id, set())):
                         found.append(
                             {
                                 "device_id": device.id,
@@ -450,6 +456,8 @@ class SirenManager:
             return "not_supported"
         if what == "siren" and self.reason == "alarm":
             return "alarm_active"
+        if not driver.available(self.hass, siren):
+            return "unavailable"
         key = (siren_id, what)
         if key in self._tests:
             self._tests.pop(key)()

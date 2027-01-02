@@ -1521,7 +1521,7 @@
       },
       "sirens": {
         "heading": "Sirènes",
-        "description": "Chaque sirène a ses propres réglages selon son modèle. Une sirène générique est une entité (siren, prise, interrupteur, input_boolean) allumée puis éteinte ; une Ring Alarm Outdoor Siren fait aussi clignoter sa lumière rouge avec la sirène, allume son logo la nuit et peut faire clignoter sa lumière verte quand l'alarme change."
+        "description": "Chaque sirène a ses propres réglages selon son modèle. Une sirène générique est une entité (siren, prise, interrupteur, input_boolean) allumée puis éteinte, avec la tonalité de votre choix si elle en propose plusieurs (Aeotec Siren 6, Zooz, Heiman…) ; une Ring Alarm Outdoor Siren fait aussi clignoter sa lumière rouge avec la sirène, allume son logo la nuit et peut faire clignoter sa lumière verte quand l'alarme change ; une sirène Zigbee (ZHA ou Zigbee2MQTT : frient/Develco, Heiman, Bitron, Climax, SmartThings…) sonne avec son flash et peut émettre un bip quand l'alarme est armée ou désarmée."
       },
       "areas": {
         "heading": "Zones",
@@ -1586,6 +1586,10 @@
         "ring_outdoor": {
           "name": "Ring Alarm Outdoor Siren (Z-Wave)",
           "setup": "La sirène parmi vos appareils Z-Wave JS. Pilotée directement (indicateurs Z-Wave) : son, lumière rouge, logo et lumière verte."
+        },
+        "zigbee_warning": {
+          "name": "Sirène Zigbee (ZHA ou Zigbee2MQTT)",
+          "setup": "La sirène parmi vos appareils ZHA ou Zigbee2MQTT (frient/Develco, Heiman, Bitron, Climax, SmartThings… : les sirènes Zigbee « IAS WD »). Pilotée directement : type de son, niveau, flash, et bip d'armement ou de désarmement. Les sirènes Tuya à mélodies ne le sont pas : prenez le modèle générique."
         }
       },
       "editor": {
@@ -1657,7 +1661,8 @@
         "area": {
           "heading": "Zone",
           "description": "L'alarme dont les changements font clignoter la lumière verte.",
-          "master": "Toutes les zones (principale)"
+          "master": "Toutes les zones (principale)",
+          "description_squawk": "L'alarme dont les changements font biper la sirène."
         },
         "test": {
           "heading": "Test",
@@ -1671,8 +1676,10 @@
             "not_found": "Enregistrez d'abord la sirène.",
             "not_supported": "Ce modèle n'a pas cette fonction.",
             "alarm_active": "L'alarme fait déjà sonner les sirènes.",
-            "failed": "La sirène a refusé la commande (voir le journal de Home Assistant). Vérifiez qu'elle est joignable dans Z-Wave JS."
-          }
+            "failed": "La sirène a refusé la commande (voir le journal de Home Assistant). Vérifiez qu'elle est joignable (Z-Wave JS, ZHA ou Zigbee2MQTT).",
+            "unavailable": "L'appareil de la sirène est introuvable."
+          },
+          "squawk": "Bip"
         },
         "max_minutes": {
           "heading": "Durée maximale (minutes)",
@@ -1683,6 +1690,49 @@
         "green_transitions": {
           "heading": "Lumière verte : passages",
           "description": "La lumière verte clignote quand l'alarme passe d'un état à l'autre, par exemple de désarmée à armée absent (dès le début du délai de sortie) et d'armée absent à désarmée. Les délais de sortie et d'entrée ne comptent pas comme un état."
+        },
+        "tone": {
+          "heading": "Tonalité",
+          "description": "Le son que joue la sirène quand l'alarme se déclenche, parmi ceux qu'elle propose.",
+          "own": "Celle de la sirène"
+        },
+        "warning_mode": {
+          "heading": "Type de son",
+          "description": "Le son de l'alarme. Ce que donne chacun dépend de la sirène ; certaines n'en ont qu'un. Le volume (%) devient un des 4 niveaux de la sirène : jusqu'à 25 % bas, 50 % moyen, 75 % élevé, au-delà très élevé.",
+          "modes": {
+            "burglar": "Intrusion",
+            "fire": "Incendie",
+            "emergency": "Urgence",
+            "police_panic": "Panique (police)",
+            "fire_panic": "Panique (incendie)",
+            "emergency_panic": "Panique (urgence)"
+          }
+        },
+        "strobe": {
+          "heading": "Flash",
+          "description": "Le flash clignote pendant que la sirène sonne."
+        },
+        "strobe_level": {
+          "heading": "Intensité du flash",
+          "description": "La luminosité du flash."
+        },
+        "squawk_transitions": {
+          "heading": "Bip : à chaque changement",
+          "description": "La sirène émet un bip court (avec un éclair si choisi) pour ces changements : le bip « désarmée » quand le changement finit désarmé, sinon le bip « armée ». Dès le début du délai de sortie pour un armement. Vide : jamais. Une sirène qui sonne ignore le bip."
+        },
+        "squawk_level": {
+          "heading": "Niveau du bip",
+          "description": "Le volume du bip."
+        },
+        "squawk_strobe": {
+          "heading": "Éclair avec le bip",
+          "description": "Le flash s'allume avec le bip."
+        },
+        "levels": {
+          "low": "Bas",
+          "medium": "Moyen",
+          "high": "Élevé",
+          "very_high": "Très élevé"
         }
       },
       "tabs": {

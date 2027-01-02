@@ -86,7 +86,9 @@ from .indicators import STATES as INDICATOR_STATES
 from .indicators import config_with_defaults
 from .automations import prepare_notification
 from .config_check import async_check_config
+from .siren_drivers import LEVELS as SIREN_LEVELS
 from .siren_drivers import DRIVERS as SIREN_DRIVERS
+from .siren_drivers import WARNING_MODES as SIREN_WARNING_MODES
 from .health_notifier import KINDS as HEALTH_KINDS
 from .health_notifier import LEVELS as HEALTH_LEVELS
 
@@ -1378,7 +1380,14 @@ async def async_register_websockets(hass):
             {
                 vol.Required("type"): "alarmo_plus/sirens_action",
                 vol.Required("action"): vol.In(
-                    ["test", "stop", "test_siren", "test_green", "test_logo"]
+                    [
+                        "test",
+                        "stop",
+                        "test_siren",
+                        "test_green",
+                        "test_logo",
+                        "test_squawk",
+                    ]
                 ),
                 vol.Optional("siren_id"): cv.string,
             }
@@ -1457,6 +1466,17 @@ async def async_register_websockets(hass):
                     vol.Coerce(int), vol.Range(min=1, max=20)
                 ),
                 vol.Optional("area"): vol.Any(cv.string, None),
+                # generic siren: a tone it offers (a key of available_tones)
+                vol.Optional("tone"): vol.Any(None, cv.string, int),
+                # Zigbee warning device
+                vol.Optional("warning_mode"): vol.In(SIREN_WARNING_MODES),
+                vol.Optional("strobe"): cv.boolean,
+                vol.Optional("strobe_level"): vol.In(SIREN_LEVELS),
+                vol.Optional("squawk_transitions"): vol.All(
+                    cv.ensure_list, [vol.Match(r"^[a-z_]+>[a-z_]+$")]
+                ),
+                vol.Optional("squawk_level"): vol.In(SIREN_LEVELS),
+                vol.Optional("squawk_strobe"): cv.boolean,
             }
         ),
     )

@@ -17,6 +17,7 @@ import { Option } from '../../components/alarmo-select';
 import { TableColumn } from '../../components/alarmo-table';
 import { fetchAreas, fetchConfig } from '../../data/websockets';
 import {
+  FEATURE_TONES,
   fetchSirens,
   GREEN_STATES,
   GREEN_TRANSITIONS,
@@ -29,6 +30,8 @@ import {
   sirensAction,
   SirenTest,
   testSiren,
+  WARNING_MODES,
+  ZIGBEE_LEVELS,
 } from '../../data/sirens';
 
 const MASTER = 'master';
@@ -534,9 +537,138 @@ export class SirenEditorCard extends LitElement {
     return `${name(from)} → ${name(to)}`;
   }
 
+  /** A choice among fixed values, saved under key. */
+  private selectRow(key: keyof SirenItem, items: Option[], fallback: string) {
+    return html`
+      <alarmo-settings-row .narrow=${this.narrow}>
+        <span slot="heading">${this.t(`editor.${key}.heading`)}</span>
+        <span slot="description">${this.t(`editor.${key}.description`)}</span>
+        <alarmo-select
+          .hass=${this.hass}
+          .items=${items}
+          .value=${String(this.siren![key] ?? fallback)}
+          label=${this.t(`editor.${key}.heading`)}
+          @value-changed=${(ev: CustomEvent) => {
+        ev.stopPropagation();
+        if (ev.detail.value) this.set({ [key]: ev.detail.value });
+      }}
+        ></alarmo-select>
+      </alarmo-settings-row>
+    `;
+  }
+
+  private switchRow(key: 'strobe' | 'squawk_strobe') {
+    return html`
+      <alarmo-settings-row .narrow=${this.narrow}>
+        <span slot="heading">${this.t(`editor.${key}.heading`)}</span>
+        <span slot="description">${this.t(`editor.${key}.description`)}</span>
+        <ha-switch
+          ?checked=${this.siren![key] !== false}
+          @change=${(ev: Event) => this.set({ [key]: (ev.target as HTMLInputElement).checked })}
+        ></ha-switch>
+      </alarmo-settings-row>
+    `;
+  }
+
+  private levelItems() {
+    return ZIGBEE_LEVELS.map(l => ({ value: l, name: this.t(`editor.levels.${l}`) }));
+  }
+
+  /** The alarm whose changes the siren shows (when there are several). */
+  private areaRow(description: string) {
+    const areas = this.areaOptions();
+    if (areas.length < 2) return nothing;
+    return html`
+      <alarmo-settings-row .narrow=${this.narrow}>
+        <span slot="heading">${this.t('editor.area.heading')}</span>
+        <span slot="description">${this.t(description)}</span>
+        <alarmo-select
+          .hass=${this.hass}
+          .items=${areas}
+          .value=${this.siren!.area || MASTER}
+          label=${this.t('editor.area.heading')}
+          @value-changed=${(ev: CustomEvent) => {
+        ev.stopPropagation();
+        const value = ev.detail.value;
+        this.set({ area: !value || value == MASTER ? null : value });
+      }}
+        ></alarmo-select>
+      </alarmo-settings-row>
+    `;
+  }
+
+  /** The tones a siren entity offers: available_tones, a list or a dict. */
+  private renderTone() {
+    const siren = this.siren!;
+    const state = siren.entity_id ? this.hass.states[siren.entity_id] : undefined;
+    const tones = state?.attributes.available_tones;
+    if (!state || !tones || !((state.attributes.supported_features || 0) & FEATURE_TONES)) return nothing;
+    const entries: [string | number, string][] = Array.isArray(tones)
+      ? tones.map((t: string) => [t, t])
+      : Object.entries(tones).map(([k, v]) => [/^\d+$/.test(k) ? Number(k) : k, String(v)]);
+    const own = '__own__';
+    const items: Option[] = [
+      { value: own, name: this.t('editor.tone.own') },
+      ...entries.map(([key, name]) => ({ value: String(key), name })),
+    ];
+    return html`
+      <alarmo-settings-row .narrow=${this.narrow}>
+        <span slot="heading">${this.t('editor.tone.heading')}</span>
+        <span slot="description">${this.t('editor.tone.description')}</span>
+        <alarmo-select
+          .hass=${this.hass}
+          .items=${items}
+          .value=${siren.tone === null || siren.tone === undefined ? own : String(siren.tone)}
+          label=${this.t('editor.tone.heading')}
+          @value-changed=${(ev: CustomEvent) => {
+        ev.stopPropagation();
+        const value = ev.detail.value;
+        const found = entries.find(([key]) => String(key) == value);
+        this.set({ tone: found ? found[0] : null });
+      }}
+        ></alarmo-select>
+      </alarmo-settings-row>
+    `;
+  }
+
+  private renderZigbee() {
+    const siren = this.siren!;
+    return html`
+      ${this.numberRow('volume', 1, 100, this.t('editor.volume.default'))}
+      ${this.numberRow('max_minutes', 0, 60, this.durationDefault())}
+      ${this.numberRow('test_volume', 1, 100)}
+      ${this.selectRow(
+          'warning_mode',
+          WARNING_MODES.map(m => ({ value: m, name: this.t(`editor.warning_mode.modes.${m}`) })),
+          'burglar'
+        )}
+      ${this.switchRow('strobe')}
+      ${siren.strobe !== false ? this.selectRow('strobe_level', this.levelItems(), 'high') : nothing}
+
+      <alarmo-settings-row .narrow=${this.narrow}>
+        <span slot="heading">${this.t('editor.squawk_transitions.heading')}</span>
+        <span slot="description">${this.t('editor.squawk_transitions.description')}</span>
+        <alarmo-selector
+          .hass=${this.hass}
+          .items=${GREEN_TRANSITIONS.map(tr => ({ value: tr, name: this.transitionName(tr) }))}
+          .value=${siren.squawk_transitions || []}
+          label=${this.t('editor.squawk_transitions.heading')}
+          showSearch
+          @value-changed=${(ev: CustomEvent) => {
+        ev.stopPropagation();
+        this.set({ squawk_transitions: ev.detail.value as string[] });
+      }}
+        ></alarmo-selector>
+      </alarmo-settings-row>
+      ${(siren.squawk_transitions || []).length
+        ? html`${this.selectRow('squawk_level', this.levelItems(), 'medium')} ${this.switchRow('squawk_strobe')}
+          ${this.areaRow('editor.area.description_squawk')}`
+        : nothing}
+    `;
+  }
+
   private renderRing() {
     const siren = this.siren!;
-    const areas = this.areaOptions();
     return html`
       ${this.numberRow('volume', 1, 100, this.t('editor.volume.default'))}
       ${this.numberRow('max_minutes', 0, 60, this.durationDefault())}
@@ -591,25 +723,7 @@ export class SirenEditorCard extends LitElement {
       ${(siren.green_states || []).length || (siren.green_transitions || []).length
         ? this.numberRow('green_flashes', 1, 20)
         : nothing}
-      ${areas.length > 1
-        ? html`
-            <alarmo-settings-row .narrow=${this.narrow}>
-              <span slot="heading">${this.t('editor.area.heading')}</span>
-              <span slot="description">${this.t('editor.area.description')}</span>
-              <alarmo-select
-                .hass=${this.hass}
-                .items=${areas}
-                .value=${siren.area || MASTER}
-                label=${this.t('editor.area.heading')}
-                @value-changed=${(ev: CustomEvent) => {
-            ev.stopPropagation();
-            const value = ev.detail.value;
-            this.set({ area: !value || value == MASTER ? null : value });
-          }}
-              ></alarmo-select>
-            </alarmo-settings-row>
-          `
-        : nothing}
+      ${this.areaRow('editor.area.description')}
     `;
   }
 
@@ -723,8 +837,10 @@ export class SirenEditorCard extends LitElement {
 
         ${usesEntity
         ? html`${this.numberRow('volume', 1, 100, this.t('editor.volume.default'))}
-            ${this.numberRow('max_minutes', 0, 60, this.durationDefault())}`
-        : this.renderRing()}
+            ${this.numberRow('max_minutes', 0, 60, this.durationDefault())} ${this.renderTone()}`
+        : siren.model == 'zigbee_warning'
+          ? this.renderZigbee()
+          : this.renderRing()}
 
         <div class="card-actions">
           <ha-button @click=${() => this.save()}>${this.hass.localize('ui.common.save')}</ha-button>

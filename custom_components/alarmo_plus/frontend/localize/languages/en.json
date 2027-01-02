@@ -1521,7 +1521,7 @@
       },
       "sirens": {
         "heading": "Sirens",
-        "description": "Each siren has its own settings, by model. A generic siren is an entity (siren, plug, switch, input_boolean) switched on then off; a Ring Alarm Outdoor Siren also flashes its red light with the sound, lights its logo at night and can flash its green light when the alarm changes."
+        "description": "Each siren has its own settings, by model. A generic siren is an entity (siren, plug, switch, input_boolean) switched on and off, with the tone of your choice when it offers several (Aeotec Siren 6, Zooz, Heiman…); a Ring Alarm Outdoor Siren also flashes its red light with the sound, lights its logo at night and can flash its green light when the alarm changes; a Zigbee siren (ZHA or Zigbee2MQTT: frient/Develco, Heiman, Bitron, Climax, SmartThings…) sounds with its strobe and can beep when the alarm is armed or disarmed."
       },
       "areas": {
         "heading": "Areas",
@@ -1586,6 +1586,10 @@
         "ring_outdoor": {
           "name": "Ring Alarm Outdoor Siren (Z-Wave)",
           "setup": "The siren among your Z-Wave JS devices. Driven directly (Z-Wave indicators): sound, red light, logo and green light."
+        },
+        "zigbee_warning": {
+          "name": "Zigbee siren (ZHA or Zigbee2MQTT)",
+          "setup": "The siren among your ZHA or Zigbee2MQTT devices (frient/Develco, Heiman, Bitron, Climax, SmartThings…: Zigbee \"IAS WD\" sirens). Driven directly: kind of sound, level, strobe, and a beep on arming or disarming. Tuya melody sirens are not: use the generic model."
         }
       },
       "editor": {
@@ -1657,7 +1661,8 @@
         "area": {
           "heading": "Area",
           "description": "The alarm whose changes flash the green light.",
-          "master": "All areas (master)"
+          "master": "All areas (master)",
+          "description_squawk": "The alarm whose changes make the siren beep."
         },
         "test": {
           "heading": "Test",
@@ -1671,8 +1676,10 @@
             "not_found": "Save the siren first.",
             "not_supported": "This model does not have this feature.",
             "alarm_active": "The alarm already sounds the sirens.",
-            "failed": "The siren refused the command (see the Home Assistant log). Check that it is reachable in Z-Wave JS."
-          }
+            "failed": "The siren refused the command (see the Home Assistant log). Check that it is reachable (Z-Wave JS, ZHA or Zigbee2MQTT).",
+            "unavailable": "The device of the siren cannot be found."
+          },
+          "squawk": "Beep"
         },
         "max_minutes": {
           "heading": "Longest sound (minutes)",
@@ -1683,6 +1690,49 @@
         "green_transitions": {
           "heading": "Green light: changes",
           "description": "The green light flashes when the alarm goes from one state to another, e.g. from disarmed to armed away (from the start of the exit delay) and from armed away to disarmed. The exit and entry delays do not count as a state."
+        },
+        "tone": {
+          "heading": "Tone",
+          "description": "The sound the siren plays when the alarm goes off, among those it offers.",
+          "own": "The siren's own"
+        },
+        "warning_mode": {
+          "heading": "Kind of sound",
+          "description": "The sound of the alarm. What each one sounds like depends on the siren; some have only one. The volume (%) becomes one of the 4 levels of the siren: up to 25 % low, 50 % medium, 75 % high, above very high.",
+          "modes": {
+            "burglar": "Burglar",
+            "fire": "Fire",
+            "emergency": "Emergency",
+            "police_panic": "Panic (police)",
+            "fire_panic": "Panic (fire)",
+            "emergency_panic": "Panic (emergency)"
+          }
+        },
+        "strobe": {
+          "heading": "Strobe",
+          "description": "The strobe flashes while the siren sounds."
+        },
+        "strobe_level": {
+          "heading": "Strobe intensity",
+          "description": "How bright the strobe is."
+        },
+        "squawk_transitions": {
+          "heading": "Beep: on each change",
+          "description": "The siren gives a short beep (with a flash if chosen) for these changes: the \"disarmed\" beep when the change ends disarmed, else the \"armed\" beep. From the start of the exit delay for an arming. Empty: never. A sounding siren ignores the beep."
+        },
+        "squawk_level": {
+          "heading": "Beep level",
+          "description": "How loud the beep is."
+        },
+        "squawk_strobe": {
+          "heading": "Flash with the beep",
+          "description": "The strobe lights with the beep."
+        },
+        "levels": {
+          "low": "Low",
+          "medium": "Medium",
+          "high": "High",
+          "very_high": "Very high"
         }
       },
       "tabs": {

@@ -11,6 +11,19 @@ utilisateurs, les plus récents d'abord, depuis la création du fork le 2026-12-
 ## 2027-01-02
 
 ### Added / Ajouté
+- **Zigbee sirens / sirènes Zigbee**: new model for Zigbee warning devices (IAS WD)
+  over ZHA or Zigbee2MQTT (frient/Develco, Heiman, Bitron, Climax, SmartThings…):
+  kind of sound (burglar, fire, emergency, panic…), level from the volume, strobe and
+  its intensity, and a short beep (armed / disarmed) on chosen changes of the alarm,
+  like the green light of the Ring siren. Tests: siren and beep. /
+  Nouveau modèle pour les sirènes Zigbee (ZHA ou Zigbee2MQTT) : type de son, niveau,
+  flash et son intensité, et bip « armée » / « désarmée » sur les passages choisis.
+- **Generic siren tone / tonalité des sirènes génériques**: a siren entity that offers
+  several tones (Aeotec Siren 6, Zooz, Heiman, Tuya via ZHA…) plays the one chosen. /
+  Une sirène qui propose plusieurs tonalités joue celle choisie.
+- A siren test whose device cannot be found says so. / Un test de sirène dont
+  l'appareil est introuvable le dit.
+
 - **Siren form / formulaire de sirène**: the entities and devices another siren already
   uses are no longer offered. / Les entités et appareils déjà utilisés par une autre
   sirène ne sont plus proposés.

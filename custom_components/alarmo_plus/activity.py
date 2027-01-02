@@ -234,3 +234,124 @@ class ActivityTracker:
                     self._count(entity_id, stamp)
             if ordered:
                 self._since[entity_id] = min(self._since.get(entity_id, start), start)
+
+
+MAX_PULSES = 1500
+# pulses closer than this part of the period are merged (about a pixel)
+MERGE_PARTS = 4000
+ALARM_SKIPPED = ("unavailable", "unknown")
+
+
+def open_periods(
+    items: list[tuple[str, float]], start: float, end: float
+) -> list[list]:
+    """Periods a sensor was open, as [from, to (None: still open), detections].
+
+    items are (raw state, last changed) oldest first, the first one being the
+    state at the start. Periods closer than a pixel or so are merged (the count
+    says how many detections they hold), so a busy sensor stays light to draw.
+    """
+    periods: list[list] = []
+    opened: float | None = None
+    for raw, stamp in items:
+        state = _parse(raw)
+        if state == STATE_OPEN and opened is None:
+            opened = max(stamp, start)
+        elif state != STATE_OPEN and opened is not None:
+            periods.append([opened, max(opened, stamp), 1])
+            opened = None
+    if opened is not None:
+        periods.append([opened, None, 1])
+    # a sensor already open at the start: not a detection of this period
+    if periods and periods[0][0] <= start:
+        periods[0][2] = 0
+    gap = (end - start) / MERGE_PARTS
+    merged: list[list] = []
+    for period in periods:
+        last = merged[-1] if merged else None
+        if last and last[1] is not None and period[0] - last[1] < gap:
+            last[1] = period[1]
+            last[2] += period[2]
+        else:
+            merged.append(period)
+    while len(merged) > MAX_PULSES:
+        # still too many: merge harder, closest first
+        gap *= 2
+        merged = _merge(merged, gap)
+    return merged
+
+
+def _merge(periods: list[list], gap: float) -> list[list]:
+    merged: list[list] = []
+    for period in periods:
+        last = merged[-1] if merged else None
+        if last and last[1] is not None and period[0] - last[1] < gap:
+            merged[-1] = [last[0], period[1], last[2] + period[2]]
+        else:
+            merged.append(list(period))
+    return merged
+
+
+def state_periods(items: list[tuple[str, float]], start: float) -> list[list]:
+    """Periods of each state of an alarm, as [from, to (None: now), state]."""
+    periods: list[list] = []
+    for raw, stamp in items:
+        if raw in ALARM_SKIPPED:
+            if periods and periods[-1][1] is None:
+                periods[-1][1] = max(periods[-1][0], stamp)
+            continue
+        if periods and periods[-1][1] is None:
+            if periods[-1][2] == raw:
+                continue
+            periods[-1][1] = max(periods[-1][0], stamp)
+        periods.append([max(stamp, start), None, raw])
+    return periods
+
+
+async def async_sensor_pulses(
+    hass: HomeAssistant,
+    sensors: dict[str, str],
+    alarms: list[str],
+    start: float,
+    end: float,
+) -> dict:
+    """When each sensor was open and the alarm states, read from the history.
+
+    sensors maps the entity of each sensor to its type.
+    """
+    result: dict = {"start": start, "end": end, "sensors": {}, "alarms": {}}
+    ids = list(sensors) + alarms
+    if not ids or "recorder" not in hass.config.components:
+        return result
+    from homeassistant.components.recorder import (  # noqa: PLC0415
+        history,
+        get_instance,
+    )
+
+    start_dt = dt_util.utc_from_timestamp(start)
+    end_dt = dt_util.utc_from_timestamp(end)
+    states = await get_instance(hass).async_add_executor_job(
+        lambda: history.get_significant_states(
+            hass,
+            start_dt,
+            end_dt,
+            ids,
+            include_start_time_state=True,
+            significant_changes_only=False,
+            minimal_response=False,
+            no_attributes=True,
+        )
+    )
+    for entity_id in ids:
+        items = [
+            (s.state, s.last_changed.timestamp()) for s in states.get(entity_id, [])
+        ]
+        items.sort(key=lambda item: item[1])
+        if entity_id in sensors:
+            result["sensors"][entity_id] = {
+                "type": sensors[entity_id],
+                "pulses": open_periods(items, start, end),
+            }
+        else:
+            result["alarms"][entity_id] = state_periods(items, start)
+    return result

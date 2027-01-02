@@ -25,6 +25,12 @@ utilisateurs, les plus récents d'abord, depuis la création du fork le 2026-12-
 - **Battery on phones / batterie sur téléphone** (Health table): the battery level is
   shown under the status when the screen is narrow.
 
+- **Sensor activity on the home page / activité des capteurs sur l'accueil**: one line
+  per sensor with a pulse at each detection (door opened, motion seen), over 24 h or
+  7 days, read from the history; the alarm states above and the armed periods shaded
+  behind the sensors; detections, active sensors, most active, open now; point at a line
+  for the time and duration.
+
 ### Changed / Modifié
 - The Codes menu entry is now Codes/Keypads, with a Codes and users tab.
 
@@ -43,6 +49,8 @@ utilisateurs, les plus récents d'abord, depuis la création du fork le 2026-12-
   saved keeps its model: check the Model field in its form.
 - **Keypad name / nom du pavé**: the name follows the device chosen in the form (it
   kept the first device's name); a name typed by hand is kept.
+- Arming with a door that uses the exit delay open is not refused when the mode has an
+  exit delay (test added: it already worked, the keypad asks again only otherwise).
 
 ## 2027-01-01
 

@@ -6,6 +6,7 @@ import { byDevice } from '../../common/health';
 import { alarmStyle, tint } from '../../common/alarm-style';
 import { commonStyle } from '../../styles';
 import './presence-history-card';
+import './sensor-pulses-card';
 import { Dictionary, HomeAssistant } from '../../types';
 
 type Kind = 'trigger' | 'arming' | 'failure' | 'automation' | 'other';
@@ -888,6 +889,7 @@ export class AlarmHomeCard extends LitElement {
     const items = this.items();
     return html`
       ${this.renderHero(items)} ${this.renderTiles()} ${this.renderChart(items)} ${this.renderHistory(items)}
+      <alarm-sensor-pulses-card .hass=${this.hass}></alarm-sensor-pulses-card>
       <alarm-presence-history-card .hass=${this.hass}></alarm-presence-history-card>
     `;
   }

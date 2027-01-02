@@ -295,6 +295,40 @@
               "other": "Autre appareil allumé",
               "kept": "Laissée allumée"
             }
+          },
+          "sensor_pulses": {
+            "title": "Activité des capteurs",
+            "hint": "Chaque détection des capteurs de l'alarme, capteur par capteur ; les périodes où l'alarme était armée sont teintées. Survolez une ligne pour le détail.",
+            "range": {
+              "day": "24 h",
+              "week": "7 jours"
+            },
+            "alarm": "Alarme",
+            "now": "maintenant",
+            "nothing": "Aucune détection",
+            "detections": "{count} détections rapprochées",
+            "open_before": "Déjà ouvert au début de la période",
+            "active": {
+              "door": "Ouverte",
+              "window": "Ouverte",
+              "motion": "Mouvement détecté",
+              "tamper": "Détection",
+              "environmental": "Détection",
+              "other": "Actif"
+            },
+            "figures": {
+              "detections": "détections",
+              "sensors": "capteurs actifs",
+              "busiest": "le plus actif",
+              "open_now": "ouverts maintenant"
+            },
+            "empty": "Aucune détection sur cette période.",
+            "show_quiet": "Afficher aussi les {count} capteurs sans détection",
+            "show_quiet_one": "Afficher aussi le capteur sans détection",
+            "hide_quiet": "Masquer les capteurs sans détection",
+            "legend": {
+              "armed": "Alarme armée"
+            }
           }
         }
       },

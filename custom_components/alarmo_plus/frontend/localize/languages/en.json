@@ -295,6 +295,40 @@
               "other": "Other device on",
               "kept": "Left on"
             }
+          },
+          "sensor_pulses": {
+            "title": "Sensor activity",
+            "hint": "Every detection of the alarm sensors, sensor by sensor; the periods when the alarm was armed are shaded. Point at a line for details.",
+            "range": {
+              "day": "24 h",
+              "week": "7 days"
+            },
+            "alarm": "Alarm",
+            "now": "now",
+            "nothing": "No detection",
+            "detections": "{count} detections close together",
+            "open_before": "Already open when the period starts",
+            "active": {
+              "door": "Open",
+              "window": "Open",
+              "motion": "Motion detected",
+              "tamper": "Detection",
+              "environmental": "Detection",
+              "other": "Active"
+            },
+            "figures": {
+              "detections": "detections",
+              "sensors": "active sensors",
+              "busiest": "most active",
+              "open_now": "open now"
+            },
+            "empty": "No detection in this period.",
+            "show_quiet": "Also show the {count} sensors without detection",
+            "show_quiet_one": "Also show the sensor without detection",
+            "hide_quiet": "Hide the sensors without detection",
+            "legend": {
+              "armed": "Alarm armed"
+            }
           }
         }
       },

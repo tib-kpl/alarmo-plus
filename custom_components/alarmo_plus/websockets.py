@@ -62,6 +62,7 @@ from .sensors import (
     ATTR_AUTO_BYPASS_MODES,
     ATTR_TRIGGER_UNAVAILABLE,
 )
+from .activity import async_sensor_pulses
 from .presence import (
     ATTR_DELTA,
     ATTR_MODES,
@@ -114,6 +115,8 @@ async def handle_subscribe_updates(hass, connection, msg):
 
 
 TIME_OF_DAY = vol.Match(r"^([01]\d|2[0-3]):[0-5]\d$")
+# the sensor pulses are read from the history for at most a week
+PULSES_MAX_SPAN = 7 * 86400
 
 
 def has_panel_access(hass, user) -> bool:
@@ -671,6 +674,32 @@ def websocket_get_sensor_activity(hass, connection, msg):
 
 
 @require_panel_access
+@websocket_api.async_response
+async def websocket_get_sensor_pulses(hass, connection, msg):
+    """When each sensor was open and the states of the alarm, from the history."""
+    coordinator = hass.data[const.DOMAIN]["coordinator"]
+    sensors = {
+        entity_id: config["type"]
+        for entity_id, config in coordinator.store.async_get_sensors().items()
+        if config["enabled"]
+    }
+    data = hass.data[const.DOMAIN]
+    entities = list(data.get("areas", {}).values())
+    if data.get("master"):
+        entities.append(data["master"])
+    alarms = [e.entity_id for e in entities if getattr(e, "entity_id", None)]
+    now = dt_util.utcnow().timestamp()
+    end = min(msg.get("end") or now, now)
+    start = max(msg.get("start") or end - 86400, end - PULSES_MAX_SPAN)
+    try:
+        result = await async_sensor_pulses(hass, sensors, alarms, start, end)
+    except Exception as err:  # the history may not be readable
+        connection.send_error(msg["id"], "history", str(err))
+        return
+    connection.send_result(msg["id"], result)
+
+
+@require_panel_access
 @callback
 def websocket_get_health_notifications(hass, connection, msg):
     """Publish the notification settings of the sensor health."""
@@ -1200,6 +1229,18 @@ async def async_register_websockets(hass):
         websocket_get_sensor_activity,
         websocket_api.BASE_COMMAND_MESSAGE_SCHEMA.extend(
             {vol.Required("type"): "alarmo_plus/sensor_activity"}
+        ),
+    )
+    async_register_command(
+        hass,
+        "alarmo_plus/sensor_pulses",
+        websocket_get_sensor_pulses,
+        websocket_api.BASE_COMMAND_MESSAGE_SCHEMA.extend(
+            {
+                vol.Required("type"): "alarmo_plus/sensor_pulses",
+                vol.Optional("start"): vol.Coerce(float),
+                vol.Optional("end"): vol.Coerce(float),
+            }
         ),
     )
     async_register_command(

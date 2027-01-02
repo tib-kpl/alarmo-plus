@@ -19,6 +19,7 @@ import { fetchAreas, fetchConfig } from '../../data/websockets';
 import {
   fetchSirens,
   GREEN_STATES,
+  GREEN_TRANSITIONS,
   removeSiren,
   saveSiren,
   saveSirens,
@@ -200,13 +201,46 @@ export class AlarmViewSirens extends SubscribeMixin(LitElement) {
       `;
     }
 
+    const warning = !cfg.enabled ? html`<ha-alert alert-type="warning">${this.t('disabled_warning')}</ha-alert>` : '';
+    const testButtons = html`
+      <ha-button ?disabled=${!cfg.sirens.length} @click=${() => this.action('test')}>${this.t('actions.test')}</ha-button>
+      <ha-button appearance="plain" ?disabled=${!cfg.sirens.length} @click=${() => this.action('stop')}>
+        ${this.t('actions.stop')}
+      </ha-button>
+      ${this.message ? html`<span class="message">${this.message}</span>` : ''}
+    `;
+
+    if (this.path.subpage != 'settings') {
+      return html`
+        ${this.renderTabs('sirens')}
+        <ha-card header="${this.t('list.heading')}">
+          <div class="card-content">${this.t('sirens.description')}</div>
+          ${warning} ${this.renderStatus()}
+          <alarmo-table
+            .hass=${this.hass}
+            ?selectable=${true}
+            .columns=${this.columns()}
+            .data=${cfg.sirens.map(s => ({ ...s, id: s.id! }))}
+            @row-click=${(ev: CustomEvent) => openSubpage(this, exportPath('sirens', { params: { edit: ev.detail.id } }))}
+          >
+            ${this.t('list.none')}
+          </alarmo-table>
+          <div class="card-actions">
+            <ha-button appearance="plain" @click=${() => openSubpage(this, exportPath('sirens', { params: { new: '1' } }))}>
+              ${this.t('list.add')}
+            </ha-button>
+            <span class="spacer"></span>
+            ${testButtons}
+          </div>
+        </ha-card>
+      `;
+    }
+
     return html`
-      <ha-card header="${this.t('heading')}">
+      ${this.renderTabs('settings')}
+      <ha-card header="${this.t('settings_heading')}">
         <div class="card-content">${this.t('description')}</div>
-        ${!cfg.enabled
-        ? html`<ha-alert alert-type="warning">${this.t('disabled_warning')}</ha-alert>`
-        : ''}
-        ${this.renderStatus()}
+        ${warning}
 
         <alarmo-settings-row .narrow=${this.narrow}>
           <span slot="heading">${this.t('enabled.heading')}</span>
@@ -266,34 +300,26 @@ export class AlarmViewSirens extends SubscribeMixin(LitElement) {
           ></ha-input>
         </alarmo-settings-row>
 
-        <div class="card-actions">
-          <ha-button ?disabled=${!cfg.sirens.length} @click=${() => this.action('test')}>
-            ${this.t('actions.test')}
-          </ha-button>
-          <ha-button appearance="plain" ?disabled=${!cfg.sirens.length} @click=${() => this.action('stop')}>
-            ${this.t('actions.stop')}
-          </ha-button>
-          ${this.message ? html`<span class="message">${this.message}</span>` : ''}
-        </div>
+        <div class="card-actions">${testButtons}</div>
       </ha-card>
+    `;
+  }
 
-      <ha-card header="${this.t('list.heading')}">
-        <div class="card-content">${this.t('sirens.description')}</div>
-        <alarmo-table
-          .hass=${this.hass}
-          ?selectable=${true}
-          .columns=${this.columns()}
-          .data=${cfg.sirens.map(s => ({ ...s, id: s.id! }))}
-          @row-click=${(ev: CustomEvent) => openSubpage(this, exportPath('sirens', { params: { edit: ev.detail.id } }))}
-        >
-          ${this.t('list.none')}
-        </alarmo-table>
-        <div class="card-actions">
-          <ha-button appearance="plain" @click=${() => openSubpage(this, exportPath('sirens', { params: { new: '1' } }))}>
-            ${this.t('list.add')}
-          </ha-button>
-        </div>
-      </ha-card>
+  /** The sirens one by one, and the settings they share. */
+  private renderTabs(active: 'sirens' | 'settings') {
+    return html`
+      <ha-tab-group
+        @wa-tab-show=${(ev: CustomEvent) => {
+        const tab = ev.detail.name;
+        if (tab != active) openSubpage(this, tab == 'settings' ? exportPath('sirens', 'settings') : exportPath('sirens'));
+      }}
+      >
+        ${(['sirens', 'settings'] as const).map(
+        key => html`
+            <ha-tab-group-tab slot="nav" panel="${key}" .active=${active === key}>${this.t(`tabs.${key}`)}</ha-tab-group-tab>
+          `
+      )}
+      </ha-tab-group>
     `;
   }
 
@@ -309,6 +335,13 @@ export class AlarmViewSirens extends SubscribeMixin(LitElement) {
         align-items: center;
         gap: 8px;
         flex-wrap: wrap;
+      }
+      .spacer {
+        flex: 1;
+      }
+      ha-tab-group {
+        display: block;
+        margin-bottom: 16px;
       }
       .message {
         color: var(--secondary-text-color);
@@ -484,6 +517,13 @@ export class SirenEditorCard extends LitElement {
       : this.t('editor.max_minutes.no_limit');
   }
 
+  /** "disarmed>armed_away" → "Désarmée → Armée absent" */
+  private transitionName(transition: string) {
+    const [from, to] = transition.split('>');
+    const name = (state: string) => this.t(`editor.green_states.states.${state}`) || state;
+    return `${name(from)} → ${name(to)}`;
+  }
+
   private renderRing() {
     const siren = this.siren!;
     const areas = this.areaOptions();
@@ -509,6 +549,22 @@ export class SirenEditorCard extends LitElement {
       ${(siren.logo || 'off') != 'off' ? this.numberRow('logo_brightness', 1, 100) : nothing}
 
       <alarmo-settings-row .narrow=${this.narrow}>
+        <span slot="heading">${this.t('editor.green_transitions.heading')}</span>
+        <span slot="description">${this.t('editor.green_transitions.description')}</span>
+        <alarmo-selector
+          .hass=${this.hass}
+          .items=${GREEN_TRANSITIONS.map(tr => ({ value: tr, name: this.transitionName(tr) }))}
+          .value=${siren.green_transitions || []}
+          label=${this.t('editor.green_transitions.heading')}
+          showSearch
+          @value-changed=${(ev: CustomEvent) => {
+        ev.stopPropagation();
+        this.set({ green_transitions: ev.detail.value as string[] });
+      }}
+        ></alarmo-selector>
+      </alarmo-settings-row>
+
+      <alarmo-settings-row .narrow=${this.narrow}>
         <span slot="heading">${this.t('editor.green_states.heading')}</span>
         <span slot="description">${this.t('editor.green_states.description')}</span>
         <alarmo-selector
@@ -522,7 +578,9 @@ export class SirenEditorCard extends LitElement {
       }}
         ></alarmo-selector>
       </alarmo-settings-row>
-      ${(siren.green_states || []).length ? this.numberRow('green_flashes', 1, 20) : nothing}
+      ${(siren.green_states || []).length || (siren.green_transitions || []).length
+        ? this.numberRow('green_flashes', 1, 20)
+        : nothing}
       ${areas.length > 1
         ? html`
             <alarmo-settings-row .narrow=${this.narrow}>
@@ -600,6 +658,7 @@ export class SirenEditorCard extends LitElement {
                   .hass=${this.hass}
                   .items=${sirenOptions(this.hass)}
                   .value=${siren.entity_id}
+                  showSearch
                   label=${this.t('editor.entity.heading')}
                   @value-changed=${(ev: CustomEvent) => {
             ev.stopPropagation();
@@ -620,6 +679,7 @@ export class SirenEditorCard extends LitElement {
                   .hass=${this.hass}
                   .items=${this.deviceOptions()}
                   .value=${siren.device_id}
+                  showSearch
                   label=${this.t('editor.device.heading')}
                   @value-changed=${(ev: CustomEvent) => {
             ev.stopPropagation();

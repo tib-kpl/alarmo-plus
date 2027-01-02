@@ -64,6 +64,7 @@ def _manager(states=None, sirens=None, **config):
     manager._unsub = []
     manager._cancel_timer = None
     manager._max_timers = []
+    manager._settled = {}
     manager._triggered = set()
     manager._silent = set()
     manager._tests = {}
@@ -287,3 +288,36 @@ async def test_each_siren_stops_after_its_own_duration():
     assert manager.active == []
     assert manager.last_event["reason"] == "max_duration"
     assert hass.services.calls[-1][:2] == ("siren", "turn_off")
+
+
+async def test_green_light_on_chosen_changes_only():
+    """Disarmed to away flashes at the start of the exit delay, once; home does not."""
+    ring = {
+        **RING,
+        "green_states": [],
+        "green_transitions": ["disarmed>armed_away", "armed_away>disarmed"],
+    }
+    manager, hass, tasks = _manager(sirens=[ring])
+    alarm = SimpleNamespace(arm_mode="armed_away")
+    hass.data["alarmo_plus"]["areas"] = {"house": alarm}
+    p1, p2 = _patch()
+    with p1, p2:
+        manager._async_state_changed("house", "disarmed", "arming")
+        await _run(tasks)
+        assert len(hass.services.calls) == 1  # at the start of the exit delay
+        manager._async_state_changed("house", "arming", "armed_away")
+        await _run(tasks)
+        assert len(hass.services.calls) == 1  # the end of the delay is no change
+        manager._async_state_changed("house", "armed_away", "pending")
+        manager._async_state_changed("house", "pending", "disarmed")
+        await _run(tasks)
+        assert len(hass.services.calls) == 2  # away to disarmed, entry delay between
+        alarm.arm_mode = "armed_home"
+        manager._async_state_changed("house", "disarmed", "arming")
+        manager._async_state_changed("house", "arming", "armed_home")
+        manager._async_state_changed("house", "armed_home", "armed_away")
+        await _run(tasks)
+    assert len(hass.services.calls) == 2  # disarmed>armed_home, home>away: not chosen
+    assert manager._transition("house", "armed_away", "armed_home") == (
+        "armed_away>armed_home"
+    )

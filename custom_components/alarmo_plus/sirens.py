@@ -98,6 +98,8 @@ class SirenManager:
         self._cancel_timer = None
         # the end of the longest sound, one timer for each duration
         self._max_timers: list = []
+        # the last settled state of each alarm (not in an exit or entry delay)
+        self._settled: dict = {}
         # the areas (within the chosen ones) that are triggered right now
         self._triggered: set[str] = set()
         # triggered areas whose alarm is silent, so far: no siren for them yet
@@ -372,16 +374,47 @@ class SirenManager:
 
     @callback
     def _changes_to_sirens(self, area_id, old: str, new: str) -> None:
+        transition = self._transition(area_id, old, new)
         for siren in self.config["sirens"]:
             driver = self.driver(siren)
             if (
                 siren["enabled"]
-                and driver.reacts_to(siren, old, new)
+                and driver.reacts_to(siren, old, new, transition)
                 and self._follows(siren, area_id)
             ):
                 self.hass.async_create_task(
-                    driver.async_state(self.hass, siren, old, new, self._call)
+                    driver.async_state(
+                        self.hass, siren, old, new, self._call, transition
+                    )
                 )
+
+    def _alarm_entity(self, area_id):
+        data = self.hass.data.get(const.DOMAIN, {})
+        if area_id is None or area_id == "master":
+            return data.get("master")
+        return (data.get("areas") or {}).get(area_id)
+
+    def _transition(self, area_id, old: str, new: str) -> str | None:
+        """The change "from>to" between two settled states of an alarm, or None.
+
+        The exit and entry delays are left out: disarmed, then arming for away,
+        is disarmed>armed_away at once (the mode comes from the alarm); the end
+        of the exit delay is no change. Armed, entry delay, then disarmed is
+        armed_away>disarmed.
+        """
+        if new == "arming":
+            target = getattr(self._alarm_entity(area_id), "arm_mode", None)
+        elif new == "pending":
+            target = None
+        else:
+            target = new
+        before = self._settled.get(area_id)
+        if before is None and old not in ("arming", "pending"):
+            before = old
+        self._settled[area_id] = target or before
+        if target and before and target != before:
+            return f"{before}>{target}"
+        return None
 
     def _night(self) -> bool:
         state = self.hass.states.get(SUN)

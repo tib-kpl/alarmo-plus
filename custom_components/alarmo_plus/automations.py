@@ -143,6 +143,37 @@ def with_buttons(service_data: dict, buttons: list | None, language: str) -> dic
     return {**service_data, "data": data}
 
 
+def without_empty(service_data: dict) -> dict:
+    """Leave out the keys left empty (None), at the top and in its data.
+
+    A `data:` written without anything under it is None: Home Assistant refuses
+    the whole call for it.
+    """
+    output = {key: value for key, value in service_data.items() if value is not None}
+    if isinstance(output.get("data"), dict):
+        output["data"] = {
+            key: value for key, value in output["data"].items() if value is not None
+        }
+    return output
+
+
+def prepare_notification(
+    config: dict, domain: str, service: str, service_data: dict, language: str
+) -> dict:
+    """The data of a notification call: what is empty left out, critical, buttons.
+
+    The test of a notification goes through it too, so that it is the same.
+    """
+    service_data = without_empty(service_data)
+    if is_mobile_app_notify(domain, service) and (
+        config.get(const.ATTR_TYPE) == const.ATTR_NOTIFICATION
+    ):
+        if is_critical(config):
+            service_data = with_critical(service_data)
+        service_data = with_buttons(service_data, config.get("buttons"), language)
+    return service_data
+
+
 def validate_sensors(trigger, open_sensors):
     """Check the optional sensor filter of a trigger."""
     wanted = trigger.get(const.ATTR_SENSORS) or []
@@ -354,14 +385,9 @@ class AutomationHandler:
 
                 domain, service = action[ATTR_SERVICE].split(".")
 
-                if is_mobile_app_notify(domain, service) and (
-                    config.get(const.ATTR_TYPE) == const.ATTR_NOTIFICATION
-                ):
-                    if is_critical(config):
-                        service_data = with_critical(service_data)
-                    service_data = with_buttons(
-                        service_data, config.get("buttons"), self.hass.config.language
-                    )
+                service_data = prepare_notification(
+                    config, domain, service, service_data, self.hass.config.language
+                )
 
                 calls.append(
                     self.hass.services.async_call(

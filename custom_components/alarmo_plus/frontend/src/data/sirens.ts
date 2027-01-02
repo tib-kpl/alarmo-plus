@@ -19,6 +19,7 @@ export interface SirenItem {
   test_volume?: number;
   logo?: LogoMode;
   logo_brightness?: number;
+  green_transitions?: string[];
   green_states?: string[];
   green_flashes?: number;
   area?: string | null;
@@ -45,6 +46,18 @@ export interface SirensConfig {
   available?: { device_id: string; name: string; model: string }[];
   night?: boolean;
 }
+
+/** The settled states between which a change can flash the green light. */
+export const SETTLED_STATES = ['disarmed', 'armed_home', 'armed_away', 'armed_night'];
+
+/** "from>to": every change between two settled states, and the end of an alarm. */
+export const GREEN_TRANSITIONS = [
+  ...SETTLED_STATES.reduce(
+    (all: string[], from) => all.concat(SETTLED_STATES.filter(to => to != from).map(to => `${from}>${to}`)),
+    []
+  ),
+  'triggered>disarmed',
+];
 
 /** The states of the alarm the green light can show. */
 export const GREEN_STATES = ['arming', 'armed_away', 'armed_home', 'armed_night', 'disarmed', 'pending', 'triggered'];

@@ -1067,20 +1067,21 @@ export class NotificationEditorCard extends LitElement {
 
     action = { ...action, data: { ...action.data, message: message } };
 
-    // the test goes to every target, with the same content
-    const sequence = data.actions.map(item => ({
-      ...omit({ ...item, data: { ...item.data, message } }, 'service'),
-      action: item.service,
-    }));
-
-    this.hass.callWS({
-      type: "execute_script",
-      sequence,
-    }).then()
-      .catch(e => {
-        showErrorDialog(ev, e.message);
-        return;
-      });
+    // the test goes to every target, with the same content, and through the same
+    // steps as a real notification (critical, buttons, empty values left out)
+    const actions = data.actions.map(item => ({ ...item, data: { ...(item.data || {}), message } }));
+    this.hass
+      .callWS<{ errors: { target: string; error: string }[] }>({
+        type: 'alarmo_plus/notification_test',
+        actions,
+        triggers: data.triggers,
+        critical: this._critical(),
+        buttons: this.config.buttons || null,
+      })
+      .then(({ errors }) => {
+        if (errors.length) showErrorDialog(ev, errors.map(e => `${e.target} : ${e.error}`).join('\n'));
+      })
+      .catch(e => showErrorDialog(ev, e.message));
   }
 
   private _cancelClick() {

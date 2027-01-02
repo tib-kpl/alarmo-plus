@@ -1530,11 +1530,11 @@
       },
       "max_minutes": {
         "heading": "Maximum duration (minutes)",
-        "description": "Stops the sirens after this time even if the alarm is still triggered. 0: they sound until the alarm stops. Outdoor sirens are often limited by law (3 minutes in France)."
+        "description": "Stops the sirens after this time even if the alarm is still triggered. 0: they sound until the alarm stops. Outdoor sirens are often limited by law (3 minutes in France). Each siren can have its own in its form."
       },
       "volume": {
         "heading": "Volume (%)",
-        "description": "For sirens whose volume can be set. Empty: the siren's own setting.",
+        "description": "For sirens whose volume can be set. Empty: the siren's own setting. Each siren can have its own in its form.",
         "default": "Siren's setting"
       },
       "actions": {
@@ -1638,8 +1638,8 @@
           "description": "The brightness of the logo when lit."
         },
         "green_states": {
-          "heading": "Green light",
-          "description": "The green light flashes when the alarm goes into one of these states, e.g. at the start of the exit delay (arming away) and when disarmed. Empty: never.",
+          "heading": "Green light: on each arrival in a state",
+          "description": "Or the green light flashes each time the alarm gets into one of these states, wherever it comes from. Empty: never.",
           "states": {
             "arming": "Exit delay (arming)",
             "armed_away": "Armed away",
@@ -1679,8 +1679,17 @@
           "description": "Stops this siren after this time even if the alarm is still triggered; the others go on with their own duration. Empty: the general duration of the page. 0: until the alarm stops.",
           "default": "General: {minutes} min",
           "no_limit": "General: until it stops"
+        },
+        "green_transitions": {
+          "heading": "Green light: changes",
+          "description": "The green light flashes when the alarm goes from one state to another, e.g. from disarmed to armed away (from the start of the exit delay) and from armed away to disarmed. The exit and entry delays do not count as a state."
         }
-      }
+      },
+      "tabs": {
+        "sirens": "Sirens",
+        "settings": "Settings"
+      },
+      "settings_heading": "Shared settings"
     },
     "notifications": {
       "title": "Notifications"

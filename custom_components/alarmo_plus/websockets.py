@@ -17,6 +17,7 @@ from homeassistant.const import (
 )
 from homeassistant.helpers import config_validation as cv
 from homeassistant.components import websocket_api
+from homeassistant.exceptions import HomeAssistantError
 from homeassistant.components.http import HomeAssistantView
 from homeassistant.components.mqtt import (
     DOMAIN as ATTR_MQTT,
@@ -83,6 +84,7 @@ from .presence import (
 from .presence import ATTR_ENTITIES as ATTR_PRESENCE_ENTITIES
 from .indicators import STATES as INDICATOR_STATES
 from .indicators import config_with_defaults
+from .automations import prepare_notification
 from .config_check import async_check_config
 from .siren_drivers import DRIVERS as SIREN_DRIVERS
 from .health_notifier import KINDS as HEALTH_KINDS
@@ -857,6 +859,43 @@ async def websocket_sirens_action(hass, connection, msg):
 
 
 @websocket_api.require_admin
+@websocket_api.async_response
+async def websocket_test_notification(hass, connection, msg):
+    """Send a notification as a trigger would: critical, buttons and all.
+
+    The message comes already filled with examples by the panel. The result
+    lists the targets that refused it, with the reason.
+    """
+    config = {
+        const.ATTR_TYPE: const.ATTR_NOTIFICATION,
+        "triggers": msg.get("triggers") or [],
+        "critical": msg.get("critical"),
+        "buttons": msg.get("buttons"),
+    }
+    errors = []
+    for action in msg["actions"]:
+        target = action.get(ATTR_ENTITY_ID) or action[ATTR_SERVICE]
+        try:
+            domain, service = action[ATTR_SERVICE].split(".", 1)
+            service_data = dict(action.get(CONF_SERVICE_DATA) or {})
+            if action.get(ATTR_ENTITY_ID):
+                service_data[ATTR_ENTITY_ID] = action[ATTR_ENTITY_ID]
+            service_data = prepare_notification(
+                config, domain, service, service_data, hass.config.language
+            )
+            await hass.services.async_call(
+                domain,
+                service,
+                service_data,
+                blocking=True,
+                context=connection.context(msg),
+            )
+        except (HomeAssistantError, vol.Invalid, ValueError) as err:
+            errors.append({"target": target, "error": str(err)})
+    connection.send_result(msg["id"], {"errors": errors})
+
+
+@websocket_api.require_admin
 @callback
 def websocket_save_siren(hass, connection, msg):
     """Add or change a siren; the result is its id."""
@@ -1347,6 +1386,30 @@ async def async_register_websockets(hass):
     )
     async_register_command(
         hass,
+        "alarmo_plus/notification_test",
+        websocket_test_notification,
+        websocket_api.BASE_COMMAND_MESSAGE_SCHEMA.extend(
+            {
+                vol.Required("type"): "alarmo_plus/notification_test",
+                vol.Required("actions"): [
+                    vol.Schema(
+                        {
+                            vol.Optional(ATTR_ENTITY_ID): vol.Any(None, cv.string),
+                            vol.Required(ATTR_SERVICE): cv.string,
+                            vol.Optional(CONF_SERVICE_DATA): vol.Any(None, dict),
+                        }
+                    )
+                ],
+                vol.Optional("triggers"): list,
+                vol.Optional("critical"): vol.Any(None, cv.boolean),
+                vol.Optional("buttons"): vol.Any(
+                    None, [vol.In(const.NOTIFICATION_BUTTONS)]
+                ),
+            }
+        ),
+    )
+    async_register_command(
+        hass,
         "alarmo_plus/sirens_save",
         websocket_save_siren,
         websocket_api.BASE_COMMAND_MESSAGE_SCHEMA.extend(
@@ -1386,6 +1449,9 @@ async def async_register_websockets(hass):
                             ]
                         )
                     ],
+                ),
+                vol.Optional("green_transitions"): vol.All(
+                    cv.ensure_list, [vol.Match(r"^[a-z_]+>[a-z_]+$")]
                 ),
                 vol.Optional("green_flashes"): vol.All(
                     vol.Coerce(int), vol.Range(min=1, max=20)

@@ -61,11 +61,19 @@ class SirenDriver:
     async def async_sound(self, hass, siren: dict, on: bool, volume, call) -> None:
         """Sound the siren, or stop it (volume in %, None: its own)."""
 
-    def reacts_to(self, siren: dict, old: str, new: str) -> bool:
-        """Whether a change of the alarm calls for async_state."""
+    def reacts_to(
+        self, siren: dict, old: str, new: str, transition: str | None = None
+    ) -> bool:
+        """Whether a change of the alarm calls for async_state.
+
+        transition: "from>to" between two settled states (the exit and entry
+        delays left out, an arming counted with the mode it goes to).
+        """
         return False
 
-    async def async_state(self, hass, siren: dict, old: str, new: str, call) -> None:
+    async def async_state(
+        self, hass, siren: dict, old: str, new: str, call, transition=None
+    ) -> None:
         """The alarm of its area changed state (green light...)."""
 
     async def async_night(
@@ -132,7 +140,9 @@ class RingOutdoorSiren(SirenDriver):
         # logo: off, on, or on at night only (sun below the horizon)
         "logo": "off",
         "logo_brightness": 30,
-        # green light: flashes when the alarm goes into one of these states
+        # green light: flashes for these changes ("disarmed>armed_away": from
+        # the start of the exit delay), or when the alarm goes into these states
+        "green_transitions": [],
         "green_states": [],
         "green_flashes": 3,
         # the area whose alarm changes flash the green light (None: the master)
@@ -193,13 +203,15 @@ class RingOutdoorSiren(SirenDriver):
         """Alarm indicator: sound and red light together."""
         await self._set(siren, self.sound_objects(on, volume), call)
 
-    def reacts_to(self, siren: dict, old: str, new: str) -> bool:
-        """The alarm went into a state chosen for the green light."""
+    def reacts_to(self, siren, old, new, transition=None) -> bool:
+        """A change chosen for the green light, or a state chosen for it."""
+        if transition and transition in (siren.get("green_transitions") or []):
+            return True
         return new != old and new in (siren.get("green_states") or [])
 
-    async def async_state(self, hass, siren, old, new, call) -> None:
-        """Flash the green light when the alarm goes into a chosen state."""
-        if self.reacts_to(siren, old, new):
+    async def async_state(self, hass, siren, old, new, call, transition=None) -> None:
+        """Flash the green light for a chosen change of the alarm."""
+        if self.reacts_to(siren, old, new, transition):
             await self._set(
                 siren, self.green_objects(siren.get("green_flashes") or 3), call
             )

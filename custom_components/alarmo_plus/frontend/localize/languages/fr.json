@@ -1530,11 +1530,11 @@
       },
       "max_minutes": {
         "heading": "Durée maximale (minutes)",
-        "description": "Arrête les sirènes au bout de ce temps même si l'alarme est toujours déclenchée. 0 : elles sonnent jusqu'à l'arrêt de l'alarme. Pour une sirène extérieure, la réglementation limite souvent la durée (3 minutes en France)."
+        "description": "Arrête les sirènes au bout de ce temps même si l'alarme est toujours déclenchée. 0 : elles sonnent jusqu'à l'arrêt de l'alarme. Pour une sirène extérieure, la réglementation limite souvent la durée (3 minutes en France). Chaque sirène peut avoir la sienne dans son formulaire."
       },
       "volume": {
         "heading": "Volume (%)",
-        "description": "Pour les sirènes qui permettent de régler le volume. Vide : le réglage de la sirène.",
+        "description": "Pour les sirènes qui permettent de régler le volume. Vide : le réglage de la sirène. Chaque sirène peut avoir le sien dans son formulaire.",
         "default": "Réglage de la sirène"
       },
       "actions": {
@@ -1638,8 +1638,8 @@
           "description": "La luminosité du logo quand il est allumé."
         },
         "green_states": {
-          "heading": "Lumière verte",
-          "description": "La lumière verte clignote quand l'alarme passe dans un de ces états, par exemple au début du délai de sortie (armement absent) et au désarmement. Vide : jamais.",
+          "heading": "Lumière verte : à chaque passage à l'état",
+          "description": "Ou la lumière verte clignote chaque fois que l'alarme arrive dans un de ces états, d'où qu'elle vienne. Vide : jamais.",
           "states": {
             "arming": "Délai de sortie (armement en cours)",
             "armed_away": "Armée absent",
@@ -1679,8 +1679,17 @@
           "description": "Arrête cette sirène au bout de ce temps, même si l'alarme est toujours déclenchée ; les autres continuent selon leur propre durée. Vide : la durée générale de la page. 0 : jusqu'à l'arrêt de l'alarme.",
           "default": "Générale : {minutes} min",
           "no_limit": "Générale : jusqu'à l'arrêt"
+        },
+        "green_transitions": {
+          "heading": "Lumière verte : passages",
+          "description": "La lumière verte clignote quand l'alarme passe d'un état à l'autre, par exemple de désarmée à armée absent (dès le début du délai de sortie) et d'armée absent à désarmée. Les délais de sortie et d'entrée ne comptent pas comme un état."
         }
-      }
+      },
+      "tabs": {
+        "sirens": "Sirènes",
+        "settings": "Réglages"
+      },
+      "settings_heading": "Réglages communs"
     },
     "notifications": {
       "title": "Notifications"

@@ -11,6 +11,18 @@ utilisateurs, les plus récents d'abord, depuis la création du fork le 2026-12-
 ## 2027-01-02
 
 ### Added / Ajouté
+- **Ring siren green light on changes / lumière verte sur les passages**: the green
+  light can flash for chosen changes only, e.g. disarmed → armed away (from the start
+  of the exit delay) and armed away → disarmed; the exit and entry delays do not count
+  as a state. Flashing on each arrival in a state stays possible. The entity and device
+  lists of the siren form can be searched by typing. /
+  La lumière verte peut clignoter seulement pour les passages choisis (désarmée → absent
+  dès le délai de sortie, absent → désarmée…) ; recherche en tapant dans les listes
+  d'entités et d'appareils.
+- **Sirens: two tabs / sirènes : deux onglets**: Sirens (the list, the status and the
+  tests) and Settings (what they share). / Sirènes (liste, état, tests) et Réglages
+  (réglages communs).
+
 - **Sirens: own duration, name by default / sirènes : durée propre, nom par défaut**:
   each siren can have its own longest sound (empty: the one of the page, 0: until the
   alarm stops) besides its own volume; the others go on until their own end. The name
@@ -65,6 +77,13 @@ utilisateurs, les plus récents d'abord, depuis la création du fork le 2026-12-
 - The Codes menu entry is now Codes/Keypads, with a Codes and users tab.
 
 ### Fixed / Corrigé
+- **Notifications**: the Test button sends the notification exactly as a trigger does
+  (critical only when chosen, buttons), and says which target refused it and why. A
+  value left empty (e.g. `data:` with nothing under it) no longer makes Home Assistant
+  refuse the notification ("not a valid option at 'data'. Got None"). /
+  Le bouton Essai envoie la notification comme un vrai déclenchement (critique seulement
+  si coché, boutons) et dit quelle cible l'a refusée ; une valeur laissée vide ne fait
+  plus échouer la notification.
 - **Back button / bouton Précédent**: opening a form, a detail page or a tab is now a
   step of the browser history, so "back" returns to the list and to the tab one was on
   instead of leaving the panel; the tab shown is kept in the address (`?tab=`).

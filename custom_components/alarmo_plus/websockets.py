@@ -679,6 +679,15 @@ def websocket_get_sensor_activity(hass, connection, msg):
 
 
 @require_panel_access
+@callback
+def websocket_get_device_activity(hass, connection, msg):
+    """Publish the changes of the keypads and sirens per window of the last days."""
+    connection.send_result(
+        msg["id"], hass.data[const.DOMAIN]["health"].device_activity.results()
+    )
+
+
+@require_panel_access
 @websocket_api.async_response
 async def websocket_get_sensor_pulses(hass, connection, msg):
     """When each sensor was open and the states of the alarm, from the history."""
@@ -1296,6 +1305,14 @@ async def async_register_websockets(hass):
         websocket_get_sensor_activity,
         websocket_api.BASE_COMMAND_MESSAGE_SCHEMA.extend(
             {vol.Required("type"): "alarmo_plus/sensor_activity"}
+        ),
+    )
+    async_register_command(
+        hass,
+        "alarmo_plus/device_activity",
+        websocket_get_device_activity,
+        websocket_api.BASE_COMMAND_MESSAGE_SCHEMA.extend(
+            {vol.Required("type"): "alarmo_plus/device_activity"}
         ),
     )
     async_register_command(

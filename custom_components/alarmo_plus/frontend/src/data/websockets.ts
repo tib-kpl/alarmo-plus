@@ -165,6 +165,16 @@ export interface SensorActivity {
 export const fetchSensorActivity = (hass: HomeAssistant): Promise<SensorActivity> =>
   hass.callWS({ type: 'alarmo_plus/sensor_activity' });
 
+export interface DeviceActivity {
+  start: number;
+  window: number;
+  keypads: Dictionary<{ strip: (number | null)[] }>;
+  sirens: Dictionary<{ strip: (number | null)[] }>;
+}
+
+export const fetchDeviceActivity = (hass: HomeAssistant): Promise<DeviceActivity> =>
+  hass.callWS({ type: 'alarmo_plus/device_activity' });
+
 export type HealthLevel = 'now' | 'daily' | 'off';
 export const HEALTH_KINDS = ['failed', 'check', 'battery'] as const;
 

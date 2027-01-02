@@ -22,7 +22,7 @@ from homeassistant.helpers.dispatcher import (
 
 from . import const
 from .rhythm import BUCKET_SECONDS, RhythmTracker
-from .activity import ActivityTracker
+from .activity import ActivityTracker, DeviceActivityTracker
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -71,11 +71,14 @@ class SensorHealthMonitor:
         self._unsubs: list = []
         self.rhythm = RhythmTracker(hass)
         self.activity = ActivityTracker(hass, self.rhythm)
+        # changes of the keypads and sirens, charted in their lists
+        self.device_activity = DeviceActivityTracker(hass, self.rhythm)
 
     async def async_load(self) -> None:
         """Load the learned reporting rhythms."""
         await self.rhythm.async_load()
         await self.activity.async_load()
+        await self.device_activity.async_load()
 
     @property
     def rhythm_enabled(self) -> bool:
@@ -98,6 +101,7 @@ class SensorHealthMonitor:
         )
         self.rhythm.async_start()
         self.activity.async_start()
+        self.device_activity.async_start()
         self._async_refresh()
 
     @callback
@@ -105,6 +109,7 @@ class SensorHealthMonitor:
         """Stop the evaluation."""
         self.rhythm.async_stop()
         self.activity.async_stop()
+        self.device_activity.async_stop()
         while self._unsubs:
             self._unsubs.pop()()
 

@@ -11,6 +11,14 @@ utilisateurs, les plus récents d'abord, depuis la création du fork le 2026-12-
 ## 2027-01-02
 
 ### Added / Ajouté
+- **Activity of keypads and sirens / activité des pavés et sirènes**: their lists get
+  an Activity column, like the sensors: the changes of the device per two hours over
+  the last seven days (its states that change, keys pressed), read from the history
+  for the past days. Settings, diagnostics and readings (battery, signal) are left
+  out. / leurs listes ont une colonne Activité, comme les capteurs : les changements
+  de l'appareil par tranche de deux heures sur sept jours (ses états qui changent,
+  les touches appuyées), repris de l'historique pour les jours passés. Réglages,
+  diagnostics et mesures (batterie, signal) ne comptent pas.
 - **Zigbee sirens / sirènes Zigbee**: new model that drives each Zigbee siren by what
   it can do. Zigbee2MQTT describes each device (bridge/devices) and only sirens are
   offered, with only their own settings: "IAS WD" sirens (frient/Develco, Heiman,

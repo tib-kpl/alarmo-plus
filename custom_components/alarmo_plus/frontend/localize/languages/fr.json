@@ -8,7 +8,16 @@
       "armed_vacation": "Vacances"
     },
     "enabled": "Actif",
-    "disabled": "Inactif"
+    "disabled": "Inactif",
+    "device_activity": {
+      "title": "Activité",
+      "label": "Changements de l'appareil par tranche de deux heures sur les sept derniers jours",
+      "total": "{count} en 7 jours",
+      "count": "{count} changement(s)",
+      "none": "aucun changement",
+      "nothing_yet": "aucun changement pour l'instant",
+      "no_data": "pas de données (Home Assistant était arrêté)"
+    }
   },
   "components": {
     "time_picker": {

@@ -13,7 +13,8 @@ import { AlarmoArea, AlarmoConfig, Dictionary, HomeAssistant } from '../../types
 import { exportPath, Path, openSubpage, closeSubpage } from '../../common/navigation';
 import { Option } from '../../components/alarmo-select';
 import { TableColumn } from '../../components/alarmo-table';
-import { fetchAreas, fetchConfig } from '../../data/websockets';
+import { DeviceActivity, fetchAreas, fetchConfig, fetchDeviceActivity } from '../../data/websockets';
+import { ACTIVITY_REFRESH, deviceActivityStrip } from '../../common/device-activity';
 import {
   DEFAULT_KEYPAD,
   fetchKeypads,
@@ -63,6 +64,7 @@ export class AlarmViewKeypads extends SubscribeMixin(LitElement) {
 
   private async _fetchData(): Promise<void> {
     if (!this.hass) return;
+    this._fetchActivity();
     try {
       const [data, areas, config] = await Promise.all([
         fetchKeypads(this.hass),
@@ -77,6 +79,30 @@ export class AlarmViewKeypads extends SubscribeMixin(LitElement) {
       // unknown_command: the panel was updated but Home Assistant not restarted yet
       this.loadError =
         e?.code == 'unknown_command' ? t(this.hass, 'errors.restart') : `${t(this.hass, 'errors.load')} ${e?.message || e}`;
+    }
+  }
+
+  @property() activity?: DeviceActivity;
+
+  private _activityTimer?: number;
+
+  connectedCallback() {
+    super.connectedCallback();
+    // the devices keep changing: the charts are read again every few minutes
+    this._activityTimer = window.setInterval(() => this._fetchActivity(), ACTIVITY_REFRESH);
+  }
+
+  disconnectedCallback() {
+    super.disconnectedCallback();
+    window.clearInterval(this._activityTimer);
+  }
+
+  private async _fetchActivity(): Promise<void> {
+    if (!this.hass) return;
+    try {
+      this.activity = await fetchDeviceActivity(this.hass);
+    } catch (_e) {
+      this.activity = undefined; // an older Home Assistant side: no chart
     }
   }
 
@@ -100,6 +126,9 @@ export class AlarmViewKeypads extends SubscribeMixin(LitElement) {
         renderer: (row: any) => html`
           <span class="${row.enabled ? '' : 'disabled'}">${row.name || t(hass, 'keypad')}</span>
           <span class="secondary">${t(hass, `models.${row.model}.name`)}</span>
+          ${this.narrow
+            ? html`<div style="margin-top: 4px">${deviceActivityStrip(hass, this.activity, 'keypads', row.id, row.enabled)}</div>`
+            : nothing}
         `,
       },
       area: {
@@ -122,6 +151,12 @@ export class AlarmViewKeypads extends SubscribeMixin(LitElement) {
             <span class="secondary">${new Date(last.at).toLocaleString()}</span>
           `;
         },
+      },
+      activity: {
+        title: localize('common.device_activity.title', hass.language),
+        width: '110px',
+        hide: this.narrow,
+        renderer: (row: any) => deviceActivityStrip(hass, this.activity, 'keypads', row.id, row.enabled),
       },
       enabled: {
         title: localize('common.enabled', hass.language),

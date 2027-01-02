@@ -8,7 +8,16 @@
       "armed_vacation": "Vacation"
     },
     "enabled": "Enabled",
-    "disabled": "Disabled"
+    "disabled": "Disabled",
+    "device_activity": {
+      "title": "Activity",
+      "label": "Changes of the device per window of two hours over the last seven days",
+      "total": "{count} in 7 days",
+      "count": "{count} change(s)",
+      "none": "no change",
+      "nothing_yet": "no change yet",
+      "no_data": "no data (Home Assistant was not running)"
+    }
   },
   "components": {
     "time_picker": {

@@ -15,7 +15,8 @@ import { AlarmoArea, AlarmoConfig, Dictionary, HomeAssistant } from '../../types
 import { closeSubpage, exportPath, openSubpage, Path } from '../../common/navigation';
 import { Option } from '../../components/alarmo-select';
 import { TableColumn } from '../../components/alarmo-table';
-import { fetchAreas, fetchConfig } from '../../data/websockets';
+import { DeviceActivity, fetchAreas, fetchConfig, fetchDeviceActivity } from '../../data/websockets';
+import { ACTIVITY_REFRESH, deviceActivityStrip } from '../../common/device-activity';
 import {
   FEATURE_TONES,
   fetchSirens,
@@ -83,6 +84,7 @@ export class AlarmViewSirens extends SubscribeMixin(LitElement) {
 
   private async _fetchData(): Promise<void> {
     if (!this.hass) return;
+    this._fetchActivity();
     const [config, areas, alarmoConfig] = await Promise.all([
       fetchSirens(this.hass),
       fetchAreas(this.hass),
@@ -95,6 +97,30 @@ export class AlarmViewSirens extends SubscribeMixin(LitElement) {
 
   private t(key: string) {
     return localize(`panels.sirens.${key}`, this.hass!.language);
+  }
+
+  @property() activity?: DeviceActivity;
+
+  private _activityTimer?: number;
+
+  connectedCallback() {
+    super.connectedCallback();
+    // the devices keep changing: the charts are read again every few minutes
+    this._activityTimer = window.setInterval(() => this._fetchActivity(), ACTIVITY_REFRESH);
+  }
+
+  disconnectedCallback() {
+    super.disconnectedCallback();
+    window.clearInterval(this._activityTimer);
+  }
+
+  private async _fetchActivity(): Promise<void> {
+    if (!this.hass) return;
+    try {
+      this.activity = await fetchDeviceActivity(this.hass);
+    } catch (_e) {
+      this.activity = undefined; // an older Home Assistant side: no chart
+    }
   }
 
   private card() {
@@ -132,7 +158,16 @@ export class AlarmViewSirens extends SubscribeMixin(LitElement) {
         renderer: (row: any) => html`
           <span class="${row.enabled ? '' : 'disabled'}">${sirenName(hass, row)}</span>
           <span class="secondary">${this.t(`models.${row.model}.name`)}${row.entity_id ? ` – ${row.entity_id}` : ''}</span>
+          ${this.narrow
+            ? html`<div style="margin-top: 4px">${deviceActivityStrip(hass, this.activity, 'sirens', row.id, row.enabled)}</div>`
+            : nothing}
         `,
+      },
+      activity: {
+        title: localize('common.device_activity.title', hass.language),
+        width: '110px',
+        hide: this.narrow,
+        renderer: (row: any) => deviceActivityStrip(hass, this.activity, 'sirens', row.id, row.enabled),
       },
       enabled: {
         title: localize('common.enabled', hass.language),

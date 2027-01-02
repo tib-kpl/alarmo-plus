@@ -299,7 +299,7 @@ def test_every_model_describes_itself():
 def test_devices_with_odd_identifiers_are_read():
     """Identifiers with three parts (some integrations) do not break the search."""
 
-    def device(identifiers, model="4AK1SZ"):
+    def device(identifiers, model="4AK1E9"):
         return SimpleNamespace(
             identifiers=identifiers,
             manufacturer="Ring",
@@ -313,6 +313,6 @@ def test_devices_with_odd_identifiers_are_read():
     assert not DRIVERS["ring_v2"].matches(odd)
     v1 = device({("zwave_js", "123-4"), ("zwave_js", "123-4-840:1:2:3")})
     assert DRIVERS["ring_v1"].matches(v1)
-    v2 = device({("zwave_js", "123-5")}, model="4AK1E9")
+    v2 = device({("zwave_js", "123-5")}, model="4AK1SZ")
     assert DRIVERS["ring_v2"].matches(v2)
     assert not DRIVERS["ring_v1"].matches(v2)

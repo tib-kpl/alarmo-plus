@@ -104,7 +104,7 @@ class RingKeypad(KeypadDriver):
 
 
 class RingKeypadV1(RingKeypad):
-    """Ring Alarm keypad, 1st generation (4AK1SZ): one number per display."""
+    """Ring Alarm keypad, 1st generation (4AK1E9, 4AK1S7): one number per display."""
 
     model = "ring_v1"
     options = ("force_arm", "panic_trigger")
@@ -123,9 +123,11 @@ class RingKeypadV1(RingKeypad):
     ENTRY: ClassVar[dict] = {15: 22, 30: 38, 45: 54, 60: 70}
 
     def matches(self, device) -> bool:
-        """The 1st generation names itself 4AK1SZ."""
+        """The 1st generation names itself 4AK1E9 or 4AK1S7 (4AK1SZ is the 2nd)."""
         text = _device_text(device)
-        return self.is_ring_keypad(device) and ("4ak1sz" in text or "1st" in text)
+        return self.is_ring_keypad(device) and any(
+            mark in text for mark in ("4ak1e9", "4ak1s7", "1st")
+        )
 
     @staticmethod
     def nearest(table: dict[int, int], seconds: int) -> int:
@@ -146,7 +148,7 @@ class RingKeypadV1(RingKeypad):
 
 
 class RingKeypadV2(RingKeypad):
-    """Ring Alarm keypad, 2nd generation: indicator and property per display."""
+    """Ring Alarm keypad, 2nd generation (4AK1SZ): indicator and property each."""
 
     model = "ring_v2"
     options = ("force_arm", "panic_trigger")

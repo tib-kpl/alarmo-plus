@@ -38,6 +38,9 @@ utilisateurs, les plus récents d'abord, depuis la création du fork le 2026-12-
 - Keypads tab empty on some installations: the search for keypads stopped on devices
   whose identifiers have more than two parts. The tab now says when Home Assistant must
   be restarted after an update, instead of staying empty.
+- **Ring keypad generations / générations des pavés Ring**: the two generations were
+  swapped. 4AK1SZ is the 2nd generation; the 1st is 4AK1E9 or 4AK1S7. A keypad already
+  saved keeps its model: check the Model field in its form.
 
 ## 2027-01-01
 

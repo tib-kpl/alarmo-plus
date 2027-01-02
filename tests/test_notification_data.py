@@ -31,3 +31,31 @@ def test_critical_only_when_wanted():
     # not the Companion app: nothing added
     other = prepare_notification(TRIGGER, "notify", "telegram", data, "fr")
     assert other == {"message": "m"}
+
+
+def test_unchecked_box_wins_over_the_yaml():
+    """A critical sound written in the data is taken away when the box is off."""
+    written = {
+        "message": "m",
+        "title": "t",
+        "data": {"push": {"sound": {"name": "default", "critical": 1, "volume": 1}}},
+    }
+    plain = prepare_notification(
+        {**TRIGGER, "critical": False}, "notify", "mobile_app_x", written, "fr"
+    )
+    assert plain == {
+        "message": "m",
+        "title": "t",
+        "data": {"push": {"sound": "default"}},
+    }
+    # other things written are kept
+    written["data"]["url"] = "/lovelace/alarm"
+    written["data"]["channel"] = "alarm_stream"
+    plain = prepare_notification(
+        {**TRIGGER, "critical": False}, "notify", "mobile_app_x", written, "fr"
+    )
+    assert plain["data"] == {"push": {"sound": "default"}, "url": "/lovelace/alarm"}
+    # checked: critical, the written sound kept
+    critical = prepare_notification(TRIGGER, "notify", "mobile_app_x", written, "fr")
+    assert critical["data"]["push"]["sound"]["critical"] == 1
+    assert critical["data"]["push"]["interruption-level"] == "critical"

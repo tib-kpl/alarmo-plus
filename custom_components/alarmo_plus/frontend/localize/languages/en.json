@@ -812,7 +812,7 @@
             },
             "critical": {
               "heading": "Critical notification",
-              "description": "Sounds even when the phone is in Do Not Disturb. On iPhone, allow critical alerts for the Home Assistant app first. On by default for a trigger."
+              "description": "Sounds even when the phone is in Do Not Disturb. On iPhone, allow critical alerts for the Home Assistant app first. On by default for a trigger. The box decides: unchecked, a critical sound written in the code editor is taken away too."
             },
             "buttons": {
               "heading": "Buttons",

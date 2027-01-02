@@ -302,7 +302,7 @@ export class NotificationEditorCard extends LitElement {
                         </span>
                         <ha-switch
                           .checked=${this._critical()}
-                          @change=${(ev: Event) => (this.config = { ...this.config, critical: (ev.target as HTMLInputElement).checked })}
+                          @change=${(ev: Event) => this._setCritical((ev.target as HTMLInputElement).checked)}
                         ></ha-switch>
                       </alarmo-settings-row>
                     `
@@ -649,6 +649,46 @@ export class NotificationEditorCard extends LitElement {
     Object.assign(actionConfig, { [0]: { ...config, ...omit(actionConfig[0], 'service', 'entity_id') } });
     this.config = { ...this.config, actions: actionConfig };
     if (Object.keys(this.errors).includes('service') || Object.keys(this.errors).includes('entity')) this._validateConfig();
+  }
+
+  /**
+   * The box writes in the code of the notification too: checked, the critical
+   * sound of the Companion app; unchecked, whatever makes it critical is taken away.
+   */
+  private _setCritical(on: boolean) {
+    const action = this.config.actions[0];
+    let config = { ...this.config, critical: on };
+    if ((action.service || '').startsWith('notify.mobile_app_')) {
+      const data: Record<string, any> = { ...(action.data || {}) };
+      const inner: Record<string, any> = isObject(data.data) ? { ...data.data } : {};
+      const push: Record<string, any> = isObject(inner.push) ? { ...inner.push } : {};
+      const sound: Record<string, any> = isObject(push.sound)
+        ? { ...push.sound }
+        : { name: typeof push.sound == 'string' ? push.sound : 'default' };
+      if (on) {
+        push['interruption-level'] = 'critical';
+        push.sound = { ...sound, critical: 1, volume: 1 };
+      } else {
+        if (push['interruption-level'] == 'critical') delete push['interruption-level'];
+        delete sound.critical;
+        delete sound.volume;
+        if (Object.keys(sound).length > 1) push.sound = sound;
+        else if (sound.name && sound.name != 'default') push.sound = sound.name;
+        else delete push.sound;
+        if (inner.channel == 'alarm_stream') delete inner.channel;
+      }
+      if (Object.keys(push).length) inner.push = push;
+      else delete inner.push;
+      if (Object.keys(inner).length) data.data = inner;
+      else delete data.data;
+      const updated = { ...action, data };
+      const [, ...others] = this.config.actions;
+      config = { ...config, actions: [updated, ...others] };
+      // the code editor shows it at once
+      const editor = this.shadowRoot?.querySelector('ha-yaml-editor') as any;
+      editor?.setValue?.(updated);
+    }
+    this.config = config;
   }
 
   // critical unless switched off, by default when the notification is about a trigger

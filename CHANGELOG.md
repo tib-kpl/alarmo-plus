@@ -77,6 +77,12 @@ utilisateurs, les plus récents d'abord, depuis la création du fork le 2026-12-
 - The Codes menu entry is now Codes/Keypads, with a Codes and users tab.
 
 ### Fixed / Corrigé
+- **Critical box decides / la case « critique » décide**: unchecked, a critical sound
+  or level written in the code editor of the notification is taken away too (iOS
+  `critical`, Android alarm channel); checked, it is added as before. The box also
+  writes it in the code editor (the critical sound appears or goes away). /
+  Décochée, un son critique écrit dans l'éditeur de code est retiré aussi ; la case
+  modifie directement le YAML de la notification.
 - **Notifications**: the Test button sends the notification exactly as a trigger does
   (critical only when chosen, buttons), and says which target refused it and why. A
   value left empty (e.g. `data:` with nothing under it) no longer makes Home Assistant

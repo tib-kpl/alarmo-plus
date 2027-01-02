@@ -119,6 +119,37 @@ def with_critical(service_data: dict) -> dict:
     return {**service_data, "data": data}
 
 
+def without_critical(service_data: dict) -> dict:
+    """Take away what makes a Companion app notification critical.
+
+    The box of the notification decides: unchecked, a critical sound or level
+    written in its data is left out too (iOS), and so is the alarm channel
+    (Android).
+    """
+    data = service_data.get("data")
+    if not isinstance(data, dict):
+        return service_data
+    data = dict(data)
+    push = data.get("push")
+    if isinstance(push, dict):
+        push = dict(push)
+        if push.get("interruption-level") == "critical":
+            del push["interruption-level"]
+        sound = push.get("sound")
+        if isinstance(sound, dict):
+            sound = {k: v for k, v in sound.items() if k not in ("critical", "volume")}
+            push["sound"] = sound.get("name", "default") if len(sound) <= 1 else sound
+        if push:
+            data["push"] = push
+        else:
+            del data["push"]
+    if data.get("channel") == "alarm_stream":
+        del data["channel"]
+    if data:
+        return {**service_data, "data": data}
+    return {k: v for k, v in service_data.items() if k != "data"}
+
+
 def with_buttons(service_data: dict, buttons: list | None, language: str) -> dict:
     """Add the chosen buttons under a Companion app notification.
 
@@ -170,6 +201,8 @@ def prepare_notification(
     ):
         if is_critical(config):
             service_data = with_critical(service_data)
+        else:
+            service_data = without_critical(service_data)
         service_data = with_buttons(service_data, config.get("buttons"), language)
     return service_data
 

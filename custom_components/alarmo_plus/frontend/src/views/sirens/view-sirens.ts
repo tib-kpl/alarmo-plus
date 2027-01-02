@@ -42,9 +42,10 @@ const tr = (hass: HomeAssistant, key: string): string => {
   }
 };
 
-const sirenOptions = (hass: HomeAssistant): Option[] =>
+/** The entities that can be a siren, except those another siren already uses. */
+const sirenOptions = (hass: HomeAssistant, used: string[] = []): Option[] =>
   Object.keys(hass.states)
-    .filter(id => SIREN_DOMAINS.includes(id.split('.')[0]))
+    .filter(id => SIREN_DOMAINS.includes(id.split('.')[0]) && !used.includes(id))
     .map(id => ({
       value: id,
       name: hass.states[id].attributes.friendly_name || id,
@@ -463,10 +464,19 @@ export class SirenEditorCard extends LitElement {
     }
   }
 
+  /** The entities or devices the other sirens already use. */
+  private usedBy(key: 'entity_id' | 'device_id'): string[] {
+    return this.config.sirens
+      .filter(s => s.id != this.item?.id)
+      .map(s => s[key])
+      .filter(Boolean);
+  }
+
   private deviceOptions(): Option[] {
     const model = this.siren!.model;
+    const used = this.usedBy('device_id');
     const devices: Option[] = (this.config.available || [])
-      .filter(d => d.model == model)
+      .filter(d => d.model == model && !used.includes(d.device_id))
       .map(d => ({ value: d.device_id, name: d.name, description: this.t(`models.${d.model}.name`) }));
     const current = this.siren!;
     if (current.device_id && !devices.find(d => d.value == current.device_id)) {
@@ -656,7 +666,7 @@ export class SirenEditorCard extends LitElement {
                 <span slot="description">${this.t('editor.entity.description')}</span>
                 <alarmo-select
                   .hass=${this.hass}
-                  .items=${sirenOptions(this.hass)}
+                  .items=${sirenOptions(this.hass, this.usedBy('entity_id'))}
                   .value=${siren.entity_id}
                   showSearch
                   label=${this.t('editor.entity.heading')}

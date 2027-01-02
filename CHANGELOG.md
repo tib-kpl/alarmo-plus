@@ -11,6 +11,9 @@ utilisateurs, les plus récents d'abord, depuis la création du fork le 2026-12-
 ## 2027-01-02
 
 ### Added / Ajouté
+- **Siren form / formulaire de sirène**: the entities and devices another siren already
+  uses are no longer offered. / Les entités et appareils déjà utilisés par une autre
+  sirène ne sont plus proposés.
 - **Ring siren green light on changes / lumière verte sur les passages**: the green
   light can flash for chosen changes only, e.g. disarmed → armed away (from the start
   of the exit delay) and armed away → disarmed; the exit and entry delays do not count

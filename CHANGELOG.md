@@ -77,6 +77,12 @@ utilisateurs, les plus récents d'abord, depuis la création du fork le 2026-12-
 - The Codes menu entry is now Codes/Keypads, with a Codes and users tab.
 
 ### Fixed / Corrigé
+- **Extra notification targets / cibles supplémentaires**: a notify entity (called
+  with `notify.send_message`, e.g. a tablet) now gets only the message and title; the
+  data written for the phone of the same notification made it refuse the notification
+  ("not a valid option at 'data'"). /
+  Une entité de notification en cible supplémentaire ne reçoit plus que le titre et le
+  message ; le `data:` du téléphone la faisait échouer.
 - **Critical box decides / la case « critique » décide**: unchecked, a critical sound
   or level written in the code editor of the notification is taken away too (iOS
   `critical`, Android alarm channel); checked, it is added as before. The box also

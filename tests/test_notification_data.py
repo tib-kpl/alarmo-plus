@@ -59,3 +59,20 @@ def test_unchecked_box_wins_over_the_yaml():
     critical = prepare_notification(TRIGGER, "notify", "mobile_app_x", written, "fr")
     assert critical["data"]["push"]["sound"]["critical"] == 1
     assert critical["data"]["push"]["interruption-level"] == "critical"
+
+
+def test_a_notify_entity_gets_only_the_message_and_title():
+    """notify.send_message refuses data: the phones' data is left out for it."""
+    sent = prepare_notification(
+        TRIGGER,
+        "notify",
+        "send_message",
+        {
+            "entity_id": "notify.ipad",
+            "message": "m",
+            "title": "t",
+            "data": {"push": {"sound": {"critical": 1}}},
+        },
+        "fr",
+    )
+    assert sent == {"entity_id": "notify.ipad", "message": "m", "title": "t"}

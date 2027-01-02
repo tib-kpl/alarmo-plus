@@ -196,6 +196,14 @@ def prepare_notification(
     The test of a notification goes through it too, so that it is the same.
     """
     service_data = without_empty(service_data)
+    if (domain, service) == ("notify", "send_message"):
+        # a notify entity takes a message and a title only: the data written
+        # for the phones of the same notification would make it refuse all
+        return {
+            key: value
+            for key, value in service_data.items()
+            if key in ("message", "title", "entity_id")
+        }
     if is_mobile_app_notify(domain, service) and (
         config.get(const.ATTR_TYPE) == const.ATTR_NOTIFICATION
     ):

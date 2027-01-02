@@ -38,7 +38,7 @@
       "title": "Accueil"
     },
     "general": {
-      "title": "Réglages",
+      "title": "Alarme",
       "cards": {
         "general": {
           "description": "Ce panneau définit les paramètres globaux de l'alarme.",
@@ -357,7 +357,7 @@
       },
       "tabs": {
         "home": "Accueil",
-        "general": "Alarme",
+        "general": "Général",
         "modes": "Modes",
         "areas": "Zones",
         "access": "Accès"
@@ -1271,7 +1271,7 @@
       },
       "tabs": {
         "status": "Capteurs",
-        "notifications": "Notifications",
+        "notifications": "Alertes",
         "settings": "Réglages",
         "how": "Fonctionnement",
         "config": "Configuration"

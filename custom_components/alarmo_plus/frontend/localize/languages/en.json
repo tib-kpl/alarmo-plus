@@ -38,7 +38,7 @@
       "title": "Home"
     },
     "general": {
-      "title": "Settings",
+      "title": "Alarm",
       "cards": {
         "general": {
           "description": "This panel defines some global settings for the alarm.",
@@ -357,7 +357,7 @@
       },
       "tabs": {
         "home": "Home",
-        "general": "Alarm",
+        "general": "General",
         "modes": "Modes",
         "areas": "Areas",
         "access": "Access"
@@ -1271,7 +1271,7 @@
       },
       "tabs": {
         "status": "Sensors",
-        "notifications": "Notifications",
+        "notifications": "Alerts",
         "settings": "Settings",
         "how": "How it works",
         "config": "Configuration"

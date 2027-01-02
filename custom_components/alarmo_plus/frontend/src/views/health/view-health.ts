@@ -109,7 +109,8 @@ export class AlarmViewHealth extends SubscribeMixin(LitElement) {
     );
     const count = (statuses: string[]) => items.filter(e => statuses.includes(e.status)).length;
 
-    const tabs = ['status', 'notifications', 'config', 'settings', 'how'];
+    // what says a problem first, then the alerts, the settings and how it works
+    const tabs = ['status', 'config', 'notifications', 'settings', 'how'];
 
     return html`
       <ha-card header="${this.t('heading')}">

@@ -77,6 +77,14 @@ utilisateurs, les plus récents d'abord, depuis la création du fork le 2026-12-
   for the time and duration.
 
 ### Changed / Modifié
+- **Menu order / ordre du menu**: Home, Alarm (was Settings), Sensors, Codes/Keypads,
+  Sirens, Indicators, Notifications, Actions, Presence simulation, Health: setting up,
+  then what happens from the most essential, then watching. Adding a sensor is a button
+  under the list instead of a tab; in Health, Configuration comes after Sensors and the
+  Notifications tab is now Alerts. /
+  Accueil, Alarme (ex-Réglages), Capteurs, Codes/Pavés, Sirènes, Voyants, Notifications,
+  Actions, Simulation de présence, Santé ; « Ajouter un capteur » devient un bouton ;
+  dans Santé, Configuration après Capteurs et l'onglet Notifications devient Alertes.
 - The Codes menu entry is now Codes/Keypads, with a Codes and users tab.
 
 ### Fixed / Corrigé

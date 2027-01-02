@@ -34,16 +34,17 @@ import {
 } from '@mdi/js';
 
 enum EMenuItems {
+  // home; setting up; what happens (most essential first); extra; watching
   Home = 'home',
   General = 'general',
   Sensors = 'sensors',
   Codes = 'codes',
-  Actions = 'actions',
-  Notifications = 'notifications',
-  Health = 'health',
-  Indicators = 'indicators',
   Sirens = 'sirens',
-  Presence = 'presence'
+  Indicators = 'indicators',
+  Notifications = 'notifications',
+  Actions = 'actions',
+  Presence = 'presence',
+  Health = 'health'
 }
 
 const MENU_ICONS: Record<EMenuItems, string> = {

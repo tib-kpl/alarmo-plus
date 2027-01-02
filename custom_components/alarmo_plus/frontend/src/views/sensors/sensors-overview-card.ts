@@ -21,7 +21,7 @@ import { commonStyle } from '../../styles';
 import { SubscribeMixin } from '../../subscribe-mixin';
 import { AlarmoArea, AlarmoSensor, Dictionary, EArmModes, HomeAssistant } from '../../types';
 import { getModesList, modesByArea } from '../../common/modes';
-import { exportPath, openSubpage } from '../../common/navigation';
+import { exportPath, openSubpage, showTab } from '../../common/navigation';
 
 import '../../components/alarmo-table';
 import '../../components/alarmo-activity-strip';
@@ -165,6 +165,11 @@ export class SensorsOverviewCard extends SubscribeMixin(LitElement) {
             ? localize('panels.sensors.cards.sensors.no_silent_items', this.hass.language)
             : localize('panels.sensors.cards.sensors.table.no_items', this.hass.language)}
         </alarmo-table>
+        <div class="card-actions">
+          <ha-button appearance="plain" @click=${() => showTab('add', 'normal')}>
+            ${localize('panels.sensors.tabs.add', this.hass.language)}
+          </ha-button>
+        </div>
       </ha-card>
       ${this.selection.length ? this.renderActionBar() : nothing}
     `;

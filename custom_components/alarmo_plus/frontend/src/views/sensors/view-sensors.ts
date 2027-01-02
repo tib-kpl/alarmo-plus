@@ -53,7 +53,8 @@ export class AlarmViewSensors extends LitElement {
       const selectedArea = this.path.filter?.area;
       const selectedMode = this.path.filter?.mode;
 
-      const tabs = ['normal', 'silent', 'add'];
+      // adding is a button under the list, not a tab
+      const tabs = ['normal', 'silent'];
 
       return html`
         <ha-tab-group @wa-tab-show=${(ev: CustomEvent) => showTab(ev.detail.name, 'normal')}>

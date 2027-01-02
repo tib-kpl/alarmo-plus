@@ -14,6 +14,7 @@ from datetime import timedelta
 from homeassistant.core import CoreState, HomeAssistant, callback
 from homeassistant.util import slugify
 from homeassistant.helpers import issue_registry as ir
+from homeassistant.helpers import device_registry as dr
 from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers.event import async_track_time_interval
 from homeassistant.helpers.dispatcher import async_dispatcher_connect
@@ -141,9 +142,18 @@ class _Check:
             config = sirens.config
             if config["enabled"] and not config["sirens"]:
                 self.add(LEVEL_WARNING, "sirens_none")
-            for entity_id in config["sirens"]:
-                if self.missing(entity_id):
-                    self.add(LEVEL_ERROR, "siren_missing", entity_id=entity_id)
+            registry = dr.async_get(self.hass)
+            for siren in config["sirens"]:
+                if siren.get("entity_id"):
+                    if self.missing(siren["entity_id"]):
+                        self.add(
+                            LEVEL_ERROR, "siren_missing", entity_id=siren["entity_id"]
+                        )
+                elif siren.get("device_id") and not registry.async_get(
+                    siren["device_id"]
+                ):
+                    name = siren.get("name") or siren["device_id"]
+                    self.add(LEVEL_ERROR, "siren_missing", entity_id=name)
 
 
 def async_check_config(hass: HomeAssistant) -> list[dict[str, Any]]:

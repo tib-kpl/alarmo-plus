@@ -89,6 +89,8 @@ def _manager(area, **keypad):
     manager._last_press = {}
     manager._force = {}
     manager.last_event = {}
+    manager._context = {}
+    manager._mqtt_unsubs = []
     return manager, hass, tasks, fired
 
 

@@ -36,6 +36,7 @@ export interface KeypadsData {
 export const KEYPAD_DISPLAYS = [
   'disarmed',
   'armed_home',
+  'armed_night',
   'armed_away',
   'arming',
   'pending',

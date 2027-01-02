@@ -11,6 +11,18 @@ utilisateurs, les plus récents d'abord, depuis la création du fork le 2026-12-
 ## 2027-01-02
 
 ### Added / Ajouté
+- **Sirens one by one / sirènes une par une** (Sirens page): each siren has its own
+  form, like the keypads, with the settings of its model. A generic siren is an entity
+  (siren, switch, input_boolean) with its own volume. The **Ring Alarm Outdoor Siren**
+  is driven directly over Z-Wave JS: its red light flashes with the sound when the
+  alarm triggers; its logo can be lit at night (sunset to sunrise) at a chosen
+  brightness, or always; its green light can flash when the alarm goes into chosen
+  states (e.g. exit delay and disarmed). Test buttons for the siren (at a low test
+  volume), the green light and the logo; a refused command is said. Sirens chosen
+  before are kept as generic sirens. /
+  Chaque sirène a son formulaire, comme les pavés. Générique : une entité avec son
+  volume. Ring Outdoor Siren : lumière rouge avec la sirène, logo la nuit à la
+  luminosité voulue, lumière verte aux changements d'état choisis, boutons de test.
 - **Keypads / pavés numériques** (menu Codes/Keypads, new Keypads tab): Ring Alarm
   keypads, 1st and 2nd generation (Z-Wave JS), without blueprint. As many keypads as
   wanted, each with its own form (device, model, area). The keys arm home or away and
@@ -25,6 +37,13 @@ utilisateurs, les plus récents d'abord, depuis la création du fork le 2026-12-
 - **Battery on phones / batterie sur téléphone** (Health table): the battery level is
   shown under the status when the screen is narrow.
 
+- **Zigbee keypads / pavés Zigbee** (Codes/Keypads): IAS ACE keypads (frient/Develco
+  KEPZB-110/KEYZB-110, Centralite 3400-D, Xfinity XHK1-UE/XHK1-TC), over Zigbee2MQTT
+  (keys and displays by MQTT, the reply carries the keypad's transaction) or ZHA (keys
+  from `zha_event`, the state copied to the ZHA alarm panel with its master code, the
+  countdowns and "sensors open" sent to the cluster). The night key arms the night mode
+  and night is shown. With ZHA, set your Alarmo code as ZHA master code and untick
+  "code required to arm" (ZHA answers the keypad first).
 - **Sensor activity on the home page / activité des capteurs sur l'accueil**: one line
   per sensor with a pulse at each detection (door opened, motion seen), over 24 h or
   7 days, read from the history; the alarm states above and the armed periods shaded

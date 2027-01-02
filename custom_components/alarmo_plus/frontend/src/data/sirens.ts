@@ -2,9 +2,37 @@ import { HomeAssistant } from '../types';
 
 export const SIREN_DOMAINS = ['siren', 'switch', 'input_boolean'];
 
+export type SirenTest = 'siren' | 'green' | 'logo';
+export type LogoMode = 'off' | 'on' | 'night';
+
+/** One siren: a generic one (an entity) or a device of a known model. */
+export interface SirenItem {
+  id?: string;
+  name: string;
+  model: string;
+  enabled: boolean;
+  entity_id: string;
+  device_id: string;
+  volume: number | null;
+  // Ring Alarm Outdoor Siren
+  test_volume?: number;
+  logo?: LogoMode;
+  logo_brightness?: number;
+  green_states?: string[];
+  green_flashes?: number;
+  area?: string | null;
+}
+
+export interface SirenModelInfo {
+  model: string;
+  uses_entity: boolean;
+  defaults: Partial<SirenItem>;
+  tests: SirenTest[];
+}
+
 export interface SirensConfig {
   enabled: boolean;
-  sirens: string[];
+  sirens: SirenItem[];
   areas: string[];
   max_minutes: number;
   volume: number | null;
@@ -12,7 +40,13 @@ export interface SirensConfig {
   active?: string[];
   reason?: 'alarm' | 'test' | null;
   last_event?: { action: string; reason: string; area: string | null; at: string } | null;
+  models?: SirenModelInfo[];
+  available?: { device_id: string; name: string; model: string }[];
+  night?: boolean;
 }
+
+/** The states of the alarm the green light can show. */
+export const GREEN_STATES = ['arming', 'armed_away', 'armed_home', 'armed_night', 'disarmed', 'pending', 'triggered'];
 
 export const fetchSirens = (hass: HomeAssistant): Promise<SirensConfig> =>
   hass.callWS({ type: 'alarmo_plus/sirens' });
@@ -22,3 +56,14 @@ export const saveSirens = (hass: HomeAssistant, config: Partial<SirensConfig>): 
 
 export const sirensAction = (hass: HomeAssistant, action: 'test' | 'stop'): Promise<{ result: string }> =>
   hass.callWS({ type: 'alarmo_plus/sirens_action', action });
+
+export const saveSiren = (hass: HomeAssistant, siren: SirenItem): Promise<{ id: string }> => {
+  const { id, ...rest } = siren;
+  return hass.callWS({ type: 'alarmo_plus/sirens_save', ...rest, ...(id ? { siren_id: id } : {}) });
+};
+
+export const removeSiren = (hass: HomeAssistant, id: string): Promise<void> =>
+  hass.callWS({ type: 'alarmo_plus/sirens_remove', siren_id: id });
+
+export const testSiren = (hass: HomeAssistant, id: string, what: SirenTest): Promise<{ result: string }> =>
+  hass.callWS({ type: 'alarmo_plus/sirens_action', action: `test_${what}`, siren_id: id });

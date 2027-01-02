@@ -1398,7 +1398,7 @@
     "keypads": {
       "title": "Pavés",
       "heading": "Pavés numériques",
-      "description": "Pavés reliés à l'alarme, sans blueprint : les touches arment (présent, absent) et désarment la zone choisie avec le code tapé, vérifié par Alarmo, et le pavé affiche l'état de l'alarme (désarmée, présent, absent, délai de sortie et d'entrée, alarme, code refusé, capteurs ouverts). Les modes nuit, vacances et personnalisé n'existent pas sur ces pavés et ne leur sont pas envoyés. Les touches d'appel à l'aide (feu, police, urgence médicale, panique) déclenchent l'événement alarmo_plus_keypad, utilisable dans une automatisation.",
+      "description": "Pavés reliés à l'alarme, sans blueprint : les touches arment (présent, absent, nuit sur les pavés Zigbee) et désarment la zone choisie avec le code tapé, vérifié par Alarmo, et le pavé affiche l'état de l'alarme (désarmée, présent, nuit, absent, délai de sortie et d'entrée, alarme, code refusé, capteurs ouverts). Les modes vacances et personnalisé n'existent pas sur ces pavés et ne leur sont pas envoyés. Les touches d'appel à l'aide (feu, police, urgence médicale, panique) déclenchent l'événement alarmo_plus_keypad, utilisable dans une automatisation.",
       "none_found": "Aucun pavé connu trouvé parmi vos appareils. Vous pouvez quand même en ajouter un et choisir son appareil une fois appairé.",
       "no_items": "Aucun pavé pour l'instant.",
       "add": "Ajouter un pavé",
@@ -1430,6 +1430,16 @@
         "ring_v2": {
           "name": "Ring Alarm Keypad, 2e génération",
           "panic": "La touche police (maintenue jusqu'à ce que les voyants s'éteignent) déclenche l'alarme tout de suite, en plus de l'événement. Feu et urgence médicale ne déclenchent que l'événement."
+        },
+        "z2m_ias": {
+          "name": "Pavé Zigbee via Zigbee2MQTT (frient/Develco, Centralite, Xfinity)",
+          "panic": "La touche d'urgence (SOS, panique) déclenche l'alarme tout de suite, en plus de l'événement. Feu ne déclenche que l'événement.",
+          "setup": "Les touches arrivent et l'état repart par MQTT, sur le sujet de l'appareil dans Zigbee2MQTT (zigbee2mqtt/<nom>), trouvé tout seul. Rien à régler dans Zigbee2MQTT."
+        },
+        "zha_ias": {
+          "name": "Pavé Zigbee via ZHA (frient/Develco, Centralite, Xfinity)",
+          "panic": "",
+          "setup": "ZHA répond d'abord lui-même au pavé avec son propre code maître. Dans les options de ZHA (Alarme) : mettez votre code Alarmo comme code maître, décochez « code requis pour armer » et augmentez le nombre d'essais. Alarmo Plus vérifie ensuite le code et corrige l'affichage."
         }
       },
       "area": {
@@ -1459,6 +1469,7 @@
       "displays": {
         "disarmed": "Désarmée",
         "armed_home": "Armée présent",
+        "armed_night": "Armée nuit",
         "armed_away": "Armée absent",
         "arming": "Délai de sortie (30 s)",
         "pending": "Délai d'entrée (30 s)",
@@ -1471,6 +1482,7 @@
         "disarm": "Désarmer",
         "arm_home": "Présent",
         "arm_away": "Absent",
+        "arm_night": "Nuit",
         "fire": "Feu",
         "police": "Police",
         "panic": "Panique",
@@ -1509,7 +1521,7 @@
       },
       "sirens": {
         "heading": "Sirènes",
-        "description": "Les sirènes à faire sonner. Vous pouvez aussi choisir des prises ou des interrupteurs (switch, input_boolean) : ils sont allumés puis éteints."
+        "description": "Chaque sirène a ses propres réglages selon son modèle. Une sirène générique est une entité (siren, prise, interrupteur, input_boolean) allumée puis éteinte ; une Ring Alarm Outdoor Siren fait aussi clignoter sa lumière rouge avec la sirène, allume son logo la nuit et peut faire clignoter sa lumière verte quand l'alarme change."
       },
       "areas": {
         "heading": "Zones",
@@ -1559,6 +1571,108 @@
           "max_duration": "durée maximale atteinte",
           "test_over": "fin du test",
           "manual": "arrêtées à la main"
+        }
+      },
+      "list": {
+        "heading": "Vos sirènes",
+        "name": "Sirène",
+        "none": "Aucune sirène pour l'instant.",
+        "add": "Ajouter une sirène"
+      },
+      "models": {
+        "generic": {
+          "name": "Sirène générique (entité)"
+        },
+        "ring_outdoor": {
+          "name": "Ring Alarm Outdoor Siren (Z-Wave)",
+          "setup": "La sirène parmi vos appareils Z-Wave JS. Pilotée directement (indicateurs Z-Wave) : son, lumière rouge, logo et lumière verte."
+        }
+      },
+      "editor": {
+        "edit": "Modifier la sirène",
+        "remove": "Supprimer",
+        "errors": {
+          "no_entity": "Choisissez l'entité de la sirène.",
+          "no_device": "Choisissez l'appareil de la sirène."
+        },
+        "model": {
+          "heading": "Modèle",
+          "description": "Chaque modèle se pilote à sa façon et a ses propres réglages."
+        },
+        "entity": {
+          "heading": "Entité",
+          "description": "La sirène, ou une prise ou un interrupteur (switch, input_boolean), allumé puis éteint."
+        },
+        "device": {
+          "heading": "Appareil",
+          "description": "La sirène parmi vos appareils."
+        },
+        "name": {
+          "heading": "Nom",
+          "description": "Vide : le nom de l'entité."
+        },
+        "enabled": {
+          "heading": "Activée",
+          "description": "Désactivée, elle ne sonne pas et n'affiche rien (logo, lumière verte)."
+        },
+        "volume": {
+          "heading": "Volume (%)",
+          "description": "Le volume quand l'alarme se déclenche. Vide : le volume général de la page (ou le réglage de la sirène).",
+          "default": "Volume général"
+        },
+        "test_volume": {
+          "heading": "Volume du test (%)",
+          "description": "Le volume du bouton de test, bas pour ne pas alerter les voisins."
+        },
+        "logo": {
+          "heading": "Logo",
+          "description": "Le logo lumineux de la sirène : éteint, allumé la nuit (du coucher au lever du soleil), ou toujours allumé.",
+          "modes": {
+            "off": "Éteint",
+            "night": "La nuit",
+            "on": "Toujours allumé"
+          }
+        },
+        "logo_brightness": {
+          "heading": "Luminosité du logo (%)",
+          "description": "La luminosité du logo quand il est allumé."
+        },
+        "green_states": {
+          "heading": "Lumière verte",
+          "description": "La lumière verte clignote quand l'alarme passe dans un de ces états, par exemple au début du délai de sortie (armement absent) et au désarmement. Vide : jamais.",
+          "states": {
+            "arming": "Délai de sortie (armement en cours)",
+            "armed_away": "Armée absent",
+            "armed_home": "Armée présent",
+            "armed_night": "Armée nuit",
+            "disarmed": "Désarmée",
+            "pending": "Délai d'entrée",
+            "triggered": "Alarme déclenchée"
+          }
+        },
+        "green_flashes": {
+          "heading": "Clignotements de la lumière verte",
+          "description": "Combien de fois elle clignote (une seconde chacun)."
+        },
+        "area": {
+          "heading": "Zone",
+          "description": "L'alarme dont les changements font clignoter la lumière verte.",
+          "master": "Toutes les zones (principale)"
+        },
+        "test": {
+          "heading": "Test",
+          "description": "Les réglages affichés sont enregistrés puis essayés. La sirène sonne 3 secondes au volume du test ; le logo reste allumé 10 secondes puis reprend son réglage.",
+          "save_first": "Enregistrez d'abord la sirène pour la tester.",
+          "siren": "Tester la sirène",
+          "green": "Tester la lumière verte",
+          "logo": "Tester le logo",
+          "results": {
+            "started": "Test lancé.",
+            "not_found": "Enregistrez d'abord la sirène.",
+            "not_supported": "Ce modèle n'a pas cette fonction.",
+            "alarm_active": "L'alarme fait déjà sonner les sirènes.",
+            "failed": "La sirène a refusé la commande (voir le journal de Home Assistant). Vérifiez qu'elle est joignable dans Z-Wave JS."
+          }
         }
       }
     },

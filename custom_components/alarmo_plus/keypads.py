@@ -1,10 +1,10 @@
-"""Keypads driven by Alarmo (Ring Alarm keypads, and more models to come).
+"""Keypads driven by Alarmo (Ring Alarm keypads, Zigbee keypads).
 
 Replaces the usual blueprints: the keys of each keypad arm and disarm its area
 (the code typed is checked by Alarmo), and the keypad shows the state of the
-area (disarmed, armed home, armed away, exit and entry delay with a countdown,
-alarm, code refused, sensors open). Only disarmed, home and away are shown: the
-other modes do not exist on these keypads.
+area (disarmed, armed home, night or away, exit and entry delay with a
+countdown, alarm, code refused, sensors open). Vacation and custom do not exist
+on these keypads; night only on the Zigbee ones.
 
 What is specific to a model (which events bring its keys, how its display is
 set) lives in keypad_drivers.py.
@@ -12,6 +12,7 @@ set) lives in keypad_drivers.py.
 
 from __future__ import annotations
 
+import json
 import time
 import logging
 from copy import deepcopy
@@ -45,10 +46,15 @@ FORCE_WINDOW = 15
 REPEAT_SECONDS = 1.0
 # after a start, the devices need a moment before the keypads listen
 RESEND_DELAY = 30
+# the context of a press (transaction of a Zigbee keypad) is answered this long
+CONTEXT_SECONDS = 10
+# a keypad that answered by itself (ZHA) is corrected after this time
+RESYNC_DELAY = 3
 
 STATES_SHOWN = (
     "disarmed",
     "armed_home",
+    "armed_night",
     "armed_away",
     "arming",
     "pending",
@@ -102,6 +108,9 @@ class KeypadManager:
         self._force: dict[str, tuple[str, Any, float]] = {}
         # what happened last on each keypad, for the panel
         self.last_event: dict[str, dict] = {}
+        # context of the last press per keypad (Zigbee transaction), with its time
+        self._context: dict[str, tuple[dict, float]] = {}
+        self._mqtt_unsubs: list = []
 
     async def async_load(self) -> None:
         """Load the configuration."""
@@ -143,6 +152,7 @@ class KeypadManager:
         self._cancel_resend = async_call_later(
             self.hass, RESEND_DELAY, self._async_resend_all
         )
+        self.hass.async_create_task(self._async_subscribe_mqtt())
 
     @callback
     def async_stop(self) -> None:
@@ -152,6 +162,7 @@ class KeypadManager:
             self._cancel_resend = None
         while self._unsubs:
             self._unsubs.pop()()
+        self._unsubscribe_mqtt()
 
     async def async_delete(self) -> None:
         """Remove the stored configuration."""
@@ -175,6 +186,7 @@ class KeypadManager:
             else:
                 self.keypads[index] = item
         self._changed()
+        self.hass.async_create_task(self._async_subscribe_mqtt())
         self.hass.async_create_task(self._async_show_state(item))
         return item["id"]
 
@@ -184,6 +196,7 @@ class KeypadManager:
         self.keypads = [k for k in self.keypads if k["id"] != keypad_id]
         self.last_event.pop(keypad_id, None)
         self._changed()
+        self.hass.async_create_task(self._async_subscribe_mqtt())
 
     def _changed(self) -> None:
         self._store.async_delay_save(self._data, SAVE_DELAY)
@@ -268,20 +281,16 @@ class KeypadManager:
             delay = None
         await self._async_send(keypad, display, delay)
 
-    async def _async_send(self, keypad: dict, display: str, delay=None) -> None:
+    async def _async_send(
+        self, keypad: dict, display: str, delay=None, context=None
+    ) -> None:
         if display not in DISPLAYS or not keypad["device_id"]:
             return
-        call = self.driver(keypad).display(display, keypad, delay)
-        if call is None:
-            return
-        domain, service, data = call
+        if context is None:
+            context = self._take_context(keypad)
         try:
-            await self.hass.services.async_call(
-                domain,
-                service,
-                data,
-                blocking=False,
-                target={"device_id": keypad["device_id"]},
+            await self.driver(keypad).async_display(
+                self.hass, keypad, display, delay, context
             )
         except Exception as err:  # a keypad must not break the alarm
             _LOGGER.warning(
@@ -300,6 +309,61 @@ class KeypadManager:
         await self._async_send(keypad, display, 30)
         return "sent"
 
+    def _take_context(self, keypad: dict) -> dict | None:
+        """The context of the last press, once, if it is recent."""
+        item = self._context.pop(keypad["id"], None)
+        if item and time.monotonic() - item[1] <= CONTEXT_SECONDS:
+            return item[0]
+        return None
+
+    # ------------------------------------------------------------ mqtt
+
+    def _unsubscribe_mqtt(self) -> None:
+        while self._mqtt_unsubs:
+            self._mqtt_unsubs.pop()()
+
+    async def _async_subscribe_mqtt(self) -> None:
+        """Listen to the MQTT topics of the keypads that send their keys by MQTT."""
+        self._unsubscribe_mqtt()
+        keypads = [k for k in self.keypads if k["enabled"] and self.driver(k).mqtt]
+        if not keypads or "mqtt" not in self.hass.config.components:
+            return
+        from homeassistant.components import mqtt  # noqa: PLC0415
+
+        registry = dr.async_get(self.hass)
+        for keypad in keypads:
+            driver = self.driver(keypad)
+            topic = driver.mqtt_topic(
+                self.hass, registry.async_get(keypad["device_id"])
+            )
+            if not topic:
+                continue
+            try:
+                self._mqtt_unsubs.append(
+                    await mqtt.async_subscribe(
+                        self.hass, topic, self._mqtt_handler(keypad["id"])
+                    )
+                )
+            except Exception as err:  # MQTT not ready: a keypad must not break
+                _LOGGER.warning("Could not listen to the keypad %s: %s", topic, err)
+
+    def _mqtt_handler(self, keypad_id: str):
+        @callback
+        def _message(msg) -> None:
+            if getattr(msg, "retain", False):
+                return  # an old state kept by the broker, not a press
+            keypad = next((k for k in self.keypads if k["id"] == keypad_id), None)
+            if keypad is None or not keypad["enabled"]:
+                return
+            try:
+                payload = json.loads(msg.payload)
+            except (TypeError, ValueError):
+                return
+            if isinstance(payload, dict):
+                self._async_press(keypad, self.driver(keypad).read_mqtt(payload))
+
+        return _message
+
     # ------------------------------------------------------------ keys
 
     @callback
@@ -309,9 +373,18 @@ class KeypadManager:
             if not keypad["enabled"] or keypad["device_id"] != device_id:
                 continue
             press = self.driver(keypad).read_key(event.event_type, event.data)
-            if press is None or self._is_repeat(keypad, *press):
-                continue
-            self.hass.async_create_task(self._async_handle(keypad, *press))
+            self._async_press(keypad, press)
+
+    @callback
+    def _async_press(self, keypad: dict, press: tuple | None) -> None:
+        if press is None:
+            return
+        key, code = press[0], press[1]
+        if self._is_repeat(keypad, key, code):
+            return
+        if len(press) > 2 and press[2]:
+            self._context[keypad["id"]] = (press[2], time.monotonic())
+        self.hass.async_create_task(self._async_handle(keypad, key, code))
 
     def _is_repeat(self, keypad: dict, key: str, code) -> bool:
         now = time.monotonic()
@@ -329,7 +402,7 @@ class KeypadManager:
         elif key == "cancel":
             self._force.pop(keypad["id"], None)
             self._record(keypad, key, "cancelled")
-        elif key in ("arm_away", "arm_home"):
+        elif key in ("arm_away", "arm_home", "arm_night"):
             await self._async_arm(keypad, entity, key.split("_")[1], code)
         elif key == "enter" and not code:
             force = self._pending_force(keypad)
@@ -366,12 +439,28 @@ class KeypadManager:
 
     async def _async_disarm(self, keypad: dict, entity, key: str, code) -> None:
         if str(entity.state) == "disarmed":
+            context = self._take_context(keypad)
+            if context is not None:
+                # a Zigbee keypad waits for an answer: "already disarmed"
+                await self._async_send(
+                    keypad, "disarmed", context={**context, "already": True}
+                )
             self._record(keypad, key, "already_disarmed")
         elif await entity.async_alarm_disarm(code):
             self._record(keypad, key, "disarmed")
         else:
-            await self._async_send(keypad, "invalid_code")
+            await self._async_refused(keypad, "invalid_code")
             self._record(keypad, key, "invalid_code")
+
+    async def _async_refused(self, keypad: dict, display: str) -> None:
+        """Show a refusal; a keypad that answered by itself is corrected after."""
+        await self._async_send(keypad, display)
+        if self.driver(keypad).resync_after_refusal:
+
+            async def _resync(_now) -> None:
+                await self._async_show_state(keypad)
+
+            async_call_later(self.hass, RESYNC_DELAY, _resync)
 
     async def _async_arm(self, keypad: dict, entity, mode: str, code) -> None:
         key = f"arm_{mode}"
@@ -387,14 +476,17 @@ class KeypadManager:
         if result.get("armed"):
             self._record(keypad, key, "forced" if again else reason or "ok")
         elif reason == "invalid_code":
-            await self._async_send(keypad, "invalid_code")
+            await self._async_refused(keypad, "invalid_code")
             self._record(keypad, key, reason)
         elif reason == "open_sensors":
             if keypad["force_arm"]:
                 self._force[keypad["id"]] = (mode, code, time.monotonic())
-            await self._async_send(keypad, "bypass")
+            await self._async_refused(keypad, "bypass")
             self._record(keypad, key, reason, result.get("sensors"))
         else:
+            # refused for another reason (mode not allowed...): show the state
+            self._take_context(keypad)
+            await self._async_show_state(keypad)
             self._record(keypad, key, reason or "refused")
 
     def _record(self, keypad: dict, key: str, result: str, sensors=None) -> None:

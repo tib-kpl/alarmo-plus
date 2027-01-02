@@ -246,6 +246,16 @@ export class KeypadEditorCard extends LitElement {
     return t(this.hass, key);
   }
 
+  /** Whether a text exists (a missing one comes back as its key). */
+  private hasText(key: string) {
+    try {
+      const text = this.t(key);
+      return typeof text == 'string' && !text.startsWith('panels.');
+    } catch (_e) {
+      return false;
+    }
+  }
+
   private set(changes: Partial<KeypadConfig>) {
     this.keypad = { ...this.keypad!, ...changes };
   }
@@ -385,7 +395,12 @@ export class KeypadEditorCard extends LitElement {
 
         <alarmo-settings-row .narrow=${this.narrow}>
           <span slot="heading">${this.t('model.heading')}</span>
-          <span slot="description">${this.t('model.description')}</span>
+          <span slot="description"
+            >${this.t('model.description')}
+            ${this.hasText(`models.${keypad.model}.setup`)
+        ? html`<br /><b>${this.t(`models.${keypad.model}.setup`)}</b>`
+        : nothing}</span
+          >
           <alarmo-select
             .hass=${this.hass}
             .items=${this.data.models.map(m => ({

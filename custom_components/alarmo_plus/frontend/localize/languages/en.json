@@ -1398,7 +1398,7 @@
     "keypads": {
       "title": "Keypads",
       "heading": "Keypads",
-      "description": "Keypads connected to the alarm, without blueprint: the keys arm (home, away) and disarm the chosen area with the code typed, checked by Alarmo, and the keypad shows the state of the alarm (disarmed, home, away, exit and entry delay, alarm, code refused, sensors open). The night, vacation and custom modes do not exist on these keypads and are not sent to them. The help keys (fire, police, medical, panic) fire the event alarmo_plus_keypad, usable in an automation.",
+      "description": "Keypads linked to the alarm, without blueprint: the keys arm (home, away, night on the Zigbee keypads) and disarm the chosen area with the code typed, checked by Alarmo, and the keypad shows the state of the alarm (disarmed, home, night, away, exit and entry delay, alarm, code refused, sensors open). Vacation and custom do not exist on these keypads and are not sent to them. The help keys (fire, police, medical, panic) fire the alarmo_plus_keypad event, usable in an automation.",
       "none_found": "No known keypad found among your devices. You can still add one and choose its device once it is paired.",
       "no_items": "No keypad yet.",
       "add": "Add a keypad",
@@ -1430,6 +1430,16 @@
         "ring_v2": {
           "name": "Ring Alarm Keypad, 2nd generation",
           "panic": "The police key (held until the lights go out) triggers the alarm right away, besides firing the event. Fire and medical only fire the event."
+        },
+        "z2m_ias": {
+          "name": "Zigbee keypad via Zigbee2MQTT (frient/Develco, Centralite, Xfinity)",
+          "panic": "The emergency key (SOS, panic) triggers the alarm at once, as well as the event. Fire only fires the event.",
+          "setup": "The keys come and the state goes back over MQTT, on the topic of the device in Zigbee2MQTT (zigbee2mqtt/<name>), found by itself. Nothing to set in Zigbee2MQTT."
+        },
+        "zha_ias": {
+          "name": "Zigbee keypad via ZHA (frient/Develco, Centralite, Xfinity)",
+          "panic": "",
+          "setup": "ZHA first answers the keypad by itself with its own master code. In the ZHA options (Alarm): set your Alarmo code as master code, untick \"code required to arm\" and raise the number of tries. Alarmo Plus then checks the code and corrects the display."
         }
       },
       "area": {
@@ -1459,6 +1469,7 @@
       "displays": {
         "disarmed": "Disarmed",
         "armed_home": "Armed home",
+        "armed_night": "Armed night",
         "armed_away": "Armed away",
         "arming": "Exit delay (30 s)",
         "pending": "Entry delay (30 s)",
@@ -1471,6 +1482,7 @@
         "disarm": "Disarm",
         "arm_home": "Home",
         "arm_away": "Away",
+        "arm_night": "Night",
         "fire": "Fire",
         "police": "Police",
         "panic": "Panic",
@@ -1509,7 +1521,7 @@
       },
       "sirens": {
         "heading": "Sirens",
-        "description": "The sirens to sound. Plugs and switches (switch, input_boolean) can be chosen too: they are switched on, then off."
+        "description": "Each siren has its own settings, by model. A generic siren is an entity (siren, plug, switch, input_boolean) switched on then off; a Ring Alarm Outdoor Siren also flashes its red light with the sound, lights its logo at night and can flash its green light when the alarm changes."
       },
       "areas": {
         "heading": "Areas",
@@ -1559,6 +1571,108 @@
           "max_duration": "maximum duration reached",
           "test_over": "end of the test",
           "manual": "stopped by hand"
+        }
+      },
+      "list": {
+        "heading": "Your sirens",
+        "name": "Siren",
+        "none": "No siren yet.",
+        "add": "Add a siren"
+      },
+      "models": {
+        "generic": {
+          "name": "Generic siren (entity)"
+        },
+        "ring_outdoor": {
+          "name": "Ring Alarm Outdoor Siren (Z-Wave)",
+          "setup": "The siren among your Z-Wave JS devices. Driven directly (Z-Wave indicators): sound, red light, logo and green light."
+        }
+      },
+      "editor": {
+        "edit": "Edit the siren",
+        "remove": "Remove",
+        "errors": {
+          "no_entity": "Choose the entity of the siren.",
+          "no_device": "Choose the device of the siren."
+        },
+        "model": {
+          "heading": "Model",
+          "description": "Each model is driven its own way and has its own settings."
+        },
+        "entity": {
+          "heading": "Entity",
+          "description": "The siren, or a plug or switch (switch, input_boolean), switched on then off."
+        },
+        "device": {
+          "heading": "Device",
+          "description": "The siren among your devices."
+        },
+        "name": {
+          "heading": "Name",
+          "description": "Empty: the name of the entity."
+        },
+        "enabled": {
+          "heading": "Enabled",
+          "description": "Disabled, it does not sound and shows nothing (logo, green light)."
+        },
+        "volume": {
+          "heading": "Volume (%)",
+          "description": "The volume when the alarm is triggered. Empty: the general volume of the page (or the setting of the siren).",
+          "default": "General volume"
+        },
+        "test_volume": {
+          "heading": "Test volume (%)",
+          "description": "The volume of the test button, low not to alarm the neighbours."
+        },
+        "logo": {
+          "heading": "Logo",
+          "description": "The lit logo of the siren: off, lit at night (sunset to sunrise), or always lit.",
+          "modes": {
+            "off": "Off",
+            "night": "At night",
+            "on": "Always on"
+          }
+        },
+        "logo_brightness": {
+          "heading": "Logo brightness (%)",
+          "description": "The brightness of the logo when lit."
+        },
+        "green_states": {
+          "heading": "Green light",
+          "description": "The green light flashes when the alarm goes into one of these states, e.g. at the start of the exit delay (arming away) and when disarmed. Empty: never.",
+          "states": {
+            "arming": "Exit delay (arming)",
+            "armed_away": "Armed away",
+            "armed_home": "Armed home",
+            "armed_night": "Armed night",
+            "disarmed": "Disarmed",
+            "pending": "Entry delay",
+            "triggered": "Alarm triggered"
+          }
+        },
+        "green_flashes": {
+          "heading": "Green light flashes",
+          "description": "How many times it flashes (one second each)."
+        },
+        "area": {
+          "heading": "Area",
+          "description": "The alarm whose changes flash the green light.",
+          "master": "All areas (master)"
+        },
+        "test": {
+          "heading": "Test",
+          "description": "The settings shown are saved, then tried. The siren sounds 3 seconds at the test volume; the logo stays lit 10 seconds, then goes back to its setting.",
+          "save_first": "Save the siren first to test it.",
+          "siren": "Test the siren",
+          "green": "Test the green light",
+          "logo": "Test the logo",
+          "results": {
+            "started": "Test started.",
+            "not_found": "Save the siren first.",
+            "not_supported": "This model does not have this feature.",
+            "alarm_active": "The alarm already sounds the sirens.",
+            "failed": "The siren refused the command (see the Home Assistant log). Check that it is reachable in Z-Wave JS."
+          }
         }
       }
     },

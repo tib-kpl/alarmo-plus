@@ -6,6 +6,11 @@ too, the alarm becomes audible and the sirens start. They are switched off again
 when no area is triggered any more (disarmed, or back to armed once the trigger
 time is over), after an optional maximum duration, or by hand from the panel.
 Only the sirens Alarmo switched on are switched off.
+
+Each siren has its own settings and model (siren_drivers.py): a generic one is
+an entity switched on and off; a Ring Alarm Outdoor Siren also flashes its red
+light with the sound, lights its logo at night and flashes its green light when
+the alarm changes.
 """
 
 from __future__ import annotations
@@ -16,7 +21,11 @@ from typing import Any
 
 from homeassistant.core import Context, HomeAssistant, callback
 from homeassistant.util import dt as dt_util
-from homeassistant.helpers.event import async_call_later
+from homeassistant.helpers import device_registry as dr
+from homeassistant.helpers.event import (
+    async_call_later,
+    async_track_state_change_event,
+)
 from homeassistant.helpers.storage import Store
 from homeassistant.helpers.dispatcher import (
     async_dispatcher_send,
@@ -24,6 +33,12 @@ from homeassistant.helpers.dispatcher import (
 )
 
 from . import const
+from .siren_drivers import (
+    DRIVERS,
+    SIREN_DOMAINS,
+    SirenDriver,
+    siren_with_defaults,
+)
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -31,10 +46,14 @@ STORAGE_KEY = f"{const.DOMAIN}.sirens"
 STORAGE_VERSION = 1
 SAVE_DELAY = 5
 
-SIREN_DOMAINS = ("siren", "switch", "input_boolean")
-# SirenEntityFeature.VOLUME_SET
-FEATURE_VOLUME_SET = 8
+__all__ = ["SIREN_DOMAINS", "SirenManager", "config_with_defaults"]
+
 TEST_SECONDS = 3
+# the logo stays lit this long when tested
+LOGO_TEST_SECONDS = 10
+# after a start, the devices need a moment before they listen
+RESEND_DELAY = 30
+SUN = "sun.sun"
 
 DEFAULT_CONFIG: dict[str, Any] = {
     "enabled": False,
@@ -50,11 +69,20 @@ CONFIG_KEYS = tuple(DEFAULT_CONFIG)
 
 
 def config_with_defaults(config: dict | None) -> dict:
-    """Stored configuration completed with the default values."""
+    """Stored configuration completed with the default values.
+
+    The sirens were a list of entities at first: each becomes a generic siren.
+    """
     merged = deepcopy(DEFAULT_CONFIG)
     for key, value in (config or {}).items():
         if key in CONFIG_KEYS:
             merged[key] = value
+    sirens = []
+    for item in merged["sirens"] or []:
+        siren = siren_with_defaults(item)
+        if siren["id"] and siren["id"] not in {s["id"] for s in sirens}:
+            sirens.append(siren)
+    merged["sirens"] = sirens
     return merged
 
 
@@ -77,6 +105,8 @@ class SirenManager:
         self.reason: str | None = None
         # the last thing done (or not done) with the sirens, for the panel
         self.last_event: dict[str, Any] | None = None
+        # tests of one feature of one siren running: (siren id, what) -> cancel
+        self._tests: dict[tuple[str, str], Any] = {}
 
     async def async_load(self) -> None:
         """Load the configuration."""
@@ -84,7 +114,7 @@ class SirenManager:
 
     @callback
     def async_start(self) -> None:
-        """Follow the state changes of the alarm."""
+        """Follow the state changes of the alarm, and the sun for the logos."""
         self._unsub = [
             async_dispatcher_connect(
                 self.hass, "alarmo_plus_state_updated", self._async_state_changed
@@ -92,12 +122,17 @@ class SirenManager:
             async_dispatcher_connect(
                 self.hass, "alarmo_plus_event", self._async_alarm_event
             ),
+            async_track_state_change_event(self.hass, SUN, self._async_sun_changed),
+            async_call_later(self.hass, RESEND_DELAY, self._async_apply_night_all),
         ]
 
     async def async_stop(self) -> None:
         """Stop following the alarm and silence the sirens."""
         while self._unsub:
             self._unsub.pop()()
+        for cancel in self._tests.values():
+            cancel()
+        self._tests = {}
         await self.async_silence("unload")
 
     async def async_delete(self) -> None:
@@ -106,15 +141,92 @@ class SirenManager:
 
     @callback
     def async_update_config(self, data: dict) -> None:
-        """Change the configuration (partial updates are merged)."""
+        """Change the configuration (partial updates are merged).
+
+        A list of entities for "sirens" (the first version of the page) sets the
+        generic sirens and keeps the others.
+        """
         current = deepcopy(self.config)
         for key in CONFIG_KEYS:
             if key in data:
                 current[key] = data[key]
-        self.config = current
-        self._store.async_delay_save(lambda: self.config, SAVE_DELAY)
-        if not current["enabled"] and self.reason == "alarm":
+        if "sirens" in data and all(isinstance(s, str) for s in data["sirens"]):
+            kept = [s for s in self.config["sirens"] if s["model"] != "generic"]
+            old = {s["id"]: s for s in self.config["sirens"]}
+            current["sirens"] = [old.get(e) or e for e in data["sirens"]] + kept
+        self.config = config_with_defaults(current)
+        self._save()
+        if not self.config["enabled"] and self.reason == "alarm":
             self.hass.async_create_task(self.async_silence("disabled"))
+
+    def _save(self) -> None:
+        self._store.async_delay_save(lambda: self.config, SAVE_DELAY)
+
+    @callback
+    def async_save_siren(self, siren: dict) -> str:
+        """Add a siren (no id) or change one; returns its id."""
+        item = siren_with_defaults(siren)
+        if not item["id"]:
+            item["id"] = dt_util.utcnow().strftime("%Y%m%d%H%M%S%f")
+        sirens = list(self.config["sirens"])
+        index = next((i for i, s in enumerate(sirens) if s["id"] == item["id"]), None)
+        if index is None:
+            sirens.append(item)
+        else:
+            sirens[index] = item
+        self.config = {**self.config, "sirens": sirens}
+        self._save()
+        # its logo follows the new settings (off included) right away
+        self.hass.async_create_task(self._async_apply_night(item, force=True))
+        return item["id"]
+
+    @callback
+    def async_remove_siren(self, siren_id: str) -> None:
+        """Forget a siren (its logo is switched off)."""
+        siren = self.siren(siren_id)
+        if siren is None:
+            return
+        self.config = {
+            **self.config,
+            "sirens": [s for s in self.config["sirens"] if s["id"] != siren_id],
+        }
+        self._save()
+        off = {**siren, "logo": "off"}
+        self.hass.async_create_task(self._async_apply_night(off, force=True))
+
+    def siren(self, siren_id: str) -> dict | None:
+        """A siren by its id."""
+        return next((s for s in self.config["sirens"] if s["id"] == siren_id), None)
+
+    @staticmethod
+    def driver(siren: dict) -> SirenDriver:
+        """The driver of the model of a siren."""
+        return DRIVERS.get(siren["model"]) or DRIVERS["generic"]
+
+    def available_devices(self) -> list[dict]:
+        """The devices a model other than the generic one recognises."""
+        registry = dr.async_get(self.hass)
+        found = []
+        for device in registry.devices.values():
+            for name, driver in DRIVERS.items():
+                if driver.uses_entity:
+                    continue
+                try:
+                    if driver.matches(device):
+                        found.append(
+                            {
+                                "device_id": device.id,
+                                "name": device.name_by_user
+                                or device.name
+                                or device.model
+                                or "",
+                                "model": name,
+                            }
+                        )
+                        break
+                except Exception as err:  # an odd device must not hide the page
+                    _LOGGER.debug("Siren check of %s failed: %s", device.id, err)
+        return sorted(found, key=lambda item: item["name"])
 
     def as_dict(self) -> dict:
         """Configuration and live status, for the panel."""
@@ -123,6 +235,9 @@ class SirenManager:
             "active": list(self.active),
             "reason": self.reason,
             "last_event": self.last_event,
+            "models": [driver.describe() for driver in DRIVERS.values()],
+            "available": self.available_devices(),
+            "night": self._night(),
         }
 
     # ------------------------------------------------------------ alarm
@@ -142,6 +257,7 @@ class SirenManager:
     def _async_state_changed(self, area_id, old_state, new_state) -> None:
         if not old_state or not new_state:
             return  # restoring the state at startup
+        self._changes_to_sirens(area_id, str(old_state), str(new_state))
         if not self._in_scope(area_id):
             return
         if str(new_state) == "triggered":
@@ -206,6 +322,99 @@ class SirenManager:
         area_id = next(iter(self._triggered), None)
         self.hass.async_create_task(self.async_silence("max_duration", area_id))
 
+    # ------------------------------------------------------------ extras
+
+    def _follows(self, siren: dict, area_id) -> bool:
+        """Whether the changes of this alarm concern the siren (green light)."""
+        wanted = siren.get("area") or None
+        if wanted is None and not self.hass.data.get(const.DOMAIN, {}).get("master"):
+            return True  # no master: any area
+        return wanted == (area_id or None)
+
+    @callback
+    def _changes_to_sirens(self, area_id, old: str, new: str) -> None:
+        for siren in self.config["sirens"]:
+            driver = self.driver(siren)
+            if (
+                siren["enabled"]
+                and driver.reacts_to(siren, old, new)
+                and self._follows(siren, area_id)
+            ):
+                self.hass.async_create_task(
+                    driver.async_state(self.hass, siren, old, new, self._call)
+                )
+
+    def _night(self) -> bool:
+        state = self.hass.states.get(SUN)
+        return bool(state) and state.state == "below_horizon"
+
+    @callback
+    def _async_sun_changed(self, event) -> None:
+        old, new = event.data.get("old_state"), event.data.get("new_state")
+        if old is not None and new is not None and old.state == new.state:
+            return
+        self.hass.async_create_task(self._async_apply_night_all())
+
+    async def _async_apply_night_all(self, _now=None) -> None:
+        for siren in self.config["sirens"]:
+            await self._async_apply_night(siren)
+
+    async def _async_apply_night(self, siren: dict, force: bool = False) -> None:
+        if not siren["enabled"] and not force:
+            return
+        if (siren["id"], "logo") in self._tests:
+            return  # a test of the logo is running: it restores it at its end
+        await self.driver(siren).async_night(
+            self.hass, siren, self._night(), self._call, force=force
+        )
+
+    async def async_test_siren(self, siren_id: str, what: str) -> str:
+        """Test one feature of one siren: siren (a few seconds), green, logo."""
+        siren = self.siren(siren_id)
+        if siren is None:
+            return "not_found"
+        driver = self.driver(siren)
+        if what not in driver.tests:
+            return "not_supported"
+        if what == "siren" and self.reason == "alarm":
+            return "alarm_active"
+        key = (siren_id, what)
+        if key in self._tests:
+            self._tests.pop(key)()
+        errors: list[str] = []
+
+        async def call(domain, service, data, target) -> None:
+            # waits for the device, so that a refused command is said
+            if not await self._call(domain, service, data, target, blocking=True):
+                errors.append(f"{domain}.{service}")
+
+        await driver.async_test(self.hass, siren, what, True, call)
+        if errors:
+            return "failed"
+        seconds = {"siren": TEST_SECONDS, "logo": LOGO_TEST_SECONDS}.get(what)
+        if seconds:
+
+            @callback
+            def _over(_now) -> None:
+                self._tests.pop(key, None)
+                self.hass.async_create_task(
+                    self._async_feature_test_over(siren_id, what)
+                )
+
+            self._tests[key] = async_call_later(self.hass, seconds, _over)
+        return "started"
+
+    async def _async_feature_test_over(self, siren_id: str, what: str) -> None:
+        siren = self.siren(siren_id)
+        if siren is None:
+            return
+        if what == "siren" and self.reason != "alarm":
+            await self.driver(siren).async_test(
+                self.hass, siren, what, False, self._call
+            )
+        elif what == "logo":
+            await self._async_apply_night(siren, force=True)
+
     # ------------------------------------------------------------ test
 
     async def async_test(self, seconds: int = TEST_SECONDS) -> str:
@@ -232,19 +441,18 @@ class SirenManager:
             self._cancel_timer()
             self._cancel_timer = None
         sirens = [
-            entity_id
-            for entity_id in self.config["sirens"]
-            if (state := self.hass.states.get(entity_id))
-            and state.state not in ("unavailable", "unknown")
+            siren
+            for siren in self.config["sirens"]
+            if siren["enabled"] and self.driver(siren).available(self.hass, siren)
         ]
         if not sirens:
             return []
-        self.active = sirens
+        self.active = [siren["id"] for siren in sirens]
         self.reason = reason
-        for entity_id in sirens:
-            await self._async_switch(entity_id, True)
+        for siren in sirens:
+            await self._async_switch(siren, True)
         async_dispatcher_send(self.hass, "alarmo_plus_update_frontend")
-        return sirens
+        return [siren["name"] or siren["entity_id"] or siren["id"] for siren in sirens]
 
     async def async_silence(self, reason: str = "manual", area_id=None) -> bool:
         """Switch off the sirens Alarmo switched on. False if none were on."""
@@ -256,8 +464,10 @@ class SirenManager:
         self.reason = None
         if not active:
             return False
-        for entity_id in active:
-            await self._async_switch(entity_id, False)
+        for siren_id in active:
+            siren = self.siren(siren_id)
+            if siren is not None:
+                await self._async_switch(siren, False)
         if reason != "unload":
             self._record("stopped", reason, area_id)
             if was_alarm:
@@ -265,31 +475,40 @@ class SirenManager:
             async_dispatcher_send(self.hass, "alarmo_plus_update_frontend")
         return True
 
-    async def _async_switch(self, entity_id: str, on: bool) -> None:
-        domain = entity_id.split(".", 1)[0]
-        data: dict[str, Any] = {}
-        if domain == "siren":
-            service_domain = "siren"
+    async def _async_switch(self, siren: dict, on: bool) -> None:
+        """Sound a siren or stop it; its own volume, else the one of the page."""
+        volume = siren.get("volume")
+        if volume is None:
             volume = self.config["volume"]
-            state = self.hass.states.get(entity_id)
-            features = (state.attributes.get("supported_features") if state else 0) or 0
-            if on and volume is not None and features & FEATURE_VOLUME_SET:
-                data["volume_level"] = round(int(volume) / 100, 2)
-        else:
-            service_domain = "homeassistant"
         try:
-            await self.hass.services.async_call(
-                service_domain,
-                "turn_on" if on else "turn_off",
-                data,
-                blocking=False,
-                target={"entity_id": entity_id},
-                context=Context(),
+            await self.driver(siren).async_sound(
+                self.hass, siren, on, volume, self._call
             )
         except Exception as err:  # one siren must not stop the others
             _LOGGER.error(
-                "Could not switch %s %s: %s", entity_id, "on" if on else "off", err
+                "Could not switch %s %s: %s",
+                siren["name"] or siren["entity_id"] or siren["id"],
+                "on" if on else "off",
+                err,
             )
+
+    async def _call(
+        self, domain: str, service: str, data: dict, target: dict, blocking=False
+    ) -> bool:
+        """A service call for a driver; errors are logged, not raised."""
+        try:
+            await self.hass.services.async_call(
+                domain,
+                service,
+                data,
+                blocking=blocking,
+                target=target,
+                context=Context(),
+            )
+        except Exception as err:  # one siren must not stop the others
+            _LOGGER.error("Siren: %s.%s failed: %s", domain, service, err)
+            return False
+        return True
 
     # ------------------------------------------------------------ reporting
 

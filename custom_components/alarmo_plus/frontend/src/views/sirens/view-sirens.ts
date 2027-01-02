@@ -1,19 +1,59 @@
-import { LitElement, html, css } from 'lit';
+import { LitElement, html, css, nothing } from 'lit';
 import { property, customElement } from 'lit/decorators.js';
 import { UnsubscribeFunc } from 'home-assistant-js-websocket';
 
 import '../../components/alarmo-selector';
+import '../../components/alarmo-select';
+import '../../components/alarmo-table';
 import '../../components/alarmo-settings-row';
 
 import { commonStyle } from '../../styles';
 import { localize } from '../../../localize/localize';
 import { SubscribeMixin } from '../../subscribe-mixin';
 import { handleError, sortAlphabetically } from '../../helpers';
-import { AlarmoArea, Dictionary, HomeAssistant } from '../../types';
-import { Path } from '../../common/navigation';
+import { AlarmoArea, AlarmoConfig, Dictionary, HomeAssistant } from '../../types';
+import { closeSubpage, exportPath, openSubpage, Path } from '../../common/navigation';
 import { Option } from '../../components/alarmo-select';
-import { fetchAreas } from '../../data/websockets';
-import { fetchSirens, saveSirens, SIREN_DOMAINS, SirensConfig, sirensAction } from '../../data/sirens';
+import { TableColumn } from '../../components/alarmo-table';
+import { fetchAreas, fetchConfig } from '../../data/websockets';
+import {
+  fetchSirens,
+  GREEN_STATES,
+  removeSiren,
+  saveSiren,
+  saveSirens,
+  SIREN_DOMAINS,
+  SirenItem,
+  SirensConfig,
+  sirensAction,
+  SirenTest,
+  testSiren,
+} from '../../data/sirens';
+
+const MASTER = 'master';
+
+/** A text of the sirens page; a missing one is undefined rather than an error. */
+const tr = (hass: HomeAssistant, key: string): string => {
+  try {
+    return localize(`panels.sirens.${key}`, hass.language) || '';
+  } catch (_e) {
+    return '';
+  }
+};
+
+const sirenOptions = (hass: HomeAssistant): Option[] =>
+  Object.keys(hass.states)
+    .filter(id => SIREN_DOMAINS.includes(id.split('.')[0]))
+    .map(id => ({
+      value: id,
+      name: hass.states[id].attributes.friendly_name || id,
+      description: id,
+      icon: hass.states[id].attributes.icon,
+    }))
+    .sort(sortAlphabetically);
+
+const sirenName = (hass: HomeAssistant, siren: SirenItem) =>
+  siren.name || (siren.entity_id && hass.states[siren.entity_id]?.attributes.friendly_name) || siren.entity_id || siren.id || '';
 
 @customElement('alarm-view-sirens')
 export class AlarmViewSirens extends SubscribeMixin(LitElement) {
@@ -27,6 +67,8 @@ export class AlarmViewSirens extends SubscribeMixin(LitElement) {
 
   @property() areas: Dictionary<AlarmoArea> = {};
 
+  @property() alarmoConfig?: AlarmoConfig;
+
   @property() message = '';
 
   public hassSubscribe(): Promise<UnsubscribeFunc>[] {
@@ -36,9 +78,14 @@ export class AlarmViewSirens extends SubscribeMixin(LitElement) {
 
   private async _fetchData(): Promise<void> {
     if (!this.hass) return;
-    const [config, areas] = await Promise.all([fetchSirens(this.hass), fetchAreas(this.hass)]);
+    const [config, areas, alarmoConfig] = await Promise.all([
+      fetchSirens(this.hass),
+      fetchAreas(this.hass),
+      fetchConfig(this.hass),
+    ]);
     this.config = config;
     this.areas = areas;
+    this.alarmoConfig = alarmoConfig;
   }
 
   private t(key: string) {
@@ -63,16 +110,43 @@ export class AlarmViewSirens extends SubscribeMixin(LitElement) {
     }
   }
 
-  private sirenOptions(): Option[] {
-    return Object.keys(this.hass!.states)
-      .filter(id => SIREN_DOMAINS.includes(id.split('.')[0]))
-      .map(id => ({
-        value: id,
-        name: this.hass!.states[id].attributes.friendly_name || id,
-        description: id,
-        icon: this.hass!.states[id].attributes.icon,
-      }))
-      .sort(sortAlphabetically);
+  private columns(): Dictionary<TableColumn> {
+    const hass = this.hass!;
+    const active = this.config?.active || [];
+    return {
+      icon: {
+        width: '40px',
+        renderer: (row: any) =>
+          html`<ha-icon icon=${active.includes(row.id) ? 'mdi:bullhorn' : 'mdi:bullhorn-outline'}></ha-icon>`,
+      },
+      name: {
+        title: this.t('list.name'),
+        width: '60%',
+        grow: true,
+        text: true,
+        renderer: (row: any) => html`
+          <span class="${row.enabled ? '' : 'disabled'}">${sirenName(hass, row)}</span>
+          <span class="secondary">${this.t(`models.${row.model}.name`)}${row.entity_id ? ` – ${row.entity_id}` : ''}</span>
+        `,
+      },
+      enabled: {
+        title: localize('common.enabled', hass.language),
+        width: '68px',
+        align: 'center',
+        renderer: (row: any) => html`
+          <ha-switch
+            ?checked=${row.enabled}
+            @click=${(ev: Event) => ev.stopPropagation()}
+            @change=${(ev: Event) => {
+            const siren = this.config!.sirens.find(s => s.id == row.id)!;
+            saveSiren(hass, { ...siren, enabled: (ev.target as HTMLInputElement).checked }).catch(e =>
+              handleError(e, this.card())
+            );
+          }}
+          ></ha-switch>
+        `,
+      },
+    };
   }
 
   private areaName(areaId: string | null) {
@@ -83,7 +157,12 @@ export class AlarmViewSirens extends SubscribeMixin(LitElement) {
     const cfg = this.config!;
     const active = cfg.active || [];
     if (active.length) {
-      const names = active.map(id => this.hass!.states[id]?.attributes.friendly_name || id).join(', ');
+      const names = active
+        .map(id => {
+          const siren = cfg.sirens.find(s => s.id == id);
+          return siren ? sirenName(this.hass!, siren) : id;
+        })
+        .join(', ');
       return html`
         <ha-alert alert-type="error" .title=${this.t(cfg.reason === 'test' ? 'status.testing' : 'status.sounding')}>
           ${names}
@@ -107,6 +186,20 @@ export class AlarmViewSirens extends SubscribeMixin(LitElement) {
     const cfg = this.config;
     const areaItems = Object.values(this.areas).map(a => ({ value: a.area_id, name: a.name }));
 
+    if (this.path.params.new || this.path.params.edit) {
+      const siren = this.path.params.edit ? cfg.sirens.find(s => s.id == this.path.params.edit) : undefined;
+      return html`
+        <siren-editor-card
+          .hass=${this.hass}
+          .narrow=${this.narrow}
+          .config=${cfg}
+          .areas=${this.areas}
+          .alarmoConfig=${this.alarmoConfig}
+          .item=${siren}
+        ></siren-editor-card>
+      `;
+    }
+
     return html`
       <ha-card header="${this.t('heading')}">
         <div class="card-content">${this.t('description')}</div>
@@ -122,22 +215,6 @@ export class AlarmViewSirens extends SubscribeMixin(LitElement) {
             ?checked=${cfg.enabled}
             @change=${(ev: Event) => this.save({ enabled: (ev.target as HTMLInputElement).checked })}
           ></ha-switch>
-        </alarmo-settings-row>
-
-        <alarmo-settings-row .narrow=${this.narrow}>
-          <span slot="heading">${this.t('sirens.heading')}</span>
-          <span slot="description">${this.t('sirens.description')}</span>
-          <alarmo-selector
-            .hass=${this.hass}
-            .items=${this.sirenOptions()}
-            .value=${cfg.sirens}
-            label=${this.t('sirens.heading')}
-            showSearch
-            @value-changed=${(ev: CustomEvent) => {
-        ev.stopPropagation();
-        this.save({ sirens: ev.detail.value as string[] });
-      }}
-          ></alarmo-selector>
         </alarmo-settings-row>
 
         ${areaItems.length > 1
@@ -199,6 +276,24 @@ export class AlarmViewSirens extends SubscribeMixin(LitElement) {
           ${this.message ? html`<span class="message">${this.message}</span>` : ''}
         </div>
       </ha-card>
+
+      <ha-card header="${this.t('list.heading')}">
+        <div class="card-content">${this.t('sirens.description')}</div>
+        <alarmo-table
+          .hass=${this.hass}
+          ?selectable=${true}
+          .columns=${this.columns()}
+          .data=${cfg.sirens.map(s => ({ ...s, id: s.id! }))}
+          @row-click=${(ev: CustomEvent) => openSubpage(this, exportPath('sirens', { params: { edit: ev.detail.id } }))}
+        >
+          ${this.t('list.none')}
+        </alarmo-table>
+        <div class="card-actions">
+          <ha-button appearance="plain" @click=${() => openSubpage(this, exportPath('sirens', { params: { new: '1' } }))}>
+            ${this.t('list.add')}
+          </ha-button>
+        </div>
+      </ha-card>
     `;
   }
 
@@ -221,6 +316,365 @@ export class AlarmViewSirens extends SubscribeMixin(LitElement) {
       ha-alert {
         display: block;
         margin: 0 16px 16px;
+      }
+      ha-card + ha-card {
+        margin-top: 16px;
+      }
+    `,
+  ];
+}
+
+/** The form of one siren: the settings and the tests of its model. */
+@customElement('siren-editor-card')
+export class SirenEditorCard extends LitElement {
+  @property() hass!: HomeAssistant;
+
+  @property() narrow!: boolean;
+
+  @property() config!: SirensConfig;
+
+  @property() areas: Dictionary<AlarmoArea> = {};
+
+  @property() alarmoConfig?: AlarmoConfig;
+
+  @property() item?: SirenItem;
+
+  @property() siren?: SirenItem;
+
+  @property() error = '';
+
+  @property() message = '';
+
+  willUpdate() {
+    if (this.siren) return;
+    if (this.item) {
+      this.siren = { ...this.item };
+      return;
+    }
+    // a new siren: a device found and not used yet, else a generic one
+    const used = new Set(this.config.sirens.map(s => s.device_id).filter(Boolean));
+    const found = (this.config.available || []).find(d => !used.has(d.device_id));
+    const areaIds = Object.keys(this.areas);
+    this.siren = this.withModel(found?.model || 'generic', {
+      name: found?.name || '',
+      device_id: found?.device_id || '',
+      area: areaIds.length == 1 ? areaIds[0] : null,
+    });
+  }
+
+  /** A siren of a model, with the defaults of that model. */
+  private withModel(model: string, base: Partial<SirenItem>): SirenItem {
+    const info = (this.config.models || []).find(m => m.model == model);
+    return {
+      name: '',
+      enabled: true,
+      entity_id: '',
+      device_id: '',
+      volume: null,
+      ...(info?.defaults || {}),
+      ...base,
+      model,
+    } as SirenItem;
+  }
+
+  private t(key: string) {
+    return tr(this.hass, key);
+  }
+
+  private set(changes: Partial<SirenItem>) {
+    this.siren = { ...this.siren!, ...changes };
+  }
+
+  private model() {
+    return (this.config.models || []).find(m => m.model == this.siren!.model);
+  }
+
+  private back() {
+    closeSubpage(this, exportPath('sirens'));
+  }
+
+  private async save() {
+    const siren = this.siren!;
+    const usesEntity = this.model()?.uses_entity ?? true;
+    if (usesEntity ? !siren.entity_id : !siren.device_id) {
+      this.error = this.t(usesEntity ? 'editor.errors.no_entity' : 'editor.errors.no_device');
+      return;
+    }
+    try {
+      await saveSiren(this.hass, siren);
+      this.back();
+    } catch (e: any) {
+      this.error = e?.message || String(e);
+    }
+  }
+
+  private async remove_() {
+    if (!this.item?.id) return;
+    try {
+      await removeSiren(this.hass, this.item.id);
+      this.back();
+    } catch (e: any) {
+      this.error = e?.message || String(e);
+    }
+  }
+
+  private async test(what: SirenTest) {
+    if (!this.item?.id) return;
+    try {
+      // the settings shown are tried, not only those saved
+      await saveSiren(this.hass, { ...this.siren!, id: this.item.id });
+      const { result } = await testSiren(this.hass, this.item.id, what);
+      this.message = this.t(`editor.test.results.${result}`) || result;
+    } catch (e: any) {
+      this.message = e?.message || String(e);
+    }
+  }
+
+  private deviceOptions(): Option[] {
+    const model = this.siren!.model;
+    const devices: Option[] = (this.config.available || [])
+      .filter(d => d.model == model)
+      .map(d => ({ value: d.device_id, name: d.name, description: this.t(`models.${d.model}.name`) }));
+    const current = this.siren!;
+    if (current.device_id && !devices.find(d => d.value == current.device_id)) {
+      devices.push({ value: current.device_id, name: current.name || current.device_id });
+    }
+    return devices;
+  }
+
+  private areaOptions(): Option[] {
+    const options: Option[] = Object.values(this.areas).map(a => ({ value: a.area_id, name: a.name }));
+    if (options.length > 1 && this.alarmoConfig?.master?.enabled) {
+      options.unshift({ value: MASTER, name: this.alarmoConfig.master.name || this.t('editor.area.master') });
+    }
+    return options;
+  }
+
+  private numberRow(key: 'volume' | 'test_volume' | 'logo_brightness' | 'green_flashes', min: number, max: number, empty?: string) {
+    const value = this.siren![key];
+    return html`
+      <alarmo-settings-row .narrow=${this.narrow}>
+        <span slot="heading">${this.t(`editor.${key}.heading`)}</span>
+        <span slot="description">${this.t(`editor.${key}.description`)}</span>
+        <ha-input
+          type="number"
+          label=${this.t(`editor.${key}.heading`)}
+          placeholder=${empty || ''}
+          .value=${value === null || value === undefined ? '' : String(value)}
+          @change=${(ev: Event) => {
+        const raw = (ev.target as HTMLInputElement).value;
+        if (raw === '' && empty !== undefined) this.set({ [key]: null });
+        else this.set({ [key]: Math.max(min, Math.min(max, Math.round(Number(raw) || min))) });
+      }}
+        ></ha-input>
+      </alarmo-settings-row>
+    `;
+  }
+
+  private renderRing() {
+    const siren = this.siren!;
+    const areas = this.areaOptions();
+    return html`
+      ${this.numberRow('volume', 1, 100, this.t('editor.volume.default'))}
+      ${this.numberRow('test_volume', 1, 100)}
+
+      <alarmo-settings-row .narrow=${this.narrow}>
+        <span slot="heading">${this.t('editor.logo.heading')}</span>
+        <span slot="description">${this.t('editor.logo.description')}</span>
+        <alarmo-select
+          .hass=${this.hass}
+          .items=${(['off', 'night', 'on'] as const).map(m => ({ value: m, name: this.t(`editor.logo.modes.${m}`) }))}
+          .value=${siren.logo || 'off'}
+          label=${this.t('editor.logo.heading')}
+          @value-changed=${(ev: CustomEvent) => {
+        ev.stopPropagation();
+        if (ev.detail.value) this.set({ logo: ev.detail.value });
+      }}
+        ></alarmo-select>
+      </alarmo-settings-row>
+      ${(siren.logo || 'off') != 'off' ? this.numberRow('logo_brightness', 1, 100) : nothing}
+
+      <alarmo-settings-row .narrow=${this.narrow}>
+        <span slot="heading">${this.t('editor.green_states.heading')}</span>
+        <span slot="description">${this.t('editor.green_states.description')}</span>
+        <alarmo-selector
+          .hass=${this.hass}
+          .items=${GREEN_STATES.map(s => ({ value: s, name: this.t(`editor.green_states.states.${s}`) }))}
+          .value=${siren.green_states || []}
+          label=${this.t('editor.green_states.heading')}
+          @value-changed=${(ev: CustomEvent) => {
+        ev.stopPropagation();
+        this.set({ green_states: ev.detail.value as string[] });
+      }}
+        ></alarmo-selector>
+      </alarmo-settings-row>
+      ${(siren.green_states || []).length ? this.numberRow('green_flashes', 1, 20) : nothing}
+      ${areas.length > 1
+        ? html`
+            <alarmo-settings-row .narrow=${this.narrow}>
+              <span slot="heading">${this.t('editor.area.heading')}</span>
+              <span slot="description">${this.t('editor.area.description')}</span>
+              <alarmo-select
+                .hass=${this.hass}
+                .items=${areas}
+                .value=${siren.area || MASTER}
+                label=${this.t('editor.area.heading')}
+                @value-changed=${(ev: CustomEvent) => {
+            ev.stopPropagation();
+            const value = ev.detail.value;
+            this.set({ area: !value || value == MASTER ? null : value });
+          }}
+              ></alarmo-select>
+            </alarmo-settings-row>
+          `
+        : nothing}
+    `;
+  }
+
+  private renderTests() {
+    const tests = this.model()?.tests || ['siren'];
+    return html`
+      <ha-card header=${this.t('editor.test.heading')}>
+        <div class="card-content">${this.item?.id ? this.t('editor.test.description') : this.t('editor.test.save_first')}</div>
+        <div class="card-actions">
+          ${tests.map(
+          what => html`<ha-button ?disabled=${!this.item?.id} @click=${() => this.test(what)}>${this.t(`editor.test.${what}`)}</ha-button>`
+        )}
+          ${this.message ? html`<span class="message">${this.message}</span>` : nothing}
+        </div>
+      </ha-card>
+    `;
+  }
+
+  render() {
+    if (!this.siren) return html``;
+    const siren = this.siren;
+    const model = this.model();
+    const usesEntity = model?.uses_entity ?? true;
+    const models = this.config.models || [];
+    return html`
+      <div class="header">
+        <ha-icon-button .path=${'M20,11V13H8L13.5,18.5L12.08,19.92L4.16,12L12.08,4.08L13.5,5.5L8,11H20Z'} @click=${() => this.back()}></ha-icon-button>
+        <h1>${this.item ? this.t('editor.edit') : this.t('list.add')}</h1>
+      </div>
+      <ha-card>
+        ${this.error ? html`<ha-alert alert-type="error">${this.error}</ha-alert>` : nothing}
+
+        <alarmo-settings-row .narrow=${this.narrow}>
+          <span slot="heading">${this.t('editor.model.heading')}</span>
+          <span slot="description">${this.t('editor.model.description')}</span>
+          <alarmo-select
+            .hass=${this.hass}
+            .items=${models.map(m => ({ value: m.model, name: this.t(`models.${m.model}.name`) }))}
+            .value=${siren.model}
+            label=${this.t('editor.model.heading')}
+            @value-changed=${(ev: CustomEvent) => {
+        ev.stopPropagation();
+        const value = ev.detail.value;
+        if (!value || value == siren.model) return;
+        this.siren = this.withModel(value, { id: siren.id, name: siren.name, enabled: siren.enabled });
+      }}
+          ></alarmo-select>
+        </alarmo-settings-row>
+
+        ${usesEntity
+        ? html`
+              <alarmo-settings-row .narrow=${this.narrow}>
+                <span slot="heading">${this.t('editor.entity.heading')}</span>
+                <span slot="description">${this.t('editor.entity.description')}</span>
+                <alarmo-select
+                  .hass=${this.hass}
+                  .items=${sirenOptions(this.hass)}
+                  .value=${siren.entity_id}
+                  label=${this.t('editor.entity.heading')}
+                  @value-changed=${(ev: CustomEvent) => {
+            ev.stopPropagation();
+            this.set({ entity_id: ev.detail.value || '' });
+          }}
+                ></alarmo-select>
+              </alarmo-settings-row>
+            `
+        : html`
+              <alarmo-settings-row .narrow=${this.narrow}>
+                <span slot="heading">${this.t('editor.device.heading')}</span>
+                <span slot="description">${this.t(`models.${siren.model}.setup`) || this.t('editor.device.description')}</span>
+                <alarmo-select
+                  .hass=${this.hass}
+                  .items=${this.deviceOptions()}
+                  .value=${siren.device_id}
+                  label=${this.t('editor.device.heading')}
+                  @value-changed=${(ev: CustomEvent) => {
+            ev.stopPropagation();
+            const device = (this.config.available || []).find(d => d.device_id == ev.detail.value);
+            const previous = (this.config.available || []).find(d => d.device_id == siren.device_id);
+            const untouched = !siren.name || siren.name == previous?.name;
+            this.set({ device_id: ev.detail.value || '', ...(device && untouched ? { name: device.name } : {}) });
+          }}
+                ></alarmo-select>
+              </alarmo-settings-row>
+            `}
+
+        <alarmo-settings-row .narrow=${this.narrow}>
+          <span slot="heading">${this.t('editor.name.heading')}</span>
+          <span slot="description">${this.t('editor.name.description')}</span>
+          <ha-input
+            label=${this.t('editor.name.heading')}
+            .value=${siren.name}
+            @change=${(ev: Event) => this.set({ name: (ev.target as HTMLInputElement).value })}
+          ></ha-input>
+        </alarmo-settings-row>
+
+        <alarmo-settings-row .narrow=${this.narrow}>
+          <span slot="heading">${this.t('editor.enabled.heading')}</span>
+          <span slot="description">${this.t('editor.enabled.description')}</span>
+          <ha-switch
+            ?checked=${siren.enabled}
+            @change=${(ev: Event) => this.set({ enabled: (ev.target as HTMLInputElement).checked })}
+          ></ha-switch>
+        </alarmo-settings-row>
+
+        ${usesEntity ? this.numberRow('volume', 1, 100, this.t('editor.volume.default')) : this.renderRing()}
+
+        <div class="card-actions">
+          <ha-button @click=${() => this.save()}>${this.hass.localize('ui.common.save')}</ha-button>
+          ${this.item?.id
+        ? html`<ha-button appearance="plain" variant="danger" @click=${() => this.remove_()}>${this.t('editor.remove')}</ha-button>`
+        : nothing}
+        </div>
+      </ha-card>
+
+      ${this.renderTests()}
+    `;
+  }
+
+  static styles = [
+    commonStyle,
+    css`
+      .header {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+      }
+      .header h1 {
+        margin: 0;
+        font-size: 24px;
+        font-weight: 400;
+      }
+      ha-card + ha-card {
+        margin-top: 16px;
+      }
+      .card-actions {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        flex-wrap: wrap;
+      }
+      .message {
+        color: var(--secondary-text-color);
+      }
+      ha-alert {
+        display: block;
+        margin: 16px;
       }
     `,
   ];

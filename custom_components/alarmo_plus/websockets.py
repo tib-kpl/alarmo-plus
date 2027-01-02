@@ -84,6 +84,7 @@ from .presence import ATTR_ENTITIES as ATTR_PRESENCE_ENTITIES
 from .indicators import STATES as INDICATOR_STATES
 from .indicators import config_with_defaults
 from .config_check import async_check_config
+from .siren_drivers import DRIVERS as SIREN_DRIVERS
 from .health_notifier import KINDS as HEALTH_KINDS
 from .health_notifier import LEVELS as HEALTH_LEVELS
 
@@ -844,11 +845,36 @@ def websocket_get_sirens(hass, connection, msg):
 async def websocket_sirens_action(hass, connection, msg):
     """Test the sirens for a few seconds, or silence them."""
     manager = hass.data[const.DOMAIN]["sirens"]
-    if msg["action"] == "test":
+    action = msg["action"]
+    if action == "test":
         result = await manager.async_test()
+    elif action.startswith("test_"):
+        what = action.removeprefix("test_")
+        result = await manager.async_test_siren(msg.get("siren_id") or "", what)
     else:
         result = "stopped" if await manager.async_silence("manual") else "not_active"
     connection.send_result(msg["id"], {"result": result})
+
+
+@websocket_api.require_admin
+@callback
+def websocket_save_siren(hass, connection, msg):
+    """Add or change a siren; the result is its id."""
+    siren = {k: v for k, v in msg.items() if k not in ("id", "type")}
+    if "siren_id" in siren:
+        siren["id"] = siren.pop("siren_id")
+    siren_id = hass.data[const.DOMAIN]["sirens"].async_save_siren(siren)
+    async_dispatcher_send(hass, "alarmo_plus_update_frontend")
+    connection.send_result(msg["id"], {"id": siren_id})
+
+
+@websocket_api.require_admin
+@callback
+def websocket_remove_siren(hass, connection, msg):
+    """Forget a siren."""
+    hass.data[const.DOMAIN]["sirens"].async_remove_siren(msg["siren_id"])
+    async_dispatcher_send(hass, "alarmo_plus_update_frontend")
+    connection.send_result(msg["id"])
 
 
 @require_panel_access
@@ -1312,7 +1338,67 @@ async def async_register_websockets(hass):
         websocket_api.BASE_COMMAND_MESSAGE_SCHEMA.extend(
             {
                 vol.Required("type"): "alarmo_plus/sirens_action",
-                vol.Required("action"): vol.In(["test", "stop"]),
+                vol.Required("action"): vol.In(
+                    ["test", "stop", "test_siren", "test_green", "test_logo"]
+                ),
+                vol.Optional("siren_id"): cv.string,
+            }
+        ),
+    )
+    async_register_command(
+        hass,
+        "alarmo_plus/sirens_save",
+        websocket_save_siren,
+        websocket_api.BASE_COMMAND_MESSAGE_SCHEMA.extend(
+            {
+                vol.Required("type"): "alarmo_plus/sirens_save",
+                vol.Optional("siren_id"): cv.string,
+                vol.Optional("name"): cv.string,
+                vol.Optional("model"): vol.In(list(SIREN_DRIVERS)),
+                vol.Optional("enabled"): cv.boolean,
+                vol.Optional("entity_id"): vol.Any(
+                    "", vol.All(cv.entity_id, cv.entity_domain(SIREN_DOMAINS))
+                ),
+                vol.Optional("device_id"): cv.string,
+                vol.Optional("volume"): vol.Any(
+                    None, vol.All(vol.Coerce(int), vol.Range(min=1, max=100))
+                ),
+                vol.Optional("test_volume"): vol.All(
+                    vol.Coerce(int), vol.Range(min=1, max=100)
+                ),
+                vol.Optional("logo"): vol.In(["off", "on", "night"]),
+                vol.Optional("logo_brightness"): vol.All(
+                    vol.Coerce(int), vol.Range(min=1, max=100)
+                ),
+                vol.Optional("green_states"): vol.All(
+                    cv.ensure_list,
+                    [
+                        vol.In(
+                            [
+                                "disarmed",
+                                "arming",
+                                "pending",
+                                *const.ARM_MODES,
+                                "triggered",
+                            ]
+                        )
+                    ],
+                ),
+                vol.Optional("green_flashes"): vol.All(
+                    vol.Coerce(int), vol.Range(min=1, max=20)
+                ),
+                vol.Optional("area"): vol.Any(cv.string, None),
+            }
+        ),
+    )
+    async_register_command(
+        hass,
+        "alarmo_plus/sirens_remove",
+        websocket_remove_siren,
+        websocket_api.BASE_COMMAND_MESSAGE_SCHEMA.extend(
+            {
+                vol.Required("type"): "alarmo_plus/sirens_remove",
+                vol.Required("siren_id"): cv.string,
             }
         ),
     )
@@ -1365,6 +1451,7 @@ async def async_register_websockets(hass):
                     [
                         "disarmed",
                         "armed_home",
+                        "armed_night",
                         "armed_away",
                         "arming",
                         "pending",
